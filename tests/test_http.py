@@ -1,0 +1,61 @@
+# httpx builds fake replies, pytest checks errors, and we test our own http file.
+import httpx
+import pytest
+
+from areabrief import http
+
+
+# Swap the real web call and the real waiting for fakes.
+# "replies" is the list of things httpx.get gives back, in order:
+# a number is a status code, an exception is a network failure.
+# Returns the list of waits, so each test can check how long we "slept".
+def fake_network(monkeypatch, replies):
+    queue = list(replies)
+    waits = []
+
+    def fake_get(url, timeout):
+        item = queue.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return httpx.Response(item, json={"status": item}, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(http.httpx, "get", fake_get)
+    monkeypatch.setattr(http.time, "sleep", waits.append)
+    return waits
+
+
+# A good reply on the first try comes straight back, with no waiting.
+def test_success_first_try(monkeypatch):
+    waits = fake_network(monkeypatch, [200])
+    assert http.get_json("https://example.test") == {"status": 200}
+    assert waits == []
+
+
+# A 404 will never fix itself, so we fail at once and do not retry.
+def test_404_fails_without_retry(monkeypatch):
+    waits = fake_network(monkeypatch, [404])
+    with pytest.raises(httpx.HTTPStatusError):
+        http.get_json("https://example.test")
+    assert waits == []
+
+
+# Short failures (429, then 503) are retried, waiting 1s then 2s, then it works.
+def test_retries_then_succeeds(monkeypatch):
+    waits = fake_network(monkeypatch, [429, 503, 200])
+    assert http.get_json("https://example.test") == {"status": 200}
+    assert waits == [1, 2]
+
+
+# A timeout counts as a short failure too, so it is retried.
+def test_timeout_is_retried(monkeypatch):
+    waits = fake_network(monkeypatch, [httpx.ReadTimeout("slow"), 200])
+    assert http.get_json("https://example.test") == {"status": 200}
+    assert waits == [1]
+
+
+# If every try fails, we give up after 4 tries with waits of 1s, 2s and 4s.
+def test_gives_up_after_all_retries(monkeypatch):
+    waits = fake_network(monkeypatch, [503, 503, 503, 503])
+    with pytest.raises(RuntimeError, match="gave up after 4 tries"):
+        http.get_json("https://example.test")
+    assert waits == [1, 2, 4]
