@@ -1,0 +1,39 @@
+# Local services for the project. Start them with: docker compose up -d
+services:
+  # The database that holds our datasets.
+  postgres:
+    image: postgres:16
+    # Login details, for local use only.
+    environment:
+      POSTGRES_USER: areabrief
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-areabrief}
+      POSTGRES_DB: areabrief
+    # Port 5433 on your Mac, reachable only from your Mac.
+    ports:
+      - "127.0.0.1:5433:5432"
+    # Keeps the data when the container is removed.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Asks "is the database ready yet?" every 5 seconds.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U areabrief -d areabrief"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The cache that remembers recent API replies.
+  redis:
+    image: redis:7
+    # Port 6380 on your Mac, reachable only from your Mac.
+    ports:
+      - "127.0.0.1:6380:6379"
+    # Asks Redis "are you alive?" every 5 seconds.
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+# The named storage used by Postgres above.
+volumes:
+  pgdata:
