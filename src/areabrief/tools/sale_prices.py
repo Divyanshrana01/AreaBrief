@@ -1,0 +1,82 @@
+# BaseModel shapes the result, get_connection opens Postgres, ToolError is the failure reply.
+from pydantic import BaseModel
+
+from areabrief.db import get_connection
+from areabrief.schemas import ToolError
+
+# The years we loaded. Used when the caller gives no years.
+ALL_YEARS = [2021, 2022, 2023, 2024, 2025]
+
+
+# Yearly stats for one postcode sector.
+# Every row comes from at least one sale, so no value is ever empty.
+class YearStats(BaseModel):
+    year: int
+    sales: int
+    median: int
+    min: int
+    max: int
+
+
+# The whole answer the agent gets back from the tool.
+class SalePricesResult(BaseModel):
+    sector: str
+    years: list[YearStats]  # an empty list means no sales were found
+    property_type: str | None  # None means all property types
+    source: str = "HM Land Registry Price Paid"
+    note: str = (
+        "Standard market sales only (category A). "
+        "Medians from small numbers of sales can be noisy."
+    )
+
+
+# One query for all years. Values go in as %(name)s parameters,
+# never pasted into the text, so user input cannot change the SQL.
+SQL = """
+SELECT
+    extract(year FROM transfer_date)::int AS year,
+    count(*) AS sales,
+    round(percentile_cont(0.5) WITHIN GROUP (ORDER BY price))::int AS median,
+    min(price) AS min,
+    max(price) AS max
+FROM price_paid
+WHERE postcode_sector = %(sector)s
+  AND ppd_category = 'A'
+  AND extract(year FROM transfer_date) = ANY(%(years)s)
+  AND (%(ptype)s::text IS NULL OR property_type = %(ptype)s)
+GROUP BY 1
+ORDER BY 1
+"""
+
+
+# Return yearly sale price stats for a postcode sector, like "CH1 2".
+# years: which years to include (default: all loaded years).
+# property_type: D detached, S semi, T terraced, F flat, O other (default: all).
+def get_sale_prices(
+    postcode_sector: str,
+    years: list[int] | None = None,
+    property_type: str | None = None,
+) -> SalePricesResult | ToolError:
+    # Tidy the input, so "ch1 2 " still matches "CH1 2" in the table.
+    sector = postcode_sector.strip().upper()
+    if years is None:
+        years = ALL_YEARS
+    if property_type is not None:
+        property_type = property_type.strip().upper()
+
+    # Everything that can fail is inside "try", so this tool never crashes.
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                SQL, {"sector": sector, "years": years, "ptype": property_type}
+            ).fetchall()
+
+        # Turn each database row into a YearStats.
+        stats = [
+            YearStats(year=year, sales=sales, median=median, min=low, max=high)
+            for year, sales, median, low, high in rows
+        ]
+        return SalePricesResult(sector=sector, years=stats, property_type=property_type)
+    except Exception as error:  # noqa: BLE001
+        # Catching every error is on purpose: a tool must never crash.
+        return ToolError(error=f"Sale price lookup failed for {postcode_sector}: {error}")
