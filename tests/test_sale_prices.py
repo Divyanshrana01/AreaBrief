@@ -1,0 +1,124 @@
+# os reads DATABASE_URL, psycopg talks to Postgres, pytest runs the tests.
+import os
+
+import psycopg
+import pytest
+
+# The tool we test, and the failure reply it should give.
+from areabrief.schemas import ToolError
+from areabrief.tools import sale_prices
+
+# A separate schema (a folder inside the database) just for these tests,
+# so the real price_paid table is never touched.
+SCHEMA = "test_sale_prices"
+
+# A tiny price_paid table with only the columns the tool's query uses.
+CREATE_TABLE = f"""
+CREATE TABLE {SCHEMA}.price_paid (
+    price           integer NOT NULL,
+    transfer_date   date NOT NULL,
+    postcode_sector text,
+    property_type   char(1),
+    ppd_category    char(1)
+)
+"""
+
+# Hand-made sales, so we know the right answers in advance.
+SAMPLE_SALES = [
+    # Sector AB1 2, year 2024
+    (100000, "2024-03-01", "AB1 2", "T", "A"),
+    (200000, "2024-06-01", "AB1 2", "T", "A"),
+    (300000, "2024-09-01", "AB1 2", "S", "A"),
+    (900000, "2024-10-01", "AB1 2", "T", "B"),  # category B: must be left out
+    # Sector AB1 2, year 2025
+    (150000, "2025-02-01", "AB1 2", "F", "A"),
+    (250000, "2025-05-01", "AB1 2", "D", "A"),
+    # A different sector: must never show up for AB1 2
+    (999999, "2024-01-01", "AB1 3", "T", "A"),
+]
+
+
+# Build the tiny table before a test, point the tool at it, and clean up after.
+@pytest.fixture
+def sample_db(monkeypatch):
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        pytest.skip("needs Postgres: run with uv run --env-file .env pytest")
+
+    # Fresh schema and table, filled with the sample sales.
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE")
+        conn.execute(f"CREATE SCHEMA {SCHEMA}")
+        conn.execute(CREATE_TABLE)
+        with conn.cursor() as cur:
+            cur.executemany(
+                f"INSERT INTO {SCHEMA}.price_paid VALUES (%s, %s, %s, %s, %s)",
+                SAMPLE_SALES,
+            )
+
+    # Make the tool's connection look in our test schema first,
+    # so "price_paid" in its query means the tiny table.
+    def test_connection():
+        return psycopg.connect(url, options=f"-c search_path={SCHEMA}")
+
+    monkeypatch.setattr(sale_prices, "get_connection", test_connection)
+
+    yield
+
+    # Remove the test schema, so nothing is left behind.
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE")
+
+
+# Normal case: right count, median, min and max per year. Category B is ignored.
+def test_yearly_stats(sample_db):
+    result = sale_prices.get_sale_prices("AB1 2")
+
+    assert [y.year for y in result.years] == [2024, 2025]
+    y2024, y2025 = result.years
+    # 2024: 100k, 200k, 300k. The 900k category B sale is left out.
+    assert (y2024.sales, y2024.median, y2024.min, y2024.max) == (3, 200000, 100000, 300000)
+    # 2025: 150k and 250k, so the median is halfway: 200k.
+    assert (y2025.sales, y2025.median, y2025.min, y2025.max) == (2, 200000, 150000, 250000)
+
+
+# Asking for one year returns only that year.
+def test_year_filter(sample_db):
+    result = sale_prices.get_sale_prices("AB1 2", years=[2025])
+    assert [y.year for y in result.years] == [2025]
+
+
+# Property type filter: terraced only (100k and 200k in 2024). Lowercase input works.
+def test_property_type_filter(sample_db):
+    result = sale_prices.get_sale_prices("AB1 2", property_type="t")
+
+    assert result.property_type == "T"
+    assert [y.year for y in result.years] == [2024]
+    assert result.years[0].sales == 2
+    assert result.years[0].median == 150000
+
+
+# Messy input like "ab1 2 " is tidied to "AB1 2".
+def test_messy_sector_input(sample_db):
+    result = sale_prices.get_sale_prices("ab1 2 ")
+    assert result.sector == "AB1 2"
+    assert len(result.years) == 2
+
+
+# A sector with no sales gives an empty list, not an error.
+def test_no_sales(sample_db):
+    result = sale_prices.get_sale_prices("ZZ9 9")
+    assert result.years == []
+
+
+# If the database fails, the tool returns a ToolError instead of crashing.
+# This test needs no database at all.
+def test_database_failure(monkeypatch):
+    def broken_connection():
+        raise psycopg.OperationalError("database is down")
+
+    monkeypatch.setattr(sale_prices, "get_connection", broken_connection)
+
+    result = sale_prices.get_sale_prices("AB1 2")
+    assert isinstance(result, ToolError)
+    assert "database is down" in result.error
