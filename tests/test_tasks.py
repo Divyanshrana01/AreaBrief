@@ -74,3 +74,4 @@ def test_gold_ids_exist():
     gold = json.loads((TASKS_FILE.parent / "gold" / "gold.json").read_text())
     used = {task["gold"] for task in load_tasks() if task["gold"]}
     assert used == set(gold)
+    assert all("must_include" in entry for entry in gold.values())

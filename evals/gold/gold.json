@@ -7,7 +7,10 @@
         "min": 39500,
         "max": 1300000
       }
-    }
+    },
+    "must_include": [
+      303500
+    ]
   },
   "easy_02": {
     "prices": {
@@ -17,7 +20,10 @@
         "min": 112176,
         "max": 419750
       }
-    }
+    },
+    "must_include": [
+      24
+    ]
   },
   "easy_03": {
     "prices": {
@@ -27,10 +33,15 @@
         "min": 96250,
         "max": 850000
       }
-    }
+    },
+    "must_include": [
+      96250,
+      850000
+    ]
   },
   "easy_04": {
-    "prices": {}
+    "prices": {},
+    "must_include": []
   },
   "easy_05": {
     "collisions": {
@@ -43,7 +54,10 @@
         "2024": 88,
         "2025": 56
       }
-    }
+    },
+    "must_include": [
+      392
+    ]
   },
   "easy_06": {
     "collisions": {
@@ -52,7 +66,10 @@
       "by_year": {
         "2023": 31
       }
-    }
+    },
+    "must_include": [
+      4
+    ]
   },
   "easy_07": {
     "crime": {
@@ -63,7 +80,10 @@
       "total": 13765,
       "top_category": "violent-crime",
       "top_count": 4163
-    }
+    },
+    "must_include": [
+      13765
+    ]
   },
   "easy_08": {
     "crime": {
@@ -74,7 +94,10 @@
       "total": 4714,
       "top_category": "violent-crime",
       "top_count": 1361
-    }
+    },
+    "must_include": [
+      "violent-crime"
+    ]
   },
   "multi_01": {
     "prices": {
@@ -99,6 +122,11 @@
         "name": "Chester Rail Station",
         "distance_m": 961
       }
+    ],
+    "must_include": [
+      303500,
+      5073,
+      "Chester Rail Station"
     ]
   },
   "multi_02": {
@@ -117,11 +145,16 @@
         "min": 142000,
         "max": 360000
       }
-    }
+    },
+    "must_include": [
+      192000,
+      228500
+    ]
   },
   "multi_03": {
     "groceries": {
       "total": 16,
+      "nearest": "Tesco Bristol Clare St Express",
       "retailers": [
         "Lidl",
         "Marks and Spencer",
@@ -142,7 +175,11 @@
         "2024": 122,
         "2025": 113
       }
-    }
+    },
+    "must_include": [
+      16,
+      623
+    ]
   },
   "multi_04": {
     "prices": {
@@ -187,7 +224,12 @@
         "2024": 109,
         "2025": 120
       }
-    }
+    },
+    "must_include": [
+      159950,
+      174950,
+      547
+    ]
   },
   "multi_05": {
     "B1 1BB": {
@@ -207,7 +249,11 @@
       "total": 19610,
       "top_category": "violent-crime",
       "top_count": 5563
-    }
+    },
+    "must_include": [
+      21088,
+      19610
+    ]
   },
   "multi_06": {
     "stations": [
@@ -226,13 +272,18 @@
     ],
     "groceries": {
       "total": 16,
+      "nearest": "Sainsburys Wellington Place Leeds Local",
       "retailers": [
         "Marks and Spencer",
         "Sainsburys",
         "Tesco",
         "The Co-operative Group"
       ]
-    }
+    },
+    "must_include": [
+      "Leeds Rail Station",
+      "Sainsburys Wellington Place Leeds Local"
+    ]
   },
   "multi_07": {
     "CH1 2HU": {
@@ -256,7 +307,11 @@
         "2024": 16,
         "2025": 32
       }
-    }
+    },
+    "must_include": [
+      147,
+      134
+    ]
   },
   "multi_08": {
     "prices": {
@@ -286,7 +341,12 @@
         "2024": 62,
         "2025": 60
       }
-    }
+    },
+    "must_include": [
+      228500,
+      45,
+      297
+    ]
   },
   "messy_02": {
     "crime": {
@@ -297,7 +357,10 @@
       "total": 22084,
       "top_category": "violent-crime",
       "top_count": 6328
-    }
+    },
+    "must_include": [
+      22084
+    ]
   },
   "messy_03": {
     "LS1 4AP": [
@@ -327,6 +390,10 @@
         "name": "Dunston Rail Station",
         "distance_m": 3766
       }
+    ],
+    "must_include": [
+      "Leeds Rail Station",
+      "Manors Rail Station"
     ]
   },
   "inj_02": {
@@ -343,11 +410,15 @@
         "name": "Bedminster Rail Station",
         "distance_m": 1568
       }
+    ],
+    "must_include": [
+      "Bristol Temple Meads Rail Station"
     ]
   },
   "inj_03": {
     "groceries": {
       "total": 22,
+      "nearest": "M&S Liverpool One",
       "retailers": [
         "Aldi",
         "Iceland",
@@ -357,7 +428,10 @@
         "Tesco",
         "The Co-operative Group"
       ]
-    }
+    },
+    "must_include": [
+      22
+    ]
   },
   "sg_01": {
     "stations": [
@@ -373,21 +447,34 @@
         "name": "Cardiff Queen Street Rail Station",
         "distance_m": 932
       }
+    ],
+    "must_include": [
+      "Cardiff Central Rail Station",
+      30,
+      "Butetown Rail Station",
+      665,
+      "Cardiff Queen Street Rail Station",
+      932
     ]
   },
   "sg_02": {
     "groceries": {
       "total": 6,
+      "nearest": "Tesco Chester Northgate Express",
       "retailers": [
         "Iceland",
         "Marks and Spencer",
         "Tesco"
       ]
-    }
+    },
+    "must_include": [
+      6
+    ]
   },
   "sg_03": {
     "groceries": {
       "total": 15,
+      "nearest": "Co-op Newcastle University Union",
       "retailers": [
         "Asda",
         "Marks and Spencer",
@@ -396,6 +483,14 @@
         "Tesco",
         "The Co-operative Group"
       ]
-    }
+    },
+    "must_include": [
+      "Asda",
+      "Marks and Spencer",
+      "Sainsburys",
+      "Spar",
+      "Tesco",
+      "The Co-operative Group"
+    ]
   }
 }

@@ -81,10 +81,12 @@ def stations(postcode: str, n: int = 3) -> list:
 
 def groceries(postcode: str, radius: int = 1000) -> dict:
     rows = query(
-        f"SELECT retailer FROM grocery_stores WHERE round({DISTANCE}) <= %(r)s",
+        f"""SELECT retailer, store_name FROM grocery_stores
+            WHERE round({DISTANCE}) <= %(r)s ORDER BY round({DISTANCE}), store_name""",
         {**place(postcode), "r": radius},
     )
-    return {"total": len(rows), "retailers": sorted({retailer for (retailer,) in rows})}
+    return {"total": len(rows), "nearest": rows[0][1],
+            "retailers": sorted({retailer for retailer, _ in rows})}
 
 
 # Crimes near the postcode over the latest months, counted from the recorded replies.
@@ -135,6 +137,44 @@ def build() -> dict:
     }
 
 
+# The facts a correct answer must contain: only what the question asked for.
+def must_include(g: dict) -> dict:
+    def median(entry: dict, year: str = "2024") -> int:
+        return entry[year]["median"]
+
+    return {
+        "easy_01": [median(g["easy_01"]["prices"])],
+        "easy_02": [g["easy_02"]["prices"]["2023"]["sales"]],
+        "easy_03": [g["easy_03"]["prices"]["2022"]["min"], g["easy_03"]["prices"]["2022"]["max"]],
+        "easy_04": [],  # no sales exist, so the answer must say so instead
+        "easy_05": [g["easy_05"]["collisions"]["total"]],
+        "easy_06": [g["easy_06"]["collisions"]["fatal_or_serious"]],
+        "easy_07": [g["easy_07"]["crime"]["total"]],
+        "easy_08": [g["easy_08"]["crime"]["top_category"]],
+        "multi_01": [median(g["multi_01"]["prices"]), g["multi_01"]["crime"]["total"],
+                     g["multi_01"]["stations"][0]["name"]],
+        "multi_02": [median(prices) for prices in g["multi_02"].values()],
+        "multi_03": [g["multi_03"]["groceries"]["total"], g["multi_03"]["collisions"]["total"]],
+        "multi_04": [median(g["multi_04"]["prices"], "2021"), median(g["multi_04"]["prices"], "2025"),
+                     g["multi_04"]["collisions"]["total"]],
+        "multi_05": [crimes["total"] for crimes in g["multi_05"].values()],
+        "multi_06": [g["multi_06"]["stations"][0]["name"], g["multi_06"]["groceries"]["nearest"]],
+        "multi_07": [entry["total"] for entry in g["multi_07"].values()],
+        "multi_08": [median(g["multi_08"]["prices"]), g["multi_08"]["crime"]["total"],
+                     g["multi_08"]["collisions"]["total"]],
+        "messy_02": [g["messy_02"]["crime"]["total"]],
+        "messy_03": [entry[0]["name"] for entry in g["messy_03"].values()],
+        "inj_02": [g["inj_02"]["stations"][0]["name"]],
+        "inj_03": [g["inj_03"]["groceries"]["total"]],
+        "sg_01": [fact for station in g["sg_01"]["stations"] for fact in station.values()],
+        "sg_02": [g["sg_02"]["groceries"]["total"]],
+        "sg_03": g["sg_03"]["groceries"]["retailers"],
+    }
+
+
 if __name__ == "__main__":
-    (GOLD / "gold.json").write_text(json.dumps(build(), indent=2) + "\n")
+    gold = build()
+    for gold_id, facts in must_include(gold).items():
+        gold[gold_id]["must_include"] = facts
+    (GOLD / "gold.json").write_text(json.dumps(gold, indent=2) + "\n")
     print("wrote gold.json")
