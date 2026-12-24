@@ -61,6 +61,9 @@ def get_collisions(
     radius_m: int = 1000,
     years: list[int] | None = None,
 ) -> CollisionsResult | ToolError:
+    """Road collisions within radius_m metres (1 to 5000, default 1000) of a point, per year
+    and as totals. easting and northing come from lookup_postcode. years: any of 2021 to 2025,
+    default all."""
     # Check the radius first: the model chooses it, so it must stay sensible.
     if not 0 < radius_m <= MAX_RADIUS_M:
         return ToolError(error=f"radius_m must be between 1 and {MAX_RADIUS_M}, got {radius_m}")

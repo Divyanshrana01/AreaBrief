@@ -40,6 +40,8 @@ LIMIT %(limit)s
 
 # Return the n nearest railway stations to a point (easting, northing from lookup_postcode).
 def nearest_stations(easting: int, northing: int, n: int = 3) -> StationsResult | ToolError:
+    """The n nearest railway stations (1 to 10, default 3) with straight-line distance in metres.
+    easting and northing come from lookup_postcode."""
     # Check n first: the model chooses it, so it must stay sensible.
     if not 0 < n <= MAX_STATIONS:
         return ToolError(error=f"n must be between 1 and {MAX_STATIONS}, got {n}")

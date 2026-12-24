@@ -57,6 +57,10 @@ def get_sale_prices(
     years: list[int] | None = None,
     property_type: str | None = None,
 ) -> SalePricesResult | ToolError:
+    """House sale prices per year (count, median, min, max) for a postcode sector.
+    postcode_sector is the postcode without its last two letters: "CH1 2HU" is sector "CH1 2".
+    years: any of 2021 to 2025, default all. property_type: D detached, S semi, T terraced,
+    F flat, O other, default all. England and Wales only."""
     # Tidy the input, so "ch1 2 " still matches "CH1 2" in the table.
     sector = postcode_sector.strip().upper()
     if years is None:

@@ -51,6 +51,8 @@ ORDER BY distance_m, store_name
 def nearby_groceries(
     easting: int, northing: int, radius_m: int = 1000
 ) -> GroceriesResult | ToolError:
+    """Grocery stores within radius_m metres (1 to 5000, default 1000) of a point: the total
+    and the nearest stores. easting and northing come from lookup_postcode."""
     # Check the radius first: the model chooses it, so it must stay sensible.
     if not 0 < radius_m <= MAX_RADIUS_M:
         return ToolError(error=f"radius_m must be between 1 and {MAX_RADIUS_M}, got {radius_m}")

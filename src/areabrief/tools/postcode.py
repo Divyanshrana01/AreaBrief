@@ -26,6 +26,8 @@ class PostcodeResult(BaseModel):
 
 # Turn a postcode into a location, or return a ToolError if anything goes wrong.
 def lookup_postcode(postcode: str) -> PostcodeResult | ToolError:
+    """Find where a UK postcode is: easting, northing, latitude, longitude and local authority.
+    Call this first when another tool needs coordinates. Needs a full postcode like "CH1 2HU"."""
     # Build the web address. safe="" also encodes "/", so input cannot change the path.
     url = f"https://api.postcodes.io/postcodes/{quote(postcode, safe='')}"
 

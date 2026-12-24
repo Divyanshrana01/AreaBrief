@@ -37,6 +37,9 @@ class CrimeResult(BaseModel):
 # Count recorded street-level crimes near a point over the latest months.
 # lat and lon come from lookup_postcode. months: how many recent months (1 to 12).
 def get_crime(lat: float, lon: float, months: int = 12) -> CrimeResult | ToolError:
+    """Recorded crimes within about 1 mile of a point, by category, over the latest months.
+    lat and lon come from lookup_postcode: copy them exactly. months: 1 to 12, default 12.
+    England, Wales and Northern Ireland only."""
     # Check the inputs first: the model chooses them, so they must stay sensible.
     if not 0 < months <= MAX_MONTHS:
         return ToolError(error=f"months must be between 1 and {MAX_MONTHS}, got {months}")
