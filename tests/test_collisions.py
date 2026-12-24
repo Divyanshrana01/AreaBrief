@@ -86,6 +86,8 @@ def test_year_filter(sample_db):
 def test_bigger_radius(sample_db):
     result = collisions.get_collisions(1000, 1000, radius_m=250)
     assert sum(y.total for y in result.years) == 6
+    assert result.total == 6
+    assert result.total_fatal_or_serious == sum(y.fatal + y.serious for y in result.years)
 
 
 # Somewhere with no collisions gives an empty list, not an error.

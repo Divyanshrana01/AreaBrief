@@ -23,6 +23,9 @@ class CollisionsResult(BaseModel):
     northing: int
     radius_m: int
     years: list[YearCollisions]  # an empty list means no collisions were found
+    # Sums over all the years above, so the LLM never has to add numbers up itself.
+    total: int
+    total_fatal_or_serious: int
     source: str = "DfT STATS19 road collisions"
     note: str = (
         "Distance is straight-line, not travel distance. "
@@ -74,7 +77,11 @@ def get_collisions(
             YearCollisions(year=year, fatal=fatal, serious=serious, slight=slight, total=total)
             for year, fatal, serious, slight, total in rows
         ]
-        return CollisionsResult(easting=easting, northing=northing, radius_m=radius_m, years=stats)
+        return CollisionsResult(
+            easting=easting, northing=northing, radius_m=radius_m, years=stats,
+            total=sum(year.total for year in stats),
+            total_fatal_or_serious=sum(year.fatal + year.serious for year in stats),
+        )
     except Exception as error:  # noqa: BLE001
         # Catching every error is on purpose: a tool must never crash.
         return ToolError(error=f"Collision lookup failed: {error}")
