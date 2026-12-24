@@ -29,7 +29,8 @@ class CrimeResult(BaseModel):
     note: str = (
         "Street-level crimes within about 1 mile of the point, as the police API defines it. "
         "Crime locations are moved to nearby points to protect privacy. "
-        "England, Wales and Northern Ireland only. Not a safety rating."
+        "England, Wales and Northern Ireland only. Not a safety rating. "
+        "Greater Manchester Police does not publish its crimes here, so counts there are far too low."
     )
 
 
