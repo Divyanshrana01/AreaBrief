@@ -26,3 +26,4 @@ class Briefing(BaseModel):
     caveats: list[str]  # limits the reader must know, like "distance is straight-line"
     refused: bool = False  # True when the agent should not answer, like "is this area safe?"
     refusal_reason: str | None = None
+    clarification: str | None = None  # a question back to the user, like "which postcode in CH1?"

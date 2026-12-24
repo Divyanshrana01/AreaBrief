@@ -8,6 +8,7 @@ TEMPERATURE = 0.0
 
 
 # Every part of the project gets its model from here, so settings stay the same.
-def get_llm() -> ChatGroq:
+# max_retries: the eval runner sets 0, so it can count rate limits itself.
+def get_llm(max_retries: int = 2) -> ChatGroq:
     """Return the chat model. ChatGroq reads GROQ_API_KEY from the environment."""
-    return ChatGroq(model=MODEL, temperature=TEMPERATURE)
+    return ChatGroq(model=MODEL, temperature=TEMPERATURE, max_retries=max_retries)
