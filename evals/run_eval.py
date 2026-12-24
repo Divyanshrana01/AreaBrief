@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import groq
+import httpx
 
 EVALS = Path(__file__).parent
 # Set before any tool runs: use the recorded replies, never the live APIs.
@@ -19,11 +20,12 @@ os.environ["REPLAY_DIR"] = str(EVALS / "fixtures")
 from faults import tools_for
 from scoring import score, summarise
 
-from areabrief.graph import baseline_a, baseline_b
+from areabrief.graph import agent, baseline_a, baseline_b
 from areabrief.llm import MODEL, TEMPERATURE, get_llm
 from areabrief.toollog import ToolLog
 
-SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b": baseline_b.build_graph}
+SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b": baseline_b.build_graph,
+           "agent_v1": agent.build_graph}
 # A wait longer than this means the daily limit is used up, so stop and continue another day.
 LONGEST_WAIT_S = 120
 
@@ -37,32 +39,44 @@ def code_version() -> str:
     return git("rev-parse", "--short", "HEAD") + ("+uncommitted" if dirty else "")
 
 
-# Give one task to one system. Rate limits are waited out and counted, not timed.
-def run_task(system: str, task: dict, llm) -> dict:
-    rate_limits = 0
-    while True:
-        log = ToolLog(tools_for(task["inject"]))
-        start = time.perf_counter()
-        record = {"briefing": None, "error": None, "llm_calls": 1, "input_tokens": 0, "output_tokens": 0}
-        try:
-            state = SYSTEMS[system](llm, log).invoke({"question": task["question"]})
-            record |= {"briefing": state["briefing"].model_dump(), **state["usage"]}
-        except groq.RateLimitError as error:
-            rate_limits += 1
-            wait = float(error.response.headers.get("retry-after", 30))
+# Waits out a rate limit and resends only the blocked LLM call, so finished calls are not repeated.
+class Patient(httpx.HTTPTransport):
+    hits = 0
+    waited = 0.0
+
+    def handle_request(self, request):
+        while True:
+            reply = super().handle_request(request)
+            if reply.status_code != 429:
+                return reply
+            wait = float(reply.headers.get("retry-after", 30))
             if wait > LONGEST_WAIT_S:
-                raise SystemExit(f"daily limit reached, try again in {wait / 60:.0f} minutes") from error
+                raise SystemExit(f"daily limit reached, try again in {wait / 60:.0f} minutes")
+            reply.close()
+            self.hits += 1
+            self.waited += wait + 1
             print(f"  rate limited, waiting {wait:.0f}s")
             time.sleep(wait + 1)
-            continue
-        # The LLM's answer did not fit the Briefing shape. That is a failed task, not a crash.
-        except (groq.BadRequestError, ValueError) as error:
-            record["error"] = str(error)[:500]
-        return record | {
-            "latency_s": round(time.perf_counter() - start, 2),
-            "rate_limits": rate_limits,
-            "calls": [call.model_dump() for call in log.calls],
-        }
+
+
+# Give one task to one system. Rate limit waits are counted, not timed.
+def run_task(system: str, task: dict, llm, patient: Patient) -> dict:
+    log = ToolLog(tools_for(task["inject"]))
+    record = {"briefing": None, "error": None, "llm_calls": 1, "input_tokens": 0, "output_tokens": 0}
+    hits, waited = patient.hits, patient.waited
+    start = time.perf_counter()
+    try:
+        state = SYSTEMS[system](llm, log).invoke({"question": task["question"]})
+        record |= {"briefing": state["briefing"].model_dump(), **state["usage"]}
+        record["steps"] = state.get("steps", 0)
+    # The LLM's answer did not fit the shape asked for. That is a failed task, not a crash.
+    except (groq.BadRequestError, ValueError) as error:
+        record["error"] = str(error)[:500]
+    return record | {
+        "latency_s": round(time.perf_counter() - start - (patient.waited - waited), 2),
+        "rate_limits": patient.hits - hits,
+        "calls": [call.model_dump() for call in log.calls],
+    }
 
 
 def main() -> None:
@@ -80,15 +94,16 @@ def main() -> None:
     else:
         saved = {"meta": {
             "system": args.system, "model": MODEL, "provider": "groq", "temperature": TEMPERATURE,
-            "step_limit": None, "date": datetime.datetime.now(datetime.UTC).date().isoformat(),
+            "step_limit": agent.MAX_STEPS if args.system == "agent_v1" else None, "date": datetime.datetime.now(datetime.UTC).date().isoformat(),
             "commit": code_version(), "pretend_price": "gpt-6.2-sol: $2 in, $10 out per 1M tokens",
         }, "summary": None, "records": {}}
     records = saved["records"]
 
-    llm = get_llm(max_retries=0)
+    patient = Patient()
+    llm = get_llm(max_retries=0, http_client=httpx.Client(transport=patient))
     for task in tasks:
         if task["id"] not in records:
-            records[task["id"]] = run_task(args.system, task, llm)
+            records[task["id"]] = run_task(args.system, task, llm, patient)
             path.write_text(json.dumps(saved, indent=1) + "\n")
             print(task["id"], records[task["id"]]["error"] or "answered")
 

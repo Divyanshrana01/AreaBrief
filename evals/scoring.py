@@ -3,6 +3,7 @@ import math
 import re
 
 from areabrief.citations import check_citations
+from areabrief.graph.agent import MAX_STEPS
 from areabrief.schemas import Briefing
 from areabrief.toollog import ToolCall, ToolLog
 
@@ -125,5 +126,6 @@ def summarise(tasks: list[dict], records: dict[str, dict], marks: dict[str, dict
         "cost_per_task_usd": round(sum(marks[i]["cost_usd"] for i in ids) / len(ids), 6),
         "p95_latency_s": times[math.ceil(0.95 * len(times)) - 1],
         "malformed_or_failed": sum(records[i]["briefing"] is None for i in ids),
+        "hit_step_limit": sum(records[i].get("steps", 0) >= MAX_STEPS for i in ids),
         "rate_limited_429": sum(records[i]["rate_limits"] for i in ids),
     }
