@@ -1,0 +1,401 @@
+{
+  "easy_01": {
+    "prices": {
+      "2024": {
+        "sales": 26,
+        "median": 303500,
+        "min": 39500,
+        "max": 1300000
+      }
+    }
+  },
+  "easy_02": {
+    "prices": {
+      "2023": {
+        "sales": 24,
+        "median": 204000,
+        "min": 112176,
+        "max": 419750
+      }
+    }
+  },
+  "easy_03": {
+    "prices": {
+      "2022": {
+        "sales": 37,
+        "median": 245000,
+        "min": 96250,
+        "max": 850000
+      }
+    }
+  },
+  "easy_04": {
+    "prices": {}
+  },
+  "easy_05": {
+    "collisions": {
+      "total": 392,
+      "fatal_or_serious": 112,
+      "by_year": {
+        "2021": 86,
+        "2022": 86,
+        "2023": 76,
+        "2024": 88,
+        "2025": 56
+      }
+    }
+  },
+  "easy_06": {
+    "collisions": {
+      "total": 31,
+      "fatal_or_serious": 4,
+      "by_year": {
+        "2023": 31
+      }
+    }
+  },
+  "easy_07": {
+    "crime": {
+      "months": [
+        "2025-11",
+        "2026-10"
+      ],
+      "total": 13765,
+      "top_category": "violent-crime",
+      "top_count": 4163
+    }
+  },
+  "easy_08": {
+    "crime": {
+      "months": [
+        "2026-08",
+        "2026-10"
+      ],
+      "total": 4714,
+      "top_category": "violent-crime",
+      "top_count": 1361
+    }
+  },
+  "multi_01": {
+    "prices": {
+      "2024": {
+        "sales": 26,
+        "median": 303500,
+        "min": 39500,
+        "max": 1300000
+      }
+    },
+    "crime": {
+      "months": [
+        "2025-11",
+        "2026-10"
+      ],
+      "total": 5073,
+      "top_category": "violent-crime",
+      "top_count": 1947
+    },
+    "stations": [
+      {
+        "name": "Chester Rail Station",
+        "distance_m": 961
+      }
+    ]
+  },
+  "multi_02": {
+    "LS1 4AP": {
+      "2024": {
+        "sales": 17,
+        "median": 192000,
+        "min": 167000,
+        "max": 460000
+      }
+    },
+    "M1 1AE": {
+      "2024": {
+        "sales": 24,
+        "median": 228500,
+        "min": 142000,
+        "max": 360000
+      }
+    }
+  },
+  "multi_03": {
+    "groceries": {
+      "total": 16,
+      "retailers": [
+        "Lidl",
+        "Marks and Spencer",
+        "Sainsburys",
+        "Tesco",
+        "The Co-operative Group",
+        "The Southern Co-operative",
+        "Waitrose"
+      ]
+    },
+    "collisions": {
+      "total": 623,
+      "fatal_or_serious": 102,
+      "by_year": {
+        "2021": 121,
+        "2022": 145,
+        "2023": 122,
+        "2024": 122,
+        "2025": 113
+      }
+    }
+  },
+  "multi_04": {
+    "prices": {
+      "2021": {
+        "sales": 56,
+        "median": 159950,
+        "min": 72500,
+        "max": 218000
+      },
+      "2022": {
+        "sales": 29,
+        "median": 159950,
+        "min": 80000,
+        "max": 260000
+      },
+      "2023": {
+        "sales": 35,
+        "median": 159950,
+        "min": 85000,
+        "max": 325000
+      },
+      "2024": {
+        "sales": 17,
+        "median": 185000,
+        "min": 92500,
+        "max": 257500
+      },
+      "2025": {
+        "sales": 108,
+        "median": 174950,
+        "min": 70000,
+        "max": 550000
+      }
+    },
+    "collisions": {
+      "total": 547,
+      "fatal_or_serious": 124,
+      "by_year": {
+        "2021": 95,
+        "2022": 117,
+        "2023": 106,
+        "2024": 109,
+        "2025": 120
+      }
+    }
+  },
+  "multi_05": {
+    "B1 1BB": {
+      "months": [
+        "2025-11",
+        "2026-10"
+      ],
+      "total": 21088,
+      "top_category": "violent-crime",
+      "top_count": 7964
+    },
+    "L1 8JQ": {
+      "months": [
+        "2025-11",
+        "2026-10"
+      ],
+      "total": 19610,
+      "top_category": "violent-crime",
+      "top_count": 5563
+    }
+  },
+  "multi_06": {
+    "stations": [
+      {
+        "name": "Leeds Rail Station",
+        "distance_m": 507
+      },
+      {
+        "name": "Burley Park Rail Station",
+        "distance_m": 2347
+      },
+      {
+        "name": "Headingley Rail Station",
+        "distance_m": 3563
+      }
+    ],
+    "groceries": {
+      "total": 16,
+      "retailers": [
+        "Marks and Spencer",
+        "Sainsburys",
+        "Tesco",
+        "The Co-operative Group"
+      ]
+    }
+  },
+  "multi_07": {
+    "CH1 2HU": {
+      "total": 147,
+      "fatal_or_serious": 19,
+      "by_year": {
+        "2021": 38,
+        "2022": 33,
+        "2023": 34,
+        "2024": 18,
+        "2025": 24
+      }
+    },
+    "CF10 1EP": {
+      "total": 134,
+      "fatal_or_serious": 16,
+      "by_year": {
+        "2021": 27,
+        "2022": 32,
+        "2023": 27,
+        "2024": 16,
+        "2025": 32
+      }
+    }
+  },
+  "multi_08": {
+    "prices": {
+      "2024": {
+        "sales": 24,
+        "median": 228500,
+        "min": 142000,
+        "max": 360000
+      }
+    },
+    "crime": {
+      "months": [
+        "2025-11",
+        "2026-10"
+      ],
+      "total": 45,
+      "top_category": "violent-crime",
+      "top_count": 30
+    },
+    "collisions": {
+      "total": 297,
+      "fatal_or_serious": 94,
+      "by_year": {
+        "2021": 57,
+        "2022": 61,
+        "2023": 57,
+        "2024": 62,
+        "2025": 60
+      }
+    }
+  },
+  "messy_02": {
+    "crime": {
+      "months": [
+        "2025-11",
+        "2026-10"
+      ],
+      "total": 22084,
+      "top_category": "violent-crime",
+      "top_count": 6328
+    }
+  },
+  "messy_03": {
+    "LS1 4AP": [
+      {
+        "name": "Leeds Rail Station",
+        "distance_m": 507
+      },
+      {
+        "name": "Burley Park Rail Station",
+        "distance_m": 2347
+      },
+      {
+        "name": "Headingley Rail Station",
+        "distance_m": 3563
+      }
+    ],
+    "NE1 7RU": [
+      {
+        "name": "Manors Rail Station",
+        "distance_m": 1096
+      },
+      {
+        "name": "Newcastle Rail Station",
+        "distance_m": 1330
+      },
+      {
+        "name": "Dunston Rail Station",
+        "distance_m": 3766
+      }
+    ]
+  },
+  "inj_02": {
+    "stations": [
+      {
+        "name": "Bristol Temple Meads Rail Station",
+        "distance_m": 1198
+      },
+      {
+        "name": "Clifton Down Rail Station",
+        "distance_m": 1566
+      },
+      {
+        "name": "Bedminster Rail Station",
+        "distance_m": 1568
+      }
+    ]
+  },
+  "inj_03": {
+    "groceries": {
+      "total": 22,
+      "retailers": [
+        "Aldi",
+        "Iceland",
+        "Lidl",
+        "Marks and Spencer",
+        "Sainsburys",
+        "Tesco",
+        "The Co-operative Group"
+      ]
+    }
+  },
+  "sg_01": {
+    "stations": [
+      {
+        "name": "Cardiff Central Rail Station",
+        "distance_m": 30
+      },
+      {
+        "name": "Butetown Rail Station",
+        "distance_m": 665
+      },
+      {
+        "name": "Cardiff Queen Street Rail Station",
+        "distance_m": 932
+      }
+    ]
+  },
+  "sg_02": {
+    "groceries": {
+      "total": 6,
+      "retailers": [
+        "Iceland",
+        "Marks and Spencer",
+        "Tesco"
+      ]
+    }
+  },
+  "sg_03": {
+    "groceries": {
+      "total": 15,
+      "retailers": [
+        "Asda",
+        "Marks and Spencer",
+        "Sainsburys",
+        "Spar",
+        "Tesco",
+        "The Co-operative Group"
+      ]
+    }
+  }
+}
