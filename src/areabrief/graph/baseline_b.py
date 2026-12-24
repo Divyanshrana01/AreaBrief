@@ -1,13 +1,12 @@
 # Baseline B: a fixed pipeline. It runs every tool with default settings, whatever the
 # question, then makes one LLM call to write the answer. The code decides, not the LLM.
-import json
 import re
 from typing import TypedDict
 
 from langchain_groq import ChatGroq
 from langgraph.graph import END, START, StateGraph
 
-from areabrief.graph.briefing import write_briefing
+from areabrief.graph.briefing import evidence_from, write_briefing
 from areabrief.schemas import Briefing
 from areabrief.toollog import ToolLog
 
@@ -51,9 +50,8 @@ def build_graph(llm: ChatGroq, log: ToolLog):
 
     # Give the LLM every result and let it write the answer.
     def write(state: State) -> State:
-        results = [call.model_dump(include={"call_id", "tool", "args", "result"}) for call in log.calls]
-        evidence = "Tool results:\n" + json.dumps(results) if results else (
-            "No tools were run, because no full postcode was found in the question."
+        evidence = evidence_from(
+            log, "No tools were run, because no full postcode was found in the question."
         )
         briefing, usage = write_briefing(llm, state["question"], evidence)
         return {"briefing": briefing, "usage": usage}
