@@ -7,3 +7,4 @@ import pytest
 @pytest.fixture(autouse=True)
 def no_cache(monkeypatch):
     monkeypatch.delenv("REDIS_URL", raising=False)
+    monkeypatch.delenv("REPLAY_DIR", raising=False)

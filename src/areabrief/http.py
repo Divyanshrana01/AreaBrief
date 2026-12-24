@@ -1,6 +1,13 @@
 # httpx makes web requests, logging records each retry, time lets us wait.
+# gzip and json read the saved replies used in replay mode.
+import gzip
+import json
 import logging
+import os
+import re
 import time
+from pathlib import Path
+from urllib.parse import unquote
 
 import httpx
 
@@ -19,9 +26,32 @@ def _worth_retrying(status_code: int) -> bool:
     return status_code == 429 or status_code >= 500
 
 
+# Where the saved copy of one URL's reply lives.
+# Spaces and case are ignored, so "ch12hu" and "CH1 2HU" find the same file.
+def fixture_path(url: str, folder: str) -> Path:
+    name = unquote(url).split("://", 1)[1].replace(" ", "").lower()
+    return Path(folder) / (re.sub(r"[^a-z0-9.-]+", "_", name) + ".json.gz")
+
+
+# Replay mode: answer from the saved file, never from the internet.
+def _replay(url: str, folder: str) -> dict:
+    path = fixture_path(url, folder)
+    if not path.exists():
+        raise RuntimeError(f"no recorded reply for {url}")
+    saved = json.loads(gzip.decompress(path.read_bytes()))
+    if saved["status"] != 200:
+        raise RuntimeError(f"status {saved['status']} for url {url}")
+    return saved["body"]
+
+
 # Fetch a URL and return its JSON.
+# If REPLAY_DIR is set, the reply comes from the saved files instead.
 # Short failures are retried, waiting longer each time: 1s, then 2s, then 4s.
 def get_json(url: str) -> dict:
+    folder = os.environ.get("REPLAY_DIR")
+    if folder:
+        return _replay(url, folder)
+
     for attempt in range(MAX_RETRIES + 1):
         # Make the request. A timeout or lost connection counts as a short failure.
         try:

@@ -1,4 +1,7 @@
 # httpx builds fake replies, pytest checks errors, and we test our own http file.
+import gzip
+import json
+
 import httpx
 import pytest
 
@@ -59,3 +62,25 @@ def test_gives_up_after_all_retries(monkeypatch):
     with pytest.raises(RuntimeError, match="gave up after 4 tries"):
         http.get_json("https://example.test")
     assert waits == [1, 2, 4]
+
+
+# Replay mode reads the saved file and never touches the network.
+def test_replay_reads_saved_reply(monkeypatch, tmp_path):
+    fake_network(monkeypatch, [])
+    monkeypatch.setenv("REPLAY_DIR", str(tmp_path))
+    saved = {"status": 200, "body": {"ok": True}}
+    path = http.fixture_path("https://example.test/CH1%202HU", str(tmp_path))
+    path.write_bytes(gzip.compress(json.dumps(saved).encode()))
+    assert http.get_json("https://example.test/ch12hu") == {"ok": True}
+
+
+# A recorded error, or a URL that was never recorded, fails loudly.
+def test_replay_errors(monkeypatch, tmp_path):
+    fake_network(monkeypatch, [])
+    monkeypatch.setenv("REPLAY_DIR", str(tmp_path))
+    with pytest.raises(RuntimeError, match="no recorded reply"):
+        http.get_json("https://example.test/missing")
+    path = http.fixture_path("https://example.test/bad", str(tmp_path))
+    path.write_bytes(gzip.compress(b'{"status": 404, "body": null}'))
+    with pytest.raises(RuntimeError, match="status 404"):
+        http.get_json("https://example.test/bad")

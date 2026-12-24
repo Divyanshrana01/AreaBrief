@@ -21,10 +21,10 @@ def _client(url: str) -> redis.Redis:
 # Return a saved reply if we have one, otherwise call fetch() and save its result.
 # key: a name for this reply, like "crime:53.192445:-2.892096:2026-10".
 # ttl_seconds: how long the saved copy stays before it is fetched again.
-# With no REDIS_URL set (tests, CI, replay mode), the cache is off and fetch() always runs.
+# With no REDIS_URL, or in replay mode (REPLAY_DIR), the cache is off and fetch() always runs.
 def get_or_fetch(key: str, ttl_seconds: int, fetch: Callable[[], Any]) -> Any:
     url = os.environ.get("REDIS_URL")
-    if not url:
+    if not url or os.environ.get("REPLAY_DIR"):
         return fetch()
 
     # Try the cache first. If Redis is down, carry on without it:
