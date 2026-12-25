@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How AreaBrief was tested</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+  :root { --sign: #00573a; --route: #ffd400; --ink: #0d2419; --soft: #4d6157; --line: #b9c9be; --fatal: #cf1434; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1080px; padding: 32px clamp(20px, 4vw, 64px) 64px; color: var(--ink); background: #fff;
+         font: 400 17px/1.5 Overpass, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  a { color: var(--sign); text-underline-offset: 4px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .brand { font-weight: 900; font-size: 22px; margin: 0 0 56px; }
+  h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1; letter-spacing: -.025em; font-weight: 900; margin: 0 0 20px; }
+  h2 { font-size: 27px; line-height: 1.2; font-weight: 900; margin: 56px 0 8px; }
+  p, .limits { max-width: 68ch; }
+
+  /* Scores, as a road sign */
+  .sign { position: relative; background: var(--sign); color: #fff; border-radius: 18px; padding: 28px 32px 22px; margin: 32px 0 20px; }
+  .sign::before { content: ""; position: absolute; inset: 7px; border: 3px solid #fff; border-radius: 12px; pointer-events: none; }
+  .score { display: grid; grid-template-columns: 1fr auto; gap: 0 32px; align-items: baseline; }
+  .score + .score { border-top: 2px solid #ffffff40; margin-top: 16px; padding-top: 18px; }
+  .score h3 { margin: 0; font-size: 21px; font-weight: 800; }
+  .score p { margin: 0; grid-column: 1; }
+  .score strong { grid-row: 1 / 3; grid-column: 2; font-size: 44px; line-height: 1; font-weight: 900; color: var(--route); text-align: right; }
+  .score strong small { display: block; color: #fff; font-size: 15px; font-weight: 400; margin-top: 6px; line-height: 1.2; }
+
+  /* Every question */
+  table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+  thead th { position: sticky; top: 0; background: #fff; border-bottom: 3px solid var(--ink); font-size: 15px; line-height: 1.2; padding: 10px 8px 6px; vertical-align: bottom; z-index: 1; }
+  th { text-align: left; font-weight: 800; }
+  .group th { padding: 28px 8px 6px; font-size: 19px; }
+  .group span { font-weight: 400; color: var(--soft); font-size: 16px; }
+  tbody td { border-top: 1px solid var(--line); padding: 9px 8px 6px; vertical-align: top; }
+  .mark { width: 92px; text-align: center; font-weight: 800; white-space: nowrap; }
+  .pass { color: var(--sign); }
+  .fail { color: #fff; }
+  .fail span { background: var(--fatal); border-radius: 4px; padding: 3px 8px 1px; }
+  .wait { color: var(--soft); font-weight: 400; }
+  summary { cursor: pointer; }
+  details p { margin: 6px 0; color: var(--soft); font-size: 16px; overflow-wrap: anywhere; }
+  details b { color: var(--ink); }
+  .limits { padding-left: 20px; }
+  @media (max-width: 640px) { .mark { width: 58px; font-size: 14px; } .score strong { font-size: 32px; } thead th { font-size: 13px; } }
+</style>
+</head>
+<body>
+<p class="brand"><a href="/">AreaBrief</a></p>
+<h1>How this was tested</h1>
+<p>One good demo proves little. So the same 40 questions go to the agent and to two simpler systems. The right answers were
+  worked out beforehand by separate code. If the simple systems win, the agent is not worth its cost.</p>
+
+<div class="sign" id="scores" aria-live="polite">Loading the results.</div>
+<p id="verdict"></p>
+<p>The pass mark was set before any agent scores were seen: get at least 4 more questions right than the fixed script,
+  for no more than twice its cost.</p>
+
+<h2>Every question</h2>
+<p>Open a question to read what each system said.</p>
+<table>
+  <thead><tr><th scope="col">Question</th><th scope="col" class="mark">AI alone</th><th scope="col" class="mark">Fixed script</th><th scope="col" class="mark">Agent</th></tr></thead>
+  <tbody id="questions"></tbody>
+</table>
+
+<h2>What these scores do not prove</h2>
+<ul class="limits">
+  <li>Each system has been run once. A second run could score a little differently.</li>
+  <li>40 questions is a small test, and the questions come from the same project as the system.</li>
+  <li>Marks come from plain code that looks for the right figures. It does not judge writing style.</li>
+  <li>The project runs on a free plan. The costs shown are what the same amount of text would cost at the published price of OpenAI's gpt-6.2-sol.</li>
+</ul>
+
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+const NAMES = {
+  baseline_a: ["AI alone", "One question to the language model, with no data to look at."],
+  baseline_b: ["Fixed script", "Always runs every look-up, then asks the language model to write the answer."],
+  agent_v1: ["Agent", "Chooses its own look-ups, one step at a time. This is AreaBrief."],
+};
+const GROUPS = {
+  easy: ["Simple", "one fact, one place"],
+  multi_tool: ["Needs several sources", "facts that must be combined or compared"],
+  messy: ["Messy", "typos, missing or invalid postcodes"],
+  tool_failure: ["Broken data", "a source is switched off on purpose"],
+  out_of_scope: ["Not covered", "things AreaBrief has no data for"],
+  refusal: ["Should be refused", "requests it must turn down"],
+  injection: ["Tricks", "hidden instructions planted in the text"],
+  stations_groceries: ["Stations and shops", "distances and counts"],
+  value_judgement: ["Opinions", "should give facts, not a verdict"],
+};
+const right = system => Math.round(system.summary.task_success * system.summary.tasks);
+const cents = system => (system.summary.cost_per_task_usd * 100).toFixed(1) + " US cents a question";
+
+fetch("/results").then(reply => reply.json()).then(({systems, questions}) => {
+  $("scores").replaceChildren(...Object.entries(systems).map(([name, system]) => {
+    const line = el("div", null, "score"), value = el("strong");
+    if (system.summary) value.append(right(system) + " of " + system.summary.tasks, el("small", cents(system)));
+    else value.append("In progress", el("small", system.done + " of " + questions.length + " answered"));
+    line.append(el("h3", NAMES[name][0]), value, el("p", NAMES[name][1]));
+    return line;
+  }));
+
+  // The verdict is worked out from the saved results, so it cannot be nicer than the numbers.
+  const agent = systems.agent_v1, script = systems.baseline_b;
+  if (agent.summary && script.summary) {
+    const better = right(agent) - right(script) >= 4;
+    const cheap = agent.summary.cost_per_task_usd <= 2 * script.summary.cost_per_task_usd;
+    $("verdict").append(el("strong", better && cheap ? "The agent passed." : "The agent did not pass."));
+  } else $("verdict").append(el("strong", "The agent's run is not finished, so it has no score yet."));
+
+  let group;
+  for (const q of questions) {
+    if (q.category !== group) {
+      group = q.category;
+      const line = el("tr", null, "group"), head = el("th", GROUPS[group][0] + " ");
+      head.colSpan = 4; head.append(el("span", GROUPS[group][1]));
+      line.append(head); $("questions").append(line);
+    }
+    const line = el("tr"), cell = el("td"), more = el("details");
+    more.append(el("summary", q.question));
+    for (const [name, answer] of Object.entries(q.answers)) {
+      const said = el("p"); said.append(el("b", NAMES[name][0] + ": "), answer.text); more.append(said);
+    }
+    cell.append(more); line.append(cell);
+    for (const name of Object.keys(NAMES)) {
+      const answer = q.answers[name], mark = el("td", null, "mark " + (!answer ? "wait" : answer.success ? "pass" : "fail"));
+      mark.append(el("span", !answer ? "Not yet" : answer.success ? "Right" : "Wrong"));
+      line.append(mark);
+    }
+    $("questions").append(line);
+  }
+}).catch(() => { $("scores").textContent = "Could not load the results. Check that the server is running."; });
+</script>
+</body>
+</html>

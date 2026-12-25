@@ -1,31 +1,74 @@
 # The web door to the agent. Run: uv run --env-file .env uvicorn areabrief.api:app
+import json
+import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated
 
 import groq
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel, StringConstraints
 
 from areabrief.around import around
-from areabrief.graph.agent import build_graph
+from areabrief.graph.agent import build_graph, route_after_agent
 from areabrief.llm import get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
 
-PAGE = Path(__file__).parent / "web" / "index.html"
+WEB = Path(__file__).parent / "web"
+PAGE = WEB / "index.html"
+# shortcut: read from the repo folder, so a hosted copy must include evals/ too.
+EVALS = Path(__file__).parents[2] / "evals"
+SYSTEMS = ["baseline_a", "baseline_b", "agent_v1"]
 
 app = FastAPI(title="AreaBrief")
 
 
-# The request body. The length limit stops very long text from using up LLM tokens.
+# The request body. The length limits stop blank or very long text from using up LLM requests.
 class Question(BaseModel):
-    question: str = Field(min_length=3, max_length=500)
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
 @app.get("/")
 def page() -> FileResponse:
     return FileResponse(PAGE)
+
+
+# The page that shows how the project was tested.
+@app.get("/tested")
+def tested_page() -> FileResponse:
+    return FileResponse(WEB / "results.html")
+
+
+# Example questions for the front page. Some carry a saved answer, so they open without the LLM.
+@app.get("/examples")
+def examples() -> FileResponse:
+    return FileResponse(WEB / "examples.json")
+
+
+# The 40 test questions and how each system did, read straight from the saved result files.
+@app.get("/results")
+def results() -> dict:
+    tasks = [json.loads(line) for line in (EVALS / "tasks.jsonl").read_text().splitlines()]
+    questions = [{key: task[key] for key in ("id", "category", "question")} | {"answers": {}}
+                 for task in tasks]
+    systems = {}
+    for name in SYSTEMS:
+        path = EVALS / "results" / f"{name}_run1.json"
+        saved = json.loads(path.read_text()) if path.exists() else {"summary": None, "records": {}}
+        systems[name] = {"summary": saved["summary"], "done": len(saved["records"])}
+        # No summary means the run is not finished. Show no marks yet, because part of a run can mislead.
+        if saved["summary"] is None:
+            continue
+        for question in questions:
+            record = saved["records"][question["id"]]
+            answer = record["briefing"] or {"summary": "No usable answer."}
+            question["answers"][name] = {
+                "success": record["marks"]["success"],
+                "text": answer.get("clarification") or answer.get("refusal_reason") or answer["summary"],
+            }
+    return {"systems": systems, "questions": questions}
 
 
 @app.get("/health")
@@ -42,20 +85,54 @@ def map_data(postcode: Annotated[str, Query(min_length=5, max_length=10)]) -> di
     return result
 
 
-# Run the agent once and return the answer, the citation checks and every tool call.
-# A plain "def" so FastAPI runs it in a thread and the slow LLM calls do not block other requests.
-@app.post("/brief")
-def brief(body: Question) -> dict:
+# Run the agent once and report each step as it happens, so the page can show the work live.
+# The last event is the answer (with its citation checks and every tool call) or an error.
+def events(question: str) -> Iterator[dict]:
+    # shortcut: the look-ups misread Northern Ireland's map grid, remove this once they can handle it.
+    if re.search(r"\bBT\d", question, re.IGNORECASE):
+        yield {"event": "error", "message": "AreaBrief does not cover Northern Ireland yet."}
+        return
     log = ToolLog()
+    state: dict = {}
+    shown = 0  # how many tool results have been sent so far
     try:
-        state = build_graph(get_llm(max_retries=1), log).invoke({"question": body.question})
-    except groq.RateLimitError as error:
-        raise HTTPException(429, "The language model's usage limit is reached. Try again later.") from error
+        graph = build_graph(get_llm(max_retries=1), log)
+        # "updates" gives us what each node changed, right after that node finishes.
+        for update in graph.stream({"question": question}, stream_mode="updates"):
+            for node, change in update.items():
+                state |= change
+                if node == "agent" and route_after_agent(state) == "tools":
+                    wanted = [{"tool": c["name"], "args": c["args"]} for c in state["messages"][-1].tool_calls]
+                    yield {"event": "looking", "calls": wanted}
+                elif node == "agent":
+                    yield {"event": "writing"}
+                elif node == "tools":
+                    yield {"event": "found", "calls": [call.model_dump() for call in log.calls[shown:]]}
+                    shown = len(log.calls)
+    except groq.RateLimitError:
+        yield {"event": "error", "message": "The language model's usage limit is reached. "
+                                            "The map and the saved answers still work."}
+        return
     # The model's reply was not in the expected shape, or the service could not be reached.
-    except (groq.APIError, ValueError) as error:
-        raise HTTPException(502, "The language model did not give a usable answer. Try again.") from error
-    return {
+    except (groq.APIError, ValueError):
+        yield {"event": "error", "message": "The language model did not give a usable answer. Try again."}
+        return
+    # Any other Groq error here means the client could not start, which happens when the key is missing.
+    except groq.GroqError:
+        yield {"event": "error", "message": "The Groq API key is missing. Add GROQ_API_KEY to the .env file."}
+        return
+    yield {
+        "event": "answer",
         "briefing": state["briefing"].model_dump(),
         "checks": [check.model_dump() for check in state["citations"]],
         "calls": [call.model_dump() for call in log.calls],
     }
+
+
+# Sends one JSON object per line. The reply has already started when an LLM error happens,
+# so errors arrive as an event, not as a status code.
+# FastAPI runs a plain (not async) generator in a thread, so slow LLM calls do not block other requests.
+@app.post("/brief")
+def brief(body: Question) -> StreamingResponse:
+    lines = (json.dumps(event) + "\n" for event in events(body.question))
+    return StreamingResponse(lines, media_type="application/x-ndjson")

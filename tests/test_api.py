@@ -1,31 +1,49 @@
 # Tests for the web API, with a fake agent so nothing calls Groq.
+import json
+from contextlib import nullcontext
+from types import SimpleNamespace
+
 import groq
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
 
-from areabrief import api
+from areabrief import api, around
 from areabrief.around import to_lon_lat
 from areabrief.schemas import Briefing, ToolError
 
 client = TestClient(api.app)
 
 
-# Stands in for the compiled agent graph.
+# Stands in for the compiled agent graph: one tool round, then the answer.
 class FakeGraph:
-    def __init__(self, error=None):
+    def __init__(self, log, error=None):
+        self.log = log
         self.error = error
 
-    def invoke(self, state):
+    def stream(self, state, stream_mode):
+        request = {"name": "no_such_tool", "args": {}, "id": "1"}
+        yield {"agent": {"messages": [AIMessage("", tool_calls=[request])], "steps": 1}}
+        self.log.run("no_such_tool", {})
+        yield {"tools": {"messages": []}}
+        yield {"agent": {"messages": [AIMessage("done")], "steps": 2}}
         if self.error:
             raise self.error
         briefing = Briefing(question=state["question"], postcodes=[], findings=[], summary="s", caveats=[])
-        return {"briefing": briefing, "citations": []}
+        yield {"finalize": {"briefing": briefing}}
+        yield {"check_citations": {"citations": []}}
+
+
+# Ask a question and return the events that came back, one per line.
+def ask():
+    reply = client.post("/brief", json={"question": "CH1 2HU?"})
+    return [json.loads(line) for line in reply.text.splitlines()]
 
 
 def use_fake(monkeypatch, error=None):
     monkeypatch.setattr(api, "get_llm", lambda **kwargs: None)
-    monkeypatch.setattr(api, "build_graph", lambda llm, log: FakeGraph(error))
+    monkeypatch.setattr(api, "build_graph", lambda llm, log: FakeGraph(log, error))
 
 
 def test_page_and_health():
@@ -33,16 +51,20 @@ def test_page_and_health():
     assert client.get("/health").json() == {"status": "ok"}
 
 
+# Every step is reported in order, and the answer comes last.
 def test_brief(monkeypatch):
     use_fake(monkeypatch)
-    reply = client.post("/brief", json={"question": "CH1 2HU?"})
-    assert reply.status_code == 200
-    assert reply.json()["briefing"]["summary"] == "s"
+    found = ask()
+    assert [event["event"] for event in found] == ["looking", "found", "writing", "answer"]
+    assert found[0]["calls"] == [{"tool": "no_such_tool", "args": {}}]
+    assert found[1]["calls"][0]["ok"] is False
+    assert found[-1]["briefing"]["summary"] == "s"
 
 
 # Empty or very long questions are rejected before the agent runs.
 def test_bad_question():
     assert client.post("/brief", json={"question": ""}).status_code == 422
+    assert client.post("/brief", json={"question": "     "}).status_code == 422
     assert client.post("/brief", json={"question": "a" * 501}).status_code == 422
 
 
@@ -50,9 +72,38 @@ def test_bad_question():
 def test_llm_errors(monkeypatch):
     response = httpx.Response(429, request=httpx.Request("POST", "https://example.test"))
     use_fake(monkeypatch, groq.RateLimitError("limit", response=response, body=None))
-    assert client.post("/brief", json={"question": "CH1 2HU?"}).status_code == 429
+    assert "usage limit" in ask()[-1]["message"]
     use_fake(monkeypatch, ValueError("malformed"))
-    assert client.post("/brief", json={"question": "CH1 2HU?"}).status_code == 502
+    assert "usable answer" in ask()[-1]["message"]
+    use_fake(monkeypatch, groq.GroqError("no key"))
+    assert "GROQ_API_KEY" in ask()[-1]["message"]
+
+
+# Northern Ireland is turned away before the agent runs, because its grid numbers would be misread.
+def test_northern_ireland_question():
+    reply = client.post("/brief", json={"question": "Shops near bt1 5gs?"})
+    assert "Northern Ireland" in reply.json()["message"]
+
+
+# Saved answers must still fit the answer shape, and every figure in them must be checked.
+def test_examples():
+    for example in client.get("/examples").json():
+        assert example["question"]
+        if "briefing" in example:
+            assert len(example["checks"]) == len(Briefing(**example["briefing"]).findings)
+            assert example["saved_on"] and example["calls"]
+
+
+# The test page shows all 40 questions, and no marks for a system whose run is not finished.
+def test_results():
+    assert "How this was tested" in client.get("/tested").text
+    data = client.get("/results").json()
+    assert len(data["questions"]) == 40
+    for name, system in data["systems"].items():
+        marks = [question["answers"][name]["success"] for question in data["questions"] if name in question["answers"]]
+        assert len(marks) == (40 if system["summary"] else 0)
+        if system["summary"]:
+            assert sum(marks) / 40 == pytest.approx(system["summary"]["task_success"])
 
 
 # The map gets its data, and an unknown postcode becomes a clear 404.
@@ -69,3 +120,38 @@ def test_around(monkeypatch):
 def test_to_lon_lat():
     assert to_lon_lat(51.507211, -0.128269, 1078, 1959) == pytest.approx([-0.112017, 51.524567], abs=2e-5)
     assert to_lon_lat(53.192445, -2.892096, -364, 1826) == pytest.approx([-2.897886, 53.208816], abs=2e-5)
+
+
+# Quick facts and map points, with fake tools and a fake database.
+def test_around_facts(monkeypatch):
+    place = SimpleNamespace(postcode="CH1 2HU", easting=340000, northing=366000, lat=53.19, lon=-2.89,
+                            local_authority="Cheshire West and Chester")
+    station = SimpleNamespace(model_dump=lambda: {"name": "Chester Rail Station", "distance_m": 961})
+    asked = []
+    monkeypatch.setattr(around, "TOOLS", {
+        "lookup_postcode": lambda postcode: place,
+        "nearest_stations": lambda **kwargs: SimpleNamespace(stations=[station]),
+        "nearby_groceries": lambda **kwargs: SimpleNamespace(total=9),
+        "get_collisions": lambda **kwargs: SimpleNamespace(total=147),
+        "get_sale_prices": lambda sector: asked.append(sector) or SimpleNamespace(sector=sector, years=[]),
+    })
+    # Every query returns one point, 300 m east and 401 m north: 500.8 m away.
+    rows = SimpleNamespace(fetchall=lambda: [(300, 401, "x")])
+    monkeypatch.setattr(around, "get_connection", lambda: nullcontext(SimpleNamespace(execute=lambda *args: rows)))
+
+    facts = around.around("ch12hu")
+    assert asked == ["CH1 2"]
+    assert (facts["easting"], facts["northing"], facts["centre"]) == (340000, 366000, [-2.89, 53.19])
+    assert (facts["stores_1km"], facts["collisions_1km"], facts["station"]["distance_m"]) == (9, 147, 961)
+    # The circle must be closed, or the map draws a gap.
+    assert facts["circle"][0] == pytest.approx(facts["circle"][-1])
+    assert facts["points"]["stores"][0][2:] == ["x", 501]
+
+    # Distances round like the tools do: 500.4 m counts as "within 500 m" for stores, but not for collisions.
+    rows.fetchall = lambda: [(300, 400.5, "x")]
+    points = around.around("ch12hu")["points"]
+    assert (points["stores"][0][3], points["collisions"][0][3]) == (500, 501)
+
+    # A Belfast postcode must never show British facts.
+    place.postcode = "BT1 5GS"
+    assert "Northern Ireland" in around.around("BT1 5GS").error

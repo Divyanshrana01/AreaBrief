@@ -1,5 +1,5 @@
 # Quick facts and map points around a postcode, straight from the data. No LLM is used here.
-from math import cos, pi, radians, sin
+from math import ceil, cos, hypot, pi, radians, sin
 
 from areabrief.db import get_connection
 from areabrief.schemas import ToolError
@@ -39,34 +39,49 @@ def around(postcode: str) -> dict | ToolError:
     if isinstance(place, ToolError):
         return ToolError(error=f"We could not find the postcode {postcode}.")
 
+    # Northern Ireland (BT postcodes) has its own map grid. Read as British grid numbers,
+    # Belfast would land in Cheshire and show that area's facts.
+    if place.postcode.startswith("BT"):
+        return ToolError(error="AreaBrief does not cover Northern Ireland yet.")
+
     # Same tools as the agent, so these facts always agree with its answers.
     point = {"easting": place.easting, "northing": place.northing}
     station = TOOLS["nearest_stations"](**point, n=1)
     stores = TOOLS["nearby_groceries"](**point)
     collisions = TOOLS["get_collisions"](**point)
-    if any(isinstance(result, ToolError) for result in (station, stores, collisions)):
+    # The sector is the postcode without its last two letters: "CH1 2HU" is in "CH1 2".
+    prices = TOOLS["get_sale_prices"](place.postcode[:-2])
+    if any(isinstance(result, ToolError) for result in (station, stores, collisions, prices)):
         return ToolError(error="The records database is not available.")
 
     with get_connection() as conn:
         values = {"e": place.easting, "n": place.northing, "b": BOX_M}
         rows = {name: conn.execute(sql, values).fetchall() for name, sql in POINTS.items()}
 
-    # Each point becomes [longitude, latitude, severity or name].
+    # Each point becomes [longitude, latitude, severity or name, metres from the postcode].
+    # Metres are rounded the way each tool does it, so "within 500 m" lights up exactly the points it counted.
     def locate(x: float, y: float) -> list[float]:
         return to_lon_lat(place.lat, place.lon, x, y)
 
-    points = {name: [[*locate(x, y), info] for x, y, info in found] for name, found in rows.items()}
+    whole = {"collisions": ceil, "stores": round, "stations": round}
+    points = {
+        name: [[*locate(x, y), info, whole[name](hypot(x, y))] for x, y, info in found]
+        for name, found in rows.items()
+    }
 
     return {
         "postcode": place.postcode,
         "local_authority": place.local_authority,
+        **point,
         "centre": [place.lon, place.lat],
-        # The 1 km circle, as 73 points (the last one closes it).
-        "circle": [locate(1000 * cos(i * pi / 36), 1000 * sin(i * pi / 36)) for i in range(73)],
+        # The 1 km circle, as 181 points (the last one closes it), so it stays smooth when zoomed in.
+        "circle": [locate(1000 * cos(i * pi / 90), 1000 * sin(i * pi / 90)) for i in range(181)],
         # Corners of the square we loaded, so the map can fade out everything beyond it.
         "box": [locate(x * BOX_M, y * BOX_M) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))],
         "station": station.stations[0].model_dump(),
         "stores_1km": stores.total,
         "collisions_1km": collisions.total,
+        "sector": prices.sector,
+        "prices": [year.model_dump() for year in prices.years],
         "points": points,
     }

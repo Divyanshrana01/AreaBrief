@@ -25,13 +25,15 @@
   .layout { display: grid; grid-template-columns: minmax(420px, 5fr) 6fr;
             grid-template-rows: 1fr auto; min-height: 100vh; }
   .desk { padding: 32px clamp(20px, 4vw, 64px) 0; min-width: 0; }
-  .brand { font-weight: 900; font-size: 22px; margin: 0 0 clamp(32px, 8vh, 88px); }
+  .brand { font-weight: 900; font-size: 22px; margin: 0 0 clamp(28px, 6vh, 64px); display: flex; justify-content: space-between; align-items: baseline; }
+  .brand a { font-weight: 600; font-size: 17px; color: var(--sign); text-underline-offset: 4px; }
   h1 { font-size: clamp(38px, 4.4vw, 66px); line-height: 1; letter-spacing: -.025em; font-weight: 900;
        margin: 0 0 28px; max-width: 11ch; text-wrap: balance; }
 
   /* Question box */
   .ask { border-bottom: 4px solid var(--ink); display: flex; gap: 12px; align-items: flex-end; padding-bottom: 12px; }
-  .ask textarea { flex: 1; min-width: 0; border: 0; resize: none; padding: 6px 0 0; background: none; height: 74px;
+  .ask textarea { flex: 1; min-width: 0; border: 0; resize: none; padding: 6px 0 0; background: none;
+                  field-sizing: content; min-height: 74px; max-height: 190px;
                   font-size: 23px; line-height: 1.3; font-weight: 600; }
   .ask textarea::placeholder { color: #75877d; font-weight: 400; }
   .ask textarea:focus { outline: 0; }
@@ -44,6 +46,35 @@
                      text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
   .examples button:hover { text-decoration-color: currentColor; }
 
+  .saved { background: var(--sign); color: #fff; border-radius: 4px; font-size: 13px; font-weight: 600; padding: 3px 7px 1px; margin-left: 8px;
+           display: inline-block; text-decoration: none; line-height: 1.2; }
+
+  /* Live steps */
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li { padding: 5px 0 5px 30px; position: relative; color: var(--soft); }
+  .steps li::before { content: ""; position: absolute; left: 3px; top: 10px; width: 13px; height: 13px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--sign); }
+  .steps .done { color: inherit; }
+  .steps .done::before { content: "\2713"; border: 0; top: 4px; color: var(--sign); font-weight: 900; }
+  .steps .failed::before { content: "\00d7"; color: var(--fatal); }
+  .work { font-size: 17px; margin: 18px 0 0; }
+  @media (prefers-reduced-motion: no-preference) { .steps li:not(.done)::before { animation: spin .9s linear infinite; } }
+  @keyframes spin { to { rotate: 1turn; } }
+
+  /* Sale price chart */
+  #prices { margin-top: 40px; }
+  #prices h2 { font-size: 21px; font-weight: 800; line-height: 1.25; margin: 0 0 2px; }
+  #prices p { margin: 0; color: var(--soft); font-size: 15px; }
+  .charts { display: flex; gap: 32px; margin: 16px 0 10px; }
+  .chart { flex: 1; min-width: 0; }
+  .chart h3 { font-size: 17px; margin: 0 0 6px; }
+  .bars { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .bars li { flex: 1; min-width: 0; text-align: center; font-size: 14px; line-height: 1.25; border-radius: 4px; }
+  .bars li:hover, .bars li:focus { background: #eef3ef; }
+  .bars .track { height: 104px; display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 2px solid var(--ink); font-weight: 800; }
+  .bars .bar { background: var(--sign); border-radius: 4px 4px 0 0; margin: 3px auto 0; width: min(100%, 44px); flex: none; }
+  .bars .few { background: repeating-linear-gradient(45deg, #8fb5a4 0 4px, #cfe0d7 4px 8px); }
+  .bars small { color: var(--soft); display: block; font-size: 13px; }
+
   /* The road sign: green plate, white line set in from the edge */
   .sign { position: relative; background: var(--sign); color: #fff; border-radius: 18px; padding: 26px 28px 20px; }
   .sign::before { content: ""; position: absolute; inset: 7px; border: 3px solid #fff; border-radius: 12px; pointer-events: none; }
@@ -54,7 +85,7 @@
   .row .value.words { font-size: 23px; }
 
   /* Answer */
-  #result { margin-top: 36px; }
+  #result { margin: 28px 0 40px; }
   #result:empty { display: none; }
   .summary { font-size: 25px; line-height: 1.3; font-weight: 800; margin: 0 0 22px; text-wrap: pretty; }
   .figures { list-style: none; margin: 0; }
@@ -92,6 +123,9 @@
     .doodle .leg { transform-box: view-box; animation: stride .5s steps(3, jump-none) infinite alternate; }
     .doodle .leg.b { animation-direction: alternate-reverse; }
   }
+  /* A doodle jumps when the agent uses the tool it stands for. */
+  .doodle.hop svg { animation: hop .45s ease-in-out 4; }
+  @keyframes hop { 50% { translate: 0 -20px; scale: 1.15; } }
   @keyframes arrive { from { scale: 0; } }
   @keyframes wobble { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
   @keyframes stride { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
@@ -99,17 +133,34 @@
   .place h2 { margin: 0; font-size: 46px; line-height: 1; font-weight: 900; color: var(--route); letter-spacing: -.01em; }
   .place .authority { margin: 2px 0 14px; font-size: 19px; }
   .place dl { margin: 0; display: grid; gap: 9px; }
+  .place table { border-collapse: collapse; width: 100%; margin-top: 4px; }
+  .place th { font-weight: 600; font-size: 17px; line-height: 1.2; text-align: left; padding: 7px 0; vertical-align: top; }
+  .place td { font-weight: 900; font-size: 25px; line-height: 1.1; text-align: right; padding: 6px 0 6px 12px; vertical-align: top; }
+  .place td small { margin: 2px 0 0; font-weight: 400; font-size: 14px; }
+  .place thead td { padding-bottom: 10px; }
+  .tab { background: none; border: 0; border-bottom: 4px solid transparent; padding: 2px 0 0; font-weight: 900; font-size: 25px; color: #fff; white-space: nowrap; }
+  .tab[aria-pressed=true] { color: var(--route); border-color: var(--route); }
+  .versus { display: flex; gap: 8px; margin-top: 14px; }
+  .versus input { font: inherit; font-size: 16px; flex: 1; min-width: 0; border: 0; border-radius: 6px; padding: 8px 10px 5px; color: var(--ink); background: #fff; }
+  .versus input::placeholder { color: var(--soft); }
+  .versus button, .onmap { font: inherit; font-size: 15px; font-weight: 800; background: none; color: #fff; border: 2px solid #fff; border-radius: 6px; padding: 5px 12px 2px; white-space: nowrap; }
+  .versus button:hover, .onmap:hover { background: #ffffff26; }
+  .onmap { margin-top: 8px; }
+  .onmap[aria-pressed=true] { background: var(--route); border-color: var(--route); color: var(--ink); }
+  .problem { margin: 12px 0 0; background: #fff; color: var(--fatal); font-weight: 800; line-height: 1.3; padding: 8px 10px 5px; border-radius: 6px; }
   .place small { display: block; margin-top: 14px; font-size: 14px; line-height: 1.35; }
   .key { margin: 0; padding: 13px 28px 9px; list-style: none; background: #fff;
          border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
          display: flex; flex-wrap: wrap; gap: 2px 22px; font-size: 14px; }
   .key li { display: flex; align-items: center; gap: 8px; }
-  .key i { width: 12px; height: 12px; flex: none; display: grid; place-items: center; margin-top: -4px; }
+  .key button { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; font: inherit; text-align: left; }
+  .key button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .key [aria-pressed=false] { color: var(--soft); }
+  .key [aria-pressed=false] svg { filter: grayscale(1); opacity: .35; }
+  .key [aria-pressed=false] span { text-decoration: line-through; }
+  .key svg { width: 22px; height: 22px; flex: none; margin-top: -4px; }
+  .key i { width: 22px; height: 12px; flex: none; display: grid; place-items: center; margin-top: -4px; }
   .key i::before { content: ""; display: block; }
-  .k-hit::before { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
-  .k-fatal::before { width: 11px; height: 11px; border-radius: 50%; background: var(--fatal); }
-  .k-store::before { width: 12px; height: 12px; border-radius: 50%; background: var(--route); border: 2px solid var(--ink); }
-  .k-station::before { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--sign); background: #fff; }
   .k-circle::before { width: 14px; height: 3px; background: var(--sign); }
   .k-far::before { width: 12px; height: 12px; background: #fff; border: 1px dashed var(--soft); }
   [hidden] { display: none !important; }
@@ -123,15 +174,16 @@
     .key { padding: 13px 20px 9px; border-left: 0; }
     footer { padding-top: 28px; }
     .ask, .ask:focus-within { flex-direction: column; align-items: stretch; border: 0; box-shadow: none; }
-    .ask textarea { flex: none; height: 84px; border-bottom: 4px solid var(--ink); }
+    .ask textarea { flex: none; min-height: 84px; border-bottom: 4px solid var(--ink); }
     .place h2 { font-size: 38px; }
+    .charts { flex-direction: column; gap: 20px; }
   }
 </style>
 </head>
 <body>
 <div class="layout">
   <main class="desk">
-    <p class="brand">AreaBrief</p>
+    <p class="brand">AreaBrief <a href="/tested">How this was tested</a></p>
     <h1>Know the area before you move</h1>
 
     <form id="form">
@@ -140,22 +192,15 @@
                   placeholder="Ask anything about a postcode, like CH1&nbsp;2HU"></textarea>
         <button class="go" type="submit">Get briefing</button>
       </div>
-      <ul class="examples" id="examples" aria-label="Example questions">
-        <li><button type="button">How many grocery stores are within 500 m of L1 8JQ?</button></li>
-        <li><button type="button">Compare 2024 house prices around LS1 4AP and M1 1AE</button></li>
-        <li><button type="button">What was the most common crime near CF10 1EP in the last 3 months?</button></li>
-      </ul>
     </form>
 
     <section id="result" aria-live="polite"></section>
+    <ul class="examples" id="examples" aria-label="Example questions"></ul>
+    <section id="prices" aria-label="Sale prices"></section>
   </main>
 
   <section class="map" aria-label="Map of public records around the postcode">
-    <ul class="key">
-      <li><i class="k-hit"></i>Road collision, 2021 to 2025</li>
-      <li><i class="k-fatal"></i>Fatal collision</li>
-      <li><i class="k-store"></i>Grocery store</li>
-      <li><i class="k-station"></i>Railway station</li>
+    <ul class="key" id="key">
       <li><i class="k-circle"></i>1 km from the postcode</li>
       <li><i class="k-far"></i>Faded: our records not shown</li>
     </ul>
@@ -195,10 +240,47 @@ const metres = m => m < 1000 ? m + "\u00a0m" : (m / 1000).toFixed(1) + "\u00a0km
 const wide = matchMedia("(min-width: 901px)");
 let map, marker, ready;
 
+// Icons for the map and its key. One drawing serves both, so they always match.
+const CAR = '<path d="M6.5 11.2 8 7.6q.4-.9 1.400-.9h5.200q1 0 1.400.9l1.500 3.600q1.200.3 1.200 1.500v3.500h-1.500v1.300h-2v-1.300H8.800v1.300h-2v-1.300H5.300v-3.500q0-1.200 1.200-1.500zM8.300 11h7.400l-1-2.600H9.300z" fill="#fff" fill-rule="evenodd"/>';
+const ICONS = {
+  hit: ["Road collision (dots until you zoom in)", `<circle cx="12" cy="12" r="11" fill="#3c4f45" stroke="#fff" stroke-width="1.500"/>${CAR}`],
+  fatal: ["Fatal collision", `<circle cx="12" cy="12" r="11" fill="#cf1434" stroke="#fff" stroke-width="1.500"/>${CAR}`],
+  store: ["Grocery store", `<circle cx="12" cy="12" r="10.800" fill="#ffd400" stroke="#0d2419" stroke-width="1.600"/>
+    <path d="M4.800 6.500h2.200l1.900 7.600h7.200l1.700-5.400H7.700" fill="none" stroke="#0d2419" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.800" cy="17.200" r="1.400" fill="#0d2419"/><circle cx="15.200" cy="17.200" r="1.400" fill="#0d2419"/>`],
+  station: ["Railway station", `<rect x="1" y="1" width="22" height="22" rx="5" fill="#00573a" stroke="#fff" stroke-width="1.500"/>
+    <path d="M9.500 4.500h5q2.500 0 2.500 2.500v7q0 2-2 2H9q-2 0-2-2V7q0-2.500 2.500-2.500z" fill="#fff"/><path d="M8.700 7.500h6.600v3.300H8.700z" fill="#00573a"/>
+    <circle cx="9.500" cy="13.300" r="1" fill="#00573a"/><circle cx="14.500" cy="13.300" r="1" fill="#00573a"/>
+    <path d="M9 17l-2 3M15 17l2 3M8 18.700h8" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>`],
+};
+const svg = art => `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">${art}</svg>`;
+
+// Which map layers each line of the key turns on and off, and which are off now.
+const KINDS = {hit: ["hits", "cars"], fatal: ["fatal"], store: ["stores"], station: ["stations"]};
+const off = new Set(), switches = {};
+
+// Show or hide one kind of record. The choice is remembered when the map moves to a new postcode.
+function toggle(kind, on) {
+  on ? off.delete(kind) : off.add(kind);
+  switches[kind].setAttribute("aria-pressed", String(on));
+  for (const id of KINDS[kind]) if (map?.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+}
+for (const [kind, [text, art]] of Object.entries(ICONS).reverse()) {
+  const item = el("li"), button = switches[kind] = el("button");
+  button.type = "button"; button.title = "Click to show or hide";
+  button.setAttribute("aria-pressed", "true");
+  // Safe to use innerHTML here: the drawings are fixed text from this file, never outside data.
+  button.innerHTML = svg(art);
+  button.append(el("span", text));
+  button.addEventListener("click", () => toggle(kind, off.has(kind)));
+  item.append(button);
+  $("key").prepend(item);
+}
+
 // GeoJSON is the standard shape for map data: a list of features, each with a place and some facts.
 const collection = features => ({type: "FeatureCollection", features});
 const feature = (type, coordinates, properties = {}) => ({type: "Feature", properties, geometry: {type, coordinates}});
-const dots = points => collection(points.map(([lon, lat, info]) => feature("Point", [lon, lat], {info})));
+const dots = points => collection(points.map(([lon, lat, info, metres]) => feature("Point", [lon, lat], {info, metres})));
 
 // Start the real street map (free, no key), then add empty layers for our own records on top.
 function startMap(data) {
@@ -213,29 +295,43 @@ function startMap(data) {
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({showCompass: false}), "top-right");
 
-  return new Promise(done => map.on("load", () => {
-    for (const id of ["far", "circle", "collisions", "stores", "stations"])
+  return new Promise(done => map.on("load", async () => {
+    for (const id of ["far", "circle", "focus", "collisions", "stores", "stations"])
       map.addSource(id, {type: "geojson", data: collection([])});
+    // Turn each drawing into a picture the map can use.
+    await Promise.all(Object.entries(ICONS).map(async ([name, [, art]]) => {
+      const picture = new Image(72, 72);
+      picture.src = "data:image/svg+xml," + encodeURIComponent(svg(art));
+      await picture.decode();
+      map.addImage("our-" + name, picture, {pixelRatio: 3});
+    }));
     // Dots go under the street names, so the names stay readable.
     const names = map.getStyle().layers.find(l => l.type === "symbol" && l.layout["text-field"]).id;
-    // Dots grow as you zoom in.
+    // Dots and icons grow as you zoom in.
     const size = (far, near) => ["interpolate", ["linear"], ["zoom"], 12, far, 17, near];
 
     map.addLayer({id: "far", type: "fill", source: "far", paint: {"fill-color": "#fff", "fill-opacity": .6}});
-    map.addLayer({id: "hits", type: "circle", source: "collisions", filter: ["!=", ["get", "info"], 1], paint: {
-      "circle-color": css("--ink"), "circle-radius": size(1.4, 7), "circle-opacity": .6}}, names);
+    map.addLayer({id: "hits", type: "circle", source: "collisions", maxzoom: 15, filter: ["!=", ["get", "info"], 1], paint: {
+      "circle-color": css("--ink"), "circle-radius": size(1.4, 5), "circle-opacity": .6}}, names);
     map.addLayer({id: "circle", type: "line", source: "circle", paint: {"line-color": css("--sign"), "line-width": 3}});
-    map.addLayer({id: "fatal", type: "circle", source: "collisions", filter: ["==", ["get", "info"], 1], paint: {
-      "circle-color": css("--fatal"), "circle-radius": size(4, 10), "circle-stroke-color": "#fff", "circle-stroke-width": 1.5}});
-    map.addLayer({id: "stores", type: "circle", source: "stores", paint: {
-      "circle-color": css("--route"), "circle-radius": size(3.5, 10), "circle-stroke-color": css("--ink"), "circle-stroke-width": 2}});
-    map.addLayer({id: "stations", type: "circle", source: "stations", paint: {
-      "circle-color": "#fff", "circle-radius": size(5, 11), "circle-stroke-color": css("--sign"), "circle-stroke-width": 4}});
+    map.addLayer({id: "focus", type: "line", source: "focus", paint: {
+      "line-color": css("--ink"), "line-width": 3, "line-dasharray": [2, 1.5]}});
+    // allow-overlap: draw every icon, even in crowded places, so none goes missing without a word.
+    const icon = (id, source, picture, far, near, extra = {}) => map.addLayer({id, type: "symbol", source, ...extra, layout: {
+      "icon-image": "our-" + picture, "icon-size": size(far, near), "icon-allow-overlap": true, "icon-ignore-placement": true}});
+    // Thousands of cars would cover a city, so ordinary collisions are dots until you zoom in.
+    icon("cars", "collisions", "hit", .5, 1, {minzoom: 15, filter: ["!=", ["get", "info"], 1]});
+    icon("stores", "stores", "store", .62, 1.3);
+    icon("fatal", "collisions", "fatal", .62, 1.3, {filter: ["==", ["get", "info"], 1]});
+    icon("stations", "stations", "station", .8, 1.5);
+
+    // Hide what was switched off in the key while the map was still loading.
+    for (const kind of off) toggle(kind, false);
 
     // Point at a record, or tap it, to see what it is.
     const popup = new maplibregl.Popup({closeButton: false, offset: 10});
     const severity = {1: "Fatal collision", 2: "Serious collision", 3: "Slight collision"};
-    const layers = ["stations", "stores", "fatal", "hits"];
+    const layers = ["stations", "fatal", "stores", "cars", "hits"];
     const look = event => {
       const [hit] = map.queryRenderedFeatures(event.point, {layers});
       map.getCanvas().style.cursor = hit ? "pointer" : "";
@@ -255,6 +351,7 @@ async function drawMap(data) {
   ready ||= startMap(data);
   await ready;
   if (area !== data) return;  // a newer postcode was typed while the map was loading
+  lightUp(null);
   const world = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
   // The whole world with a hole in it: everything outside our loaded square is faded.
   map.getSource("far").setData(feature("Polygon", [world, data.box]));
@@ -266,62 +363,125 @@ async function drawMap(data) {
   map.getCanvas().setAttribute("aria-label", "Street map around " + data.postcode + ": " + data.stores_1km
     + " grocery stores and " + data.collisions_1km + " road collisions within 1 km.");
 
+  fit(data.circle, !first);
+}
+
+// Move the map so a ring of points fits.
+function fit(ring, glide = true) {
   // On a wide screen the sign covers the bottom of the map, so keep the circle above it.
   // The gaps leave room for the doodles that walk on the circle.
   const bottom = wide.matches ? $("place").offsetHeight + 62 : 34;
-  const bounds = data.circle.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds());
-  map.fitBounds(bounds, {padding: {top: 34, left: 28, right: 28, bottom}, animate: !first && !calm, duration: 2000});
+  const bounds = ring.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds());
+  map.fitBounds(bounds, {padding: {top: 34, left: 28, right: 28, bottom}, animate: glide && !calm, duration: 2000});
 }
 
 let area = null;
 
+/* ---------- Show one answer on the map ---------- */
+// Which map layers hold the records that each tool counts.
+const LAYERS = {nearby_groceries: ["stores"], get_collisions: ["hits", "cars", "fatal"], nearest_stations: ["stations"]};
+
+// Fade every record except those in these layers within this distance. Pass null to show everything again.
+function lightUp(layers, metres) {
+  for (const id of ["hits", "cars", "fatal", "stores", "stations"]) {
+    const full = id === "hits" ? .6 : 1;
+    const value = !layers ? full : layers.includes(id) ? ["case", ["<=", ["get", "metres"], metres], full, .08] : .08;
+    map.setPaintProperty(id, id === "hits" ? "circle-opacity" : "icon-opacity", value);
+  }
+  if (!layers) map.getSource("focus").setData(collection([]));
+  document.querySelectorAll(".onmap").forEach(b => b.setAttribute("aria-pressed", "false"));
+}
+
+// A button that shows the records behind one figure, or null when the map cannot show them.
+function mapButton(call, calls) {
+  const layers = call && call.ok && LAYERS[call.tool];
+  if (!layers || call.args.years) return null;  // the map holds all years together
+  // The agent looked this place up earlier, so its postcode is in the log.
+  const here = p => p.easting === call.result.easting && p.northing === call.result.northing;
+  const code = calls.find(c => c.tool === "lookup_postcode" && c.ok && here(c.result))?.result.postcode;
+  if (!code) return null;
+  const metres = call.result.radius_m ?? Math.max(...call.result.stations.map(s => s.distance_m));
+  if (metres > 2600) return null;  // further than the records we loaded for the map
+  const button = el("button", "Show on the map", "onmap");
+  button.type = "button";
+  button.setAttribute("aria-pressed", "false");
+  button.addEventListener("click", async () => {
+    if (button.getAttribute("aria-pressed") === "true") { lightUp(null); return fit(area.circle); }
+    // Go back to that place first if the map has moved on.
+    const home = places.findIndex(here);
+    if (home < 0) await visit(codesIn(code));
+    else if (places[home] !== area) await choose(home);
+    if (!marker || !here(area)) return;
+    // Switch these records back on if they were hidden with the key.
+    for (const kind in KINDS) if (off.has(kind) && KINDS[kind].some(id => layers.includes(id))) toggle(kind, true);
+    lightUp(layers, metres);
+    // The same circle, shrunk or stretched to this distance.
+    const [x, y] = area.centre;
+    const ring = area.circle.map(([a, b]) => [x + (a - x) * metres / 1000, y + (b - y) * metres / 1000]);
+    map.getSource("focus").setData(feature("LineString", ring));
+    fit(ring);
+    if (!wide.matches) $("map").scrollIntoView({block: "center", behavior: calm ? "auto" : "smooth"});
+    button.setAttribute("aria-pressed", "true");
+  });
+  return button;
+}
+
 /* ---------- Search doodles ---------- */
 // Little drawings, all facing right. "at" is how many degrees each one walks behind the detective.
+// "tools" lists the look-ups each one stands for, so it can jump when the agent uses them.
 const DOODLES = [
-  {at: 0, art: `<path class="leg" style="transform-origin:18px 31px" d="M18 31 13 43h4"/><path class="leg b" style="transform-origin:18px 31px" d="M18 31 23 43h4"/>
+  {at: 0, tools: ["lookup_postcode"], art: `<path class="leg" style="transform-origin:18px 31px" d="M18 31 13 43h4"/><path class="leg b" style="transform-origin:18px 31px" d="M18 31 23 43h4"/>
     <path class="y" d="M13 18q5-3 10 0l2 14H11z"/><circle class="w" cx="18" cy="11" r="6"/><path class="g" d="M10 9q1-8 8-8t8 8z"/>
     <path d="M20 21l9 4"/><path d="M29 25l4-4"/><circle class="w" cx="38" cy="16" r="7"/><path d="M35 15q1-3 4-3"/>`},
-  {at: 17, art: `<path class="leg" style="transform-origin:14px 34px" d="M14 34v10"/><path class="leg b" style="transform-origin:27px 34px" d="M27 34v10"/>
+  {at: 17, tools: ["get_crime", "get_collisions"], art: `<path class="leg" style="transform-origin:14px 34px" d="M14 34v10"/><path class="leg b" style="transform-origin:27px 34px" d="M27 34v10"/>
     <path d="M9 27Q3 24 4 17"/><path class="w" d="M9 26q9-4 20-1l5 2q8 1 11 8 1 4-4 4-7 1-11-3-10 2-20 0-3-5-1-10z"/>
     <path class="y" d="M31 26q-3 6 0 10 5-2 4-9z"/><path d="M39 32h.1M45 36h.1" stroke-width="4"/>`},
-  {at: 100, art: `<path class="w" d="M9 22v21h30V22"/><path class="y" d="M4 24 24 6l20 18z"/><path class="g" d="M20 43V31h8v12"/><path d="M34 14V7h4v11"/>`},
-  {at: 180, art: `<path d="M13 22Q15 6 24 6t11 16"/><path class="w" d="M30 22 33 9l5 2-2 11"/><path class="y" d="M5 22h38l-5 20H10z"/><path d="M17 28l1 8M24 28v8M31 28l-1 8"/>`},
-  {at: 260, art: `<path class="g" d="M4 12h26q12 2 14 18 0 6-5 6H4z"/><path class="w" d="M9 17h7v8H9zM21 17h7v8h-7zM33 17q4 2 6 8h-6z"/><path d="M4 30h39" stroke="#ffd400"/>
+  {at: 100, tools: ["get_sale_prices"], art: `<path class="w" d="M9 22v21h30V22"/><path class="y" d="M4 24 24 6l20 18z"/><path class="g" d="M20 43V31h8v12"/><path d="M34 14V7h4v11"/>`},
+  {at: 180, tools: ["nearby_groceries"], art: `<path d="M13 22Q15 6 24 6t11 16"/><path class="w" d="M30 22 33 9l5 2-2 11"/><path class="y" d="M5 22h38l-5 20H10z"/><path d="M17 28l1 8M24 28v8M31 28l-1 8"/>`},
+  {at: 260, tools: ["nearest_stations"], art: `<path class="g" d="M4 12h26q12 2 14 18 0 6-5 6H4z"/><path class="w" d="M9 17h7v8H9zM21 17h7v8h-7zM33 17q4 2 6 8h-6z"/><path d="M4 30h39" stroke="#ffd400"/>
     <path d="M0 44h48M4 32H0"/><circle class="w" cx="11" cy="39" r="3"/><circle class="w" cx="20" cy="39" r="3"/><circle class="w" cx="34" cy="39" r="3"/>`},
 ];
 const LAP_MS = 16000;
 
-// Send the doodles round the circle of this postcode. Returns a function that sends them home.
+// Send the doodles round the circle of this postcode. Returns ways to make one jump and to send them home.
 function startSearch(postcode) {
   const wanted = postcode.toUpperCase().replace(/\s+/g, "");
   let crew = [], frame = 0;
   const start = performance.now();
   const step = now => {
     // Wait until the map really shows this postcode, so they never search round the wrong place.
-    const here = area && marker && area.postcode.replace(/\s+/g, "") === wanted;
-    if (here && !crew.length) crew = DOODLES.map(({at, art}) => {
+    const here = area && marker && bare(area) === wanted;
+    if (here && !crew.length) crew = DOODLES.map(({at, art, tools}) => {
       const node = el("div", null, "doodle");
       node.setAttribute("aria-hidden", "true");
       // Safe to use innerHTML here: the drawings are fixed text from this file, never outside data.
       node.innerHTML = `<svg viewBox="0 0 48 48"><g>${art}</g></svg>`;
-      return {at, node, pin: new maplibregl.Marker({element: node, subpixelPositioning: true}).setLngLat(area.centre).addTo(map)};
+      return {at, node, tools, pin: new maplibregl.Marker({element: node, subpixelPositioning: true}).setLngLat(area.centre).addTo(map)};
     });
     for (const {at, node, pin} of crew) {
       node.hidden = !here;
       if (!here) continue;
-      // The circle is 72 short lines, starting in the east and going anticlockwise.
+      // The circle is many short lines, starting in the east and going anticlockwise.
       // The doodles go clockwise from the top. With reduced motion on, they stand still.
+      const pieces = area.circle.length - 1;
       const lap = calm ? 0 : (now - start) / LAP_MS;
-      const turn = (((90 + at) / 360 - lap) % 1 + 1) % 1 * 72;
+      const turn = (((90 + at) / 360 - lap) % 1 + 1) % 1 * pieces;
       const i = Math.floor(turn), part = turn - i, a = area.circle[i], b = area.circle[i + 1];
       pin.setLngLat([a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
       // Along the lower half they walk left, so turn them round.
-      node.classList.toggle("left", turn > 36);
+      node.classList.toggle("left", turn > pieces / 2);
     }
     frame = requestAnimationFrame(step);
   };
   frame = requestAnimationFrame(step);
-  return () => { cancelAnimationFrame(frame); crew.forEach(({pin}) => pin.remove()); };
+  return {
+    hop(tool) {
+      const node = crew.find(c => c.tools.includes(tool))?.node;
+      node?.classList.add("hop");
+      setTimeout(() => node?.classList.remove("hop"), 1800);
+    },
+    stop() { cancelAnimationFrame(frame); crew.forEach(({pin}) => pin.remove()); },
+  };
 }
 
 function row(name, value) {
@@ -330,36 +490,160 @@ function row(name, value) {
   return line;
 }
 
-async function visit(postcode) {
-  const wanted = postcode.toUpperCase().replace(/\s+/g, "");
-  if (visit.last === wanted) return;
+let places = [], known = {};
+
+// The full postcodes in a text, tidied, at most two.
+const codesIn = text => [...new Set([...text.matchAll(new RegExp(POSTCODE, "gi"))].map(m => (m[1] + m[2]).toUpperCase()))].slice(0, 2);
+
+const bare = p => p.postcode.replace(/\s+/g, "");
+
+// Follow the postcodes in the question, unless they are already on the sign. That keeps a comparison open.
+function follow(codes) {
+  const shown = places.map(bare);
+  if (visit.last !== shown.join() || !codes.every(code => shown.includes(code))) visit(codes);
+}
+
+async function load(code) {
+  const reply = await fetch("/around?postcode=" + encodeURIComponent(code));
+  const data = await reply.json();
+  if (!reply.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the postcode.");
+  return known[code] = data;
+}
+
+// Show one postcode, or two side by side.
+async function visit(codes, share = true) {
+  const wanted = codes.join();
+  if (!wanted || visit.last === wanted) return;
   visit.last = wanted;
-  const sign = $("place");
   try {
-    const reply = await fetch("/around?postcode=" + encodeURIComponent(wanted));
-    const data = await reply.json();
+    const found = await Promise.all(codes.map(code => known[code] || load(code)));
     if (visit.last !== wanted) return;  // a newer postcode was typed meanwhile
-    if (!reply.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the postcode.");
-    area = data;
-    const facts = el("dl");
-    facts.append(row(data.station.name.replace(/ Rail Station$/, " station"), metres(data.station.distance_m)),
-                 row("Grocery stores in 1 km", count(data.stores_1km)),
-                 row("Road collisions in 1 km", count(data.collisions_1km)));
-    sign.replaceChildren(el("h2", data.postcode), el("p", data.local_authority.replace(/^(.+), City of$/, "City of $1"), "authority"), facts,
-      el("small", "Straight from public records, without AI. Collisions are those with injuries, 2021 to 2025. Not a safety rating."));
-    sign.hidden = false;
-    // The facts above still show if the street map cannot load, for example with no internet.
-    drawMap(data).catch(error => console.error("Street map failed to load:", error));
+    places = found;
+    showPrices();
+    // Put the postcodes in the address bar, so the page can be shared or bookmarked.
+    if (share) history.replaceState(null, "", "?" + new URLSearchParams(places.map(p => ["postcode", p.postcode])));
+    await choose(0);
   } catch (error) {
     if (visit.last !== wanted) return;
     visit.last = null;
-    sign.replaceChildren(el("p", error instanceof TypeError ? "Could not load the map. Check that the server is running." : error.message, "authority"));
+    const note = el("p", error instanceof TypeError ? "Could not load the map. Check that the server is running." : error.message, "problem");
+    note.setAttribute("role", "alert");
+    // Keep the facts already on the sign, and replace any earlier message.
+    $("place").querySelector(".problem")?.remove();
+    $("place").append(note);
+    $("place").hidden = false;
+  }
+}
+
+// Move the map to one of the places on the sign.
+function choose(index) {
+  area = places[index];
+  showSign();
+  // The facts still show if the street map cannot load, for example with no internet.
+  return drawMap(area).catch(error => console.error("Street map failed to load:", error));
+}
+
+const stationName = p => p.station.name.replace(/ Rail Station$/, "");
+const council = p => p.local_authority.replace(/^(.+), City of$/, "City of $1");
+
+function showSign() {
+  const sign = $("place"), small = el("small", "Straight from public records, without AI. Collisions are those with injuries, 2021 to 2025. Not a safety rating.");
+  const again = el("form", null, "versus");
+  if (places.length === 1) {
+    const p = area, facts = el("dl");
+    facts.append(row(stationName(p) + " station", metres(p.station.distance_m)),
+                 row("Grocery stores in 1 km", count(p.stores_1km)),
+                 row("Road collisions in 1 km", count(p.collisions_1km)));
+    const other = el("input");
+    other.placeholder = "Another postcode"; other.setAttribute("aria-label", "Postcode to compare with"); other.maxLength = 10; other.required = true;
+    other.addEventListener("input", () => other.setCustomValidity(""));
+    again.append(other, el("button", "Compare"));
+    again.addEventListener("submit", event => {
+      event.preventDefault();
+      const codes = codesIn(p.postcode + " " + other.value);
+      if (codes.length === 2) return visit(codes);
+      other.setCustomValidity("Enter a different full postcode, like M1 1AE.");
+      other.reportValidity();
+    });
+    sign.replaceChildren(el("h2", p.postcode), el("p", council(p), "authority"), facts, again, small);
+  } else {
+    const table = el("table"), head = el("thead"), top = el("tr"), body = el("tbody");
+    top.append(el("th"));
+    places.forEach((p, i) => {
+      const tab = el("button", p.postcode, "tab"), cell = el("td");
+      tab.type = "button"; tab.title = "Show " + p.postcode + " on the map";
+      tab.setAttribute("aria-pressed", String(p === area));
+      tab.addEventListener("click", () => choose(i));
+      cell.append(tab, el("small", council(p)));
+      top.append(cell);
+    });
+    for (const [name, value, note] of [
+      ["Nearest station", p => metres(p.station.distance_m), stationName],
+      ["Grocery stores in 1 km", p => count(p.stores_1km)],
+      ["Road collisions in 1 km", p => count(p.collisions_1km)],
+    ]) {
+      const line = el("tr");
+      line.append(el("th", name));
+      for (const p of places) {
+        const cell = el("td", value(p));
+        if (note) cell.append(el("small", note(p)));
+        line.append(cell);
+      }
+      body.append(line);
+    }
+    head.append(top); table.append(head, body);
+    again.append(el("button", "Stop comparing"));
+    again.addEventListener("submit", event => { event.preventDefault(); visit(codesIn(area.postcode)); });
+    sign.replaceChildren(table, again, small);
   }
   sign.hidden = false;
 }
 
+/* ---------- Sale price chart ---------- */
+const FEW = 10;  // medians from fewer sales than this jump around, so their bars are striped
+const pounds = n => "£" + count(n);
+const short = n => n >= 999500 ? "£" + (n / 1e6).toFixed(1) + "m" : "£" + Math.round(n / 1000) + "k";
+
+function showPrices() {
+  const box = $("prices"), charts = el("div", null, "charts"), detail = el("p");
+  // Both places share one scale, so their bars can be compared.
+  const top = Math.max(...places.flatMap(p => p.prices.map(y => y.median)), 1);
+  for (const p of places) {
+    const chart = el("div", null, "chart");
+    chart.append(el("h3", "Sector " + p.sector));
+    if (!p.prices.length) chart.append(el("p", "No sales in our records. They cover England and Wales only."));
+    else {
+      const bars = el("ul", null, "bars");
+      for (let year = 2021; year <= 2025; year++) {
+        const y = p.prices.find(found => found.year === year), item = el("li"), track = el("div", null, "track");
+        if (y) {
+          const bar = el("div", null, y.sales < FEW ? "bar few" : "bar");
+          bar.style.height = Math.max(y.median / top * 80, 2) + "px";
+          track.append(short(y.median), bar);
+        }
+        item.append(track, String(year), el("small", y ? pieces(y.sales, "sale") : "no sales"));
+        if (y) {
+          const tell = () => { detail.textContent = p.sector + " in " + year + ": median " + pounds(y.median) + ", from " + pounds(y.min) + " to " + pounds(y.max) + "."; };
+          item.tabIndex = 0;
+          item.addEventListener("pointerenter", tell); item.addEventListener("focus", tell);
+        }
+        bars.append(item);
+      }
+      chart.append(bars);
+    }
+    charts.append(chart);
+  }
+  const few = places.some(p => p.prices.some(y => y.sales < FEW));
+  detail.textContent = "Point at a bar for the lowest and highest price." + (few ? " Striped bars rest on fewer than " + FEW + " sales, so treat them with care." : "");
+  box.replaceChildren(el("h2", "Median sale price by year"), el("p", "HM Land Registry, standard sales, 2021 to 2025"), charts, detail);
+}
+
 /* ---------- Answer ---------- */
-function show(value, unit) {
+// The model sometimes forgets the unit, so work it out: is this figure a price in the sale price records?
+const isPrice = (value, call) => call?.tool === "get_sale_prices" && call.ok
+  && call.result.years.some(y => [y.median, y.min, y.max].includes(value));
+
+function amount(value, unit) {
   const text = typeof value === "number" ? count(value) : value;
   if (unit === "GBP" || unit === "£") return "£" + text;
   return unit ? text + " " + unit : text;
@@ -370,17 +654,37 @@ function show(value, unit) {
 function priceBasis(call) {
   if (!call || call.tool !== "get_sale_prices" || !call.ok || !call.result.years.length) return null;
   return "Sector " + call.result.sector + ": "
-    + call.result.years.map(y => y.sales + " sales in " + y.year).join(", ");
+    + call.result.years.map(y => pieces(y.sales, "sale") + " in " + y.year).join(", ");
 }
 
-function figure(finding, check, call) {
+// What each tool is doing, and what it found, in plain words.
+const pieces = (n, one) => count(n) + " " + one + (n === 1 ? "" : "s");
+const SAY = {
+  lookup_postcode: [a => "Finding " + a.postcode, r => "Found " + r.postcode + " in " + r.local_authority],
+  get_sale_prices: [a => "Looking up sale prices in " + a.postcode_sector,
+    r => r.years.length ? "Found " + pieces(r.years.reduce((sum, y) => sum + y.sales, 0), "sale") + " in " + r.sector : "Found no sales in " + r.sector],
+  get_collisions: [() => "Counting road collisions", r => "Counted " + pieces(r.total, "road collision") + " within " + metres(r.radius_m)],
+  get_crime: [() => "Reading police records", r => "Read " + pieces(r.total, "crime record") + " over " + pieces(r.months.length, "month")],
+  nearest_stations: [() => "Measuring distance to stations", r => "Nearest station is " + r.stations[0].name.replace(/ Rail Station$/, "") + ", " + metres(r.stations[0].distance_m)],
+  nearby_groceries: [() => "Counting grocery stores", r => "Counted " + pieces(r.total, "grocery store") + " within " + metres(r.radius_m)],
+};
+const asking = call => SAY[call.tool] ? SAY[call.tool][0](call.args) : "Running " + call.tool;
+function finished(call) {
+  const step = el("li", null, call.ok ? "done" : "done failed");
+  step.textContent = call.ok && SAY[call.tool] ? SAY[call.tool][1](call.result) : asking(call) + (call.ok ? "" : " did not work");
+  return step;
+}
+
+function figure(finding, check, call, calls) {
   const item = el("li"), line = el("div", null, "row");
   line.append(el("span", finding.claim, "claim"),
-              el("span", show(finding.value, finding.unit), typeof finding.value === "number" ? "value" : "value words"));
+              el("span", amount(finding.value, finding.unit || (isPrice(finding.value, call) ? "GBP" : null)), typeof finding.value === "number" ? "value" : "value words"));
   item.append(line);
   const basis = priceBasis(call);
   if (basis) item.append(el("p", basis, "basis"));
 
+  const show = mapButton(call, calls);
+  if (show) item.append(show);
   const receipt = el("details"), head = el("summary"), passed = check && check.passed;
   head.append(el("span", passed ? "Checked" : "Not verified", passed ? "ok" : "bad"),
               " " + (passed ? "against " + finding.source : (check && check.reason) || "no check ran"));
@@ -397,13 +701,14 @@ function figure(finding, check, call) {
 function render(data) {
   const b = data.briefing;
   result.replaceChildren();
+  if (map?.getLayer("stations")) lightUp(null);  // drop the highlight left by the last answer
   if (b.clarification) result.append(el("p", b.clarification, "summary"));
   else if (b.refused) result.append(el("p", "AreaBrief cannot answer this.", "summary"), el("p", b.refusal_reason || b.summary));
   else result.append(el("p", tidy(b.summary), "summary"));
 
   if (b.findings.length) {
     const list = el("ul", null, "sign figures");
-    b.findings.forEach((f, i) => list.append(figure(f, data.checks[i], data.calls.find(c => c.call_id === f.call_id))));
+    b.findings.forEach((f, i) => list.append(figure(f, data.checks[i], data.calls.find(c => c.call_id === f.call_id), data.calls)));
     result.append(list);
   }
   if (b.caveats.length) {
@@ -411,29 +716,73 @@ function render(data) {
     b.caveats.forEach(text => list.append(el("li", text)));
     result.append(list);
   }
+  // How the agent got there: every look-up it chose, in order.
+  if (data.calls.length) {
+    const work = el("details", null, "work"), steps = el("ol", null, "steps");
+    work.append(el("summary", "How the agent worked: " + pieces(data.calls.length, "look-up")
+      + (data.checks.length ? ", " + data.checks.filter(c => c.passed).length + " of " + pieces(data.checks.length, "figure") + " checked" : "")));
+    data.calls.forEach(call => steps.append(finished(call)));
+    work.append(steps);
+    result.append(work);
+  }
+  if (data.saved_on) result.append(el("p", "Saved answer from " + new Date(data.saved_on).toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})
+    + ". Press Get briefing to ask the agent again.", "warning"));
   result.append(el("p", "AI can make mistakes. Cross-check important figures with the original source.", "warning"));
+}
+
+// Read the reply as it arrives: one event per line.
+async function* listen(reply) {
+  const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const {value, done} = await reader.read();
+    if (done) return;
+    const lines = (rest + value).split("\n");
+    rest = lines.pop();  // the last piece may be half a line, so keep it for the next round
+    for (const line of lines) yield JSON.parse(line);
+  }
 }
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  const found = box.value.match(POSTCODE);
-  if (found) visit(found[0]);
-  const stopSearch = found ? startSearch(found[0]) : () => {};
+  const codes = codesIn(box.value);
+  follow(codes);
+  // In a comparison, show the place the question is about, so the doodles search there.
+  const asked = places.findIndex(p => bare(p) === codes[0]);
+  if (asked >= 0 && places[asked] !== area) choose(asked);
+  const doodles = codes.length ? startSearch(codes[0]) : null;
+  const steps = el("ol", null, "steps");
+  const next = text => { const step = el("li", text); steps.append(step); return step; };
+  let waiting = [next("Reading your question")], answered = false;
   go.disabled = true; go.textContent = "Checking records";
-  $("examples").hidden = true;
-  result.replaceChildren(el("p", "Choosing which records to check, then writing your briefing."));
+  $("examples").inert = true;
+  result.replaceChildren(steps);
   try {
     const reply = await fetch("/brief", {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: box.value}),
     });
-    const data = await reply.json();
-    if (reply.ok) render(data);
-    else result.replaceChildren(el("p", typeof data.detail === "string" ? data.detail : "Check your question and try again.", "summary"));
-  } catch {
-    result.replaceChildren(el("p", "Could not reach AreaBrief. Check that the server is running.", "summary"));
+    if (!reply.ok) throw new Error("Check your question and try again.");
+    for await (const now of listen(reply)) {
+      if (now.event === "looking") {
+        waiting.forEach(step => step.remove());
+        waiting = now.calls.map(call => { doodles?.hop(call.tool); return next(asking(call)); });
+      } else if (now.event === "found") {
+        waiting.forEach(step => step.remove());
+        now.calls.forEach(call => steps.append(finished(call)));
+        waiting = [next("Deciding what to check next")];
+      } else if (now.event === "writing") {
+        waiting.forEach(step => step.remove());
+        waiting = [next("Writing the answer and checking the listed figures")];
+      } else if (now.event === "error") throw new Error(now.message);
+      else { render(now); answered = true; }
+    }
+    if (!answered) throw new Error("The answer stopped part way. Try again.");
+  } catch (error) {
+    result.replaceChildren(el("p", error instanceof TypeError ? "Could not reach AreaBrief. Check that the server is running." : error.message, "summary"));
   } finally {
-    stopSearch();
+    doodles?.stop();
     go.disabled = false; go.textContent = "Get briefing";
+    $("examples").inert = false;
   }
 });
 
@@ -441,22 +790,35 @@ form.addEventListener("submit", async event => {
 let typing;
 box.addEventListener("input", () => {
   clearTimeout(typing);
-  const found = box.value.match(POSTCODE);
-  if (found) typing = setTimeout(() => visit(found[0]), 450);
+  typing = setTimeout(() => follow(codesIn(box.value)), 450);
 });
 // Enter sends the question, Shift and Enter starts a new line.
 box.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (!go.disabled) form.requestSubmit(); }
 });
-$("examples").addEventListener("click", event => {
-  if (event.target.tagName !== "BUTTON") return;
-  box.value = event.target.textContent;
-  visit(box.value.match(POSTCODE)[0]);
-  box.focus();
-});
 
-// Wait for the map library, which loads after the page.
-addEventListener("DOMContentLoaded", () => visit("WC2N 5DU"));
+// Example questions. One with a saved answer opens at once; the others fill the box, ready to ask.
+fetch("/examples").then(reply => reply.json()).then(list => list.forEach(example => {
+  const item = el("li"), button = el("button", example.question);
+  button.type = "button";
+  if (example.briefing) button.append(el("span", "Saved answer", "saved"));
+  button.addEventListener("click", () => {
+    box.value = example.question;
+    visit(codesIn(example.question));
+    if (!example.briefing) { result.replaceChildren(); return box.focus(); }
+    render(example);
+    if (!wide.matches) result.scrollIntoView({behavior: calm ? "auto" : "smooth"});
+  });
+  item.append(button);
+  $("examples").append(item);
+})).catch(error => console.error("Examples failed to load:", error));
+
+// Start with the postcodes in the address, like /?postcode=CH1+2HU, or central London.
+// This waits for the map library, which loads after the page.
+addEventListener("DOMContentLoaded", () => {
+  const asked = codesIn(new URLSearchParams(location.search).getAll("postcode").join(" "));
+  visit(asked.length ? asked : ["WC2N5DU"], asked.length > 0);
+});
 </script>
 </body>
 </html>

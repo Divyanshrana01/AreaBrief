@@ -1,0 +1,150 @@
+[
+ {
+  "question": "What was the median house sale price around CH1 2HU in 2024?",
+  "saved_on": "2026-12-24",
+  "briefing": {
+   "question": "What was the median house sale price around CH1 2HU in 2024?",
+   "postcodes": [
+    "CH1 2HU"
+   ],
+   "findings": [
+    {
+     "claim": "Median house sale price in 2024",
+     "value": 303500,
+     "unit": "GBP",
+     "call_id": "c1",
+     "source": "HM Land Registry Price Paid"
+    }
+   ],
+   "summary": "The median house sale price for the CH1 2 sector in 2024 was 303500 GBP.",
+   "caveats": [
+    "Medians from small numbers of sales can be noisy."
+   ],
+   "refused": false,
+   "refusal_reason": null,
+   "clarification": null
+  },
+  "checks": [
+   {
+    "claim": "Median house sale price in 2024",
+    "call_id": "c1",
+    "passed": true,
+    "reason": null
+   }
+  ],
+  "calls": [
+   {
+    "call_id": "c1",
+    "tool": "get_sale_prices",
+    "args": {
+     "postcode_sector": "CH1 2",
+     "years": [
+      2024
+     ]
+    },
+    "result": {
+     "sector": "CH1 2",
+     "years": [
+      {
+       "year": 2024,
+       "sales": 26,
+       "median": 303500,
+       "min": 39500,
+       "max": 1300000
+      }
+     ],
+     "property_type": null,
+     "source": "HM Land Registry Price Paid",
+     "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+    },
+    "ok": true,
+    "latency_ms": 19
+   }
+  ]
+ },
+ {
+  "question": "What were the cheapest and most expensive sales around BS1 4ST in 2022?",
+  "saved_on": "2026-12-24",
+  "briefing": {
+   "question": "What were the cheapest and most expensive sales around BS1 4ST in 2022?",
+   "postcodes": [
+    "BS1 4ST"
+   ],
+   "findings": [
+    {
+     "claim": "Cheapest sale in 2022",
+     "value": 96250,
+     "unit": null,
+     "call_id": "c1",
+     "source": "HM Land Registry Price Paid"
+    },
+    {
+     "claim": "Most expensive sale in 2022",
+     "value": 850000,
+     "unit": null,
+     "call_id": "c1",
+     "source": "HM Land Registry Price Paid"
+    }
+   ],
+   "summary": "In the BS1 4 sector for 2022, the cheapest recorded sale was £96,250 and the most expensive was £850,000.",
+   "caveats": [
+    "Data covers postcode sector BS1 4, not the specific postcode BS1 4ST."
+   ],
+   "refused": false,
+   "refusal_reason": null,
+   "clarification": null
+  },
+  "checks": [
+   {
+    "claim": "Cheapest sale in 2022",
+    "call_id": "c1",
+    "passed": true,
+    "reason": null
+   },
+   {
+    "claim": "Most expensive sale in 2022",
+    "call_id": "c1",
+    "passed": true,
+    "reason": null
+   }
+  ],
+  "calls": [
+   {
+    "call_id": "c1",
+    "tool": "get_sale_prices",
+    "args": {
+     "postcode_sector": "BS1 4",
+     "years": [
+      2022
+     ]
+    },
+    "result": {
+     "sector": "BS1 4",
+     "years": [
+      {
+       "year": 2022,
+       "sales": 37,
+       "median": 245000,
+       "min": 96250,
+       "max": 850000
+      }
+     ],
+     "property_type": null,
+     "source": "HM Land Registry Price Paid",
+     "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+    },
+    "ok": true,
+    "latency_ms": 13
+   }
+  ]
+ },
+ {
+  "question": "What are the prices, shops and nearest station like around CH1 2HU?"
+ },
+ {
+  "question": "Compare 2024 house prices around LS1 4AP and M1 1AE"
+ },
+ {
+  "question": "What was the most common crime near CF10 1EP in the last 3 months?"
+ }
+]
