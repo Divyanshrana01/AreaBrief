@@ -1,37 +1,180 @@
 # AreaBrief
 
-An agent that takes one or more UK postcodes and a question, calls read-only
-tools over open data, and returns a structured briefing where every figure
-points to the tool call that produced it.
+**Ask a question about a postcode in Great Britain. Get an answer where every listed figure is traced back to a public record.**
 
-## What it answers
-- Crime near a postcode (data.police.uk)
-- Sale prices (HM Land Registry Price Paid)
-- Road collisions (DfT STATS19)
-- Nearest railway stations (NaPTAN) and grocery stores (Geolytix), as
-  straight-line distance in metres
+![AreaBrief answering a question about CH1 2HU, with the figure checked against HM Land Registry and a map of local records](assets/answer.png)
+
+## The problem
+
+If you are moving house, the facts about an area are free but scattered. Sale prices are on one website, crime on
+another, road collisions in a large spreadsheet.
+
+You could ask a chatbot instead, but it can make up a number that looks real, and you have no way to tell.
+
+## What AreaBrief does
+
+You type a question in normal English, such as *"Compare 2024 house prices around LS1 4AP and M1 1AE"*. Then:
+
+1. An AI model decides which records it needs.
+2. Ordinary code looks those records up.
+3. The AI writes a short answer from what was found.
+4. The answer lists its key figures. Ordinary code checks that **every listed figure really appears in the records**.
+   If one does not, the page marks it "Not verified".
+
+It covers five things: sale prices, crime, road collisions, railway stations and grocery stores.
+
+It gives facts, not verdicts. It is told to refuse questions like "is this area safe?", because a count of records
+cannot answer them.
+
+## A quick tour
+
+**See the agent work.** Each look-up appears as it happens, and small characters walk round the map while it searches.
+
+![A search in progress, with a list of steps on the left and small drawings walking round a circle on the map](assets/searching.png)
+
+**Compare two places.** The map, quick facts and price chart come straight from the database, so they work without AI.
+
+![Leeds and Manchester postcodes side by side on a green road sign](assets/compare.png)
+
+You can also:
+
+- click a figure to light up the records behind it on the map
+- click the map key to show or hide collisions, stores and stations
+- share a place with a link, like `/?postcode=CH1+2HU`
+- open a saved answer without using the AI at all
 
 ## How it works
-FastAPI receives the request. A hand-built LangGraph loop lets the model
-(DeepSeek V4.1 Flash via the Hugging Face router) choose tools, then writes a
-Pydantic `Briefing`. Datasets live in Postgres, live API responses are cached
-in Redis, and runs are traced in LangSmith.
 
-## How it is evaluated
-40 tasks (easy, multi-tool, messy input, tool failure, out-of-scope, refusal,
-prompt injection). Gold answers come from SQL on frozen recorded responses.
-The agent is compared against two baselines: one LLM call with no tools, and a
-fixed call-everything pipeline.
+```mermaid
+flowchart TD
+    Q["You ask a question"] --> A["AI chooses what to look up"]
+    A -->|needs data| T["Code runs the look-ups"]
+    T -->|results| A
+    A -->|has enough| W["AI writes the answer"]
+    W --> C["Code checks every listed figure"]
+    C --> P["You see the answer and its sources"]
+    T --- D[("Postgres: prices, collisions, stations, stores")]
+    T --- L["Live: police.uk and postcodes.io"]
+```
 
-## Results
-Add the measured numbers from `evals/results/` here after the first full run.
+The loop between "AI chooses" and "Code runs" is what makes this an **agent**. It decides its own next step from what
+it has found so far, and it is made to stop after 8 rounds.
 
-## Run it
-    cp .env.example .env
-    docker compose up -d
-    uv sync
-    uv run pytest
+The AI never touches the database. It can only ask for one of six fixed, read-only look-ups.
 
-## Limits
-Distances are straight-line, not walking or driving routes. Data is open
-government data under its own licences, not live market data.
+**How a figure is checked.** Every look-up gets a receipt number, and its result is saved. Each listed figure
+must name its receipt. Plain code then opens that receipt and looks for the same figure. No AI marks its own work.
+
+This proves that a listed figure came from the records. It does not check the summary sentence above the list, which the
+AI writes freely. So the page also asks readers to check important figures.
+
+## Does it work?
+
+One good demo proves little, so the project has a fixed test of **40 questions**. They include simple ones, typos,
+sources switched off on purpose, and hidden instructions that try to trick the AI. The right answers were worked out
+beforehand by separate code.
+
+The agent has to beat two simpler systems:
+
+| System | What it does | Right answers | Cost per question |
+|---|---|---|---|
+| AI alone | Answers with no data to look at | 12 of 40 (30%) | $0.006 |
+| Fixed script | Runs every look-up every time, then the AI writes | 34 of 40 (85%) | $0.012 |
+| **Agent** | Chooses its own look-ups | Run in progress | Run in progress |
+
+**The pass mark was set before the agent's scores were known:** at least 4 more right answers than the fixed script, at
+no more than twice its cost. If the agent misses it, this page will say so.
+
+About these numbers:
+
+- Each system was run once, so a repeat could differ a little.
+- The model runs on a free plan. Costs are what the same text would cost at OpenAI's published `gpt-6.2-sol` price.
+- Every score comes from a file in [evals/results](evals/results). The app shows all 40 questions and answers on its
+  "How this was tested" page.
+
+![The testing page, showing 12 of 40, 34 of 40, and the agent in progress](assets/tested.png)
+
+## Built with
+
+| Part | Tool | Why |
+|---|---|---|
+| Agent loop | LangGraph | Makes each step and stopping rule explicit |
+| AI model | `gpt-oss-120b` on Groq | An open model with a free plan |
+| Web server | FastAPI | Checks inputs and can send steps live |
+| Data | Postgres | Fast searches over 5.2 million sales and 514,000 collisions |
+| Cache | Redis | Avoids asking public websites the same thing twice |
+| Page | HTML, CSS and JavaScript | One page needs no framework or build step |
+| Map | MapLibre and OpenFreeMap | Real streets with no key or fee |
+
+## Run it yourself
+
+You need [Docker](https://docs.docker.com/get-docker/), [uv](https://docs.astral.sh/uv/) and a free
+[Groq API key](https://console.groq.com/keys).
+
+**1. Get the code**
+
+```bash
+git clone https://github.com/Divyanshrana01/AreaBrief.git
+cd AreaBrief
+cp .env.example .env
+```
+
+**2. Fill in `.env`**
+
+```bash
+GROQ_API_KEY=your-key
+POSTGRES_PASSWORD=areabrief
+DATABASE_URL=postgresql://areabrief:areabrief@localhost:5433/areabrief
+REDIS_URL=redis://localhost:6380
+```
+
+**3. Start the databases and load the data.** This downloads about 1 GB, once.
+
+```bash
+docker compose up -d
+uv sync
+uv run --env-file .env python scripts/load_price_paid.py
+uv run --env-file .env python scripts/load_stats19.py
+uv run --env-file .env python scripts/load_naptan.py
+uv run --env-file .env python scripts/load_geolytix.py
+```
+
+**4. Start the app**, then open http://127.0.0.1:8000
+
+```bash
+uv run --env-file .env uvicorn areabrief.api:app
+```
+
+To run the tests, which never call the AI: `uv run --env-file .env pytest`
+
+## Where things are
+
+| Folder | What is inside |
+|---|---|
+| [src/areabrief/tools](src/areabrief/tools) | The six look-ups |
+| [src/areabrief/graph](src/areabrief/graph) | The agent, and the two simpler systems it is compared with |
+| [src/areabrief/citations.py](src/areabrief/citations.py) | The check on every listed figure |
+| [src/areabrief/api.py](src/areabrief/api.py) | The web server |
+| [src/areabrief/web](src/areabrief/web) | The pages |
+| [evals](evals) | The 40 questions, right answers, scoring and results |
+| [scripts](scripts) | Loads the public data |
+
+## Known limits
+
+- Northern Ireland is not covered. It uses a different map grid, which the look-ups cannot read yet.
+- Distances are straight lines, not walking or driving routes.
+- Sale prices cover England and Wales, for 2021 to 2025. They describe a postcode sector such as CH1 2, not one street.
+- Crime data does not cover Scotland, and Greater Manchester Police does not publish its crimes in it.
+- The free AI plan allows 100 requests a day, and one question uses about 3 to 5.
+- It has no login or limit per visitor yet, so it is not ready to be put online for everyone.
+
+## Data sources
+
+- Contains HM Land Registry data and Department for Transport road safety (STATS19) and station (NaPTAN) data,
+  Crown copyright and database right, under the
+  [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- Crime data from [data.police.uk](https://data.police.uk/). Postcode locations from [postcodes.io](https://postcodes.io/).
+- Contains GEOLYTIX Retail Points data, public sector information, Ordnance Survey, Royal Mail and National Statistics
+  data, each with its own copyright and database right.
+- Map from [OpenFreeMap](https://openfreemap.org/), OpenMapTiles and
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
