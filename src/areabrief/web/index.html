@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AreaBrief</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<!-- MapLibre draws the map. The integrity code makes the browser refuse the file if anyone changes it. -->
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" crossorigin="anonymous"
+      integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK">
+<script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" crossorigin="anonymous"
+        integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"></script>
+<style>
+  :root {
+    --sign: #00573a; --route: #ffd400; --ink: #0d2419; --soft: #4d6157;
+    --land: #dfe8e1; --line: #b9c9be; --fatal: #cf1434; --page: #ffffff;
+  }
+  *, *::before { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--page);
+         font: 400 17px/1.5 Overpass, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  button, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  .layout { display: grid; grid-template-columns: minmax(420px, 5fr) 6fr;
+            grid-template-rows: 1fr auto; min-height: 100vh; }
+  .desk { padding: 32px clamp(20px, 4vw, 64px) 0; min-width: 0; }
+  .brand { font-weight: 900; font-size: 22px; margin: 0 0 clamp(32px, 8vh, 88px); }
+  h1 { font-size: clamp(38px, 4.4vw, 66px); line-height: 1; letter-spacing: -.025em; font-weight: 900;
+       margin: 0 0 28px; max-width: 11ch; text-wrap: balance; }
+
+  /* Question box */
+  .ask { border-bottom: 4px solid var(--ink); display: flex; gap: 12px; align-items: flex-end; padding-bottom: 12px; }
+  .ask textarea { flex: 1; min-width: 0; border: 0; resize: none; padding: 6px 0 0; background: none; height: 74px;
+                  font-size: 23px; line-height: 1.3; font-weight: 600; }
+  .ask textarea::placeholder { color: #75877d; font-weight: 400; }
+  .ask textarea:focus { outline: 0; }
+  .ask:focus-within { border-color: var(--sign); box-shadow: 0 4px 0 var(--route); }
+  .go { background: var(--route); border: 0; border-radius: 8px; padding: 13px 20px 10px; font-weight: 900; white-space: nowrap; }
+  .go:hover { background: #ffe04d; }
+  .go:disabled { background: var(--land); cursor: progress; }
+  .examples { list-style: none; margin: 16px 0 0; padding: 0; }
+  .examples button { background: none; border: 0; padding: 5px 0; text-align: left; color: var(--sign);
+                     text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  .examples button:hover { text-decoration-color: currentColor; }
+
+  /* The road sign: green plate, white line set in from the edge */
+  .sign { position: relative; background: var(--sign); color: #fff; border-radius: 18px; padding: 26px 28px 20px; }
+  .sign::before { content: ""; position: absolute; inset: 7px; border: 3px solid #fff; border-radius: 12px; pointer-events: none; }
+  .sign :focus-visible { outline-color: var(--route); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+  .row dt, .row .claim { font-weight: 600; font-size: 19px; line-height: 1.25; }
+  .row dd, .row .value { margin: 0; font-weight: 900; font-size: 30px; line-height: 1.1; text-align: right; }
+  .row .value.words { font-size: 23px; }
+
+  /* Answer */
+  #result { margin-top: 36px; }
+  #result:empty { display: none; }
+  .summary { font-size: 25px; line-height: 1.3; font-weight: 800; margin: 0 0 22px; text-wrap: pretty; }
+  .figures { list-style: none; margin: 0; }
+  .figures li + li { border-top: 2px solid #ffffff40; margin-top: 14px; padding-top: 14px; }
+  .basis { margin: 4px 0 0; }
+  details { margin-top: 4px; font-size: 15px; }
+  summary { cursor: pointer; width: fit-content; }
+  .ok { color: var(--route); font-weight: 800; }
+  .bad { background: #fff; color: var(--fatal); font-weight: 800; padding: 1px 6px 0; border-radius: 4px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #003d29; padding: 12px; border-radius: 8px;
+        font-size: 13px; line-height: 1.45; max-height: 240px; overflow: auto; }
+  .caveats { margin: 22px 0 0; padding-left: 20px; }
+  .warning { color: var(--soft); font-size: 15px; margin: 18px 0 0; }
+  footer { grid-column: 1; padding: 48px clamp(20px, 4vw, 64px) 32px; font-size: 13px; line-height: 1.45; color: var(--soft); }
+
+  /* Map */
+  .map { grid-column: 2; grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; background: var(--land); overflow: hidden;
+         display: flex; flex-direction: column; }
+  #map { flex: 1; min-height: 0; font: inherit; }
+  .here { background: var(--route); color: var(--ink); font-weight: 900; font-size: 15px; line-height: 1; padding: 7px 9px 4px;
+          border-radius: 5px; border: 2px solid var(--ink); }
+  .maplibregl-popup-content { background: var(--ink); color: #fff; font-size: 14px; line-height: 1.3; padding: 6px 10px 4px; border-radius: 6px; }
+  .maplibregl-popup-tip { display: none; }
+  /* Doodles that walk round the circle during a search. The white glow keeps them readable over the streets. */
+  .doodle { pointer-events: none; z-index: 2; }
+  .doodle svg { display: block; width: 54px; height: 54px; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 2.6;
+                stroke-linecap: round; stroke-linejoin: round;
+                filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 2px #fff); }
+  .doodle .y { fill: var(--route); } .doodle .g { fill: var(--sign); } .doodle .w { fill: #fff; }
+  .doodle.left svg { transform: scaleX(-1); }
+  @media (prefers-reduced-motion: no-preference) {
+    .doodle svg { animation: arrive .35s ease-out; }
+    /* steps() jumps between poses instead of gliding, like a flip book. */
+    .doodle g { transform-origin: 24px 44px; animation: wobble .5s steps(2, jump-none) infinite alternate; }
+    .doodle .leg { transform-box: view-box; animation: stride .5s steps(3, jump-none) infinite alternate; }
+    .doodle .leg.b { animation-direction: alternate-reverse; }
+  }
+  @keyframes arrive { from { scale: 0; } }
+  @keyframes wobble { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+  @keyframes stride { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+  .place { position: absolute; left: 28px; bottom: 28px; width: min(430px, calc(100% - 56px)); }
+  .place h2 { margin: 0; font-size: 46px; line-height: 1; font-weight: 900; color: var(--route); letter-spacing: -.01em; }
+  .place .authority { margin: 2px 0 14px; font-size: 19px; }
+  .place dl { margin: 0; display: grid; gap: 9px; }
+  .place small { display: block; margin-top: 14px; font-size: 14px; line-height: 1.35; }
+  .key { margin: 0; padding: 13px 28px 9px; list-style: none; background: #fff;
+         border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
+         display: flex; flex-wrap: wrap; gap: 2px 22px; font-size: 14px; }
+  .key li { display: flex; align-items: center; gap: 8px; }
+  .key i { width: 12px; height: 12px; flex: none; display: grid; place-items: center; margin-top: -4px; }
+  .key i::before { content: ""; display: block; }
+  .k-hit::before { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+  .k-fatal::before { width: 11px; height: 11px; border-radius: 50%; background: var(--fatal); }
+  .k-store::before { width: 12px; height: 12px; border-radius: 50%; background: var(--route); border: 2px solid var(--ink); }
+  .k-station::before { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--sign); background: #fff; }
+  .k-circle::before { width: 14px; height: 3px; background: var(--sign); }
+  .k-far::before { width: 12px; height: 12px; background: #fff; border: 1px dashed var(--soft); }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 900px) {
+    .layout { display: block; }
+    .brand { margin-bottom: 28px; }
+    .map { position: static; height: auto; margin-top: 36px; border-top: 1px solid var(--line); background: none; }
+    #map { flex: none; height: 460px; }
+    .place { position: relative; inset: auto; width: auto; margin: 16px 16px 0; }
+    .key { padding: 13px 20px 9px; border-left: 0; }
+    footer { padding-top: 28px; }
+    .ask, .ask:focus-within { flex-direction: column; align-items: stretch; border: 0; box-shadow: none; }
+    .ask textarea { flex: none; height: 84px; border-bottom: 4px solid var(--ink); }
+    .place h2 { font-size: 38px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <main class="desk">
+    <p class="brand">AreaBrief</p>
+    <h1>Know the area before you move</h1>
+
+    <form id="form">
+      <div class="ask">
+        <textarea id="question" required minlength="3" maxlength="500" aria-label="Your question, with a full postcode"
+                  placeholder="Ask anything about a postcode, like CH1&nbsp;2HU"></textarea>
+        <button class="go" type="submit">Get briefing</button>
+      </div>
+      <ul class="examples" id="examples" aria-label="Example questions">
+        <li><button type="button">How many grocery stores are within 500 m of L1 8JQ?</button></li>
+        <li><button type="button">Compare 2024 house prices around LS1 4AP and M1 1AE</button></li>
+        <li><button type="button">What was the most common crime near CF10 1EP in the last 3 months?</button></li>
+      </ul>
+    </form>
+
+    <section id="result" aria-live="polite"></section>
+  </main>
+
+  <section class="map" aria-label="Map of public records around the postcode">
+    <ul class="key">
+      <li><i class="k-hit"></i>Road collision, 2021 to 2025</li>
+      <li><i class="k-fatal"></i>Fatal collision</li>
+      <li><i class="k-store"></i>Grocery store</li>
+      <li><i class="k-station"></i>Railway station</li>
+      <li><i class="k-circle"></i>1 km from the postcode</li>
+      <li><i class="k-far"></i>Faded: our records not shown</li>
+    </ul>
+    <div id="map"></div>
+    <div class="sign place" id="place" hidden></div>
+  </section>
+
+  <footer>
+    Contains HM Land Registry data and DfT road safety and station data, Crown copyright and database right,
+    under the Open Government Licence v3.0. Crime data from data.police.uk. Contains GEOLYTIX Retail Points data,
+    public sector information, Ordnance Survey, Royal Mail and National Statistics data, each with its own
+    copyright and database right. Background map from OpenFreeMap, OpenMapTiles and OpenStreetMap contributors.
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const form = $("form"), box = $("question"), result = $("result"), go = form.querySelector(".go");
+const POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// Make an element. Text is always set as plain text, never as HTML, because
+// answers and store names come from outside and must not run as code.
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+const count = n => n.toLocaleString("en-GB");
+// Keep a number and its unit on one line.
+const tidy = text => text.replace(/(\d) (m|km|metres)\b/g, "$1\u00a0$2");
+const metres = m => m < 1000 ? m + "\u00a0m" : (m / 1000).toFixed(1) + "\u00a0km";
+
+/* ---------- Map ---------- */
+const wide = matchMedia("(min-width: 901px)");
+let map, marker, ready;
+
+// GeoJSON is the standard shape for map data: a list of features, each with a place and some facts.
+const collection = features => ({type: "FeatureCollection", features});
+const feature = (type, coordinates, properties = {}) => ({type: "Feature", properties, geometry: {type, coordinates}});
+const dots = points => collection(points.map(([lon, lat, info]) => feature("Point", [lon, lat], {info})));
+
+// Start the real street map (free, no key), then add empty layers for our own records on top.
+function startMap(data) {
+  map = new maplibregl.Map({
+    container: "map", style: "https://tiles.openfreemap.org/styles/liberty",
+    center: data.centre, zoom: 13, minZoom: 10, maxZoom: 18,
+    dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    attributionControl: {compact: !wide.matches},
+    // On a phone one finger scrolls the page and two fingers move the map.
+    cooperativeGestures: !wide.matches,
+  });
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({showCompass: false}), "top-right");
+
+  return new Promise(done => map.on("load", () => {
+    for (const id of ["far", "circle", "collisions", "stores", "stations"])
+      map.addSource(id, {type: "geojson", data: collection([])});
+    // Dots go under the street names, so the names stay readable.
+    const names = map.getStyle().layers.find(l => l.type === "symbol" && l.layout["text-field"]).id;
+    // Dots grow as you zoom in.
+    const size = (far, near) => ["interpolate", ["linear"], ["zoom"], 12, far, 17, near];
+
+    map.addLayer({id: "far", type: "fill", source: "far", paint: {"fill-color": "#fff", "fill-opacity": .6}});
+    map.addLayer({id: "hits", type: "circle", source: "collisions", filter: ["!=", ["get", "info"], 1], paint: {
+      "circle-color": css("--ink"), "circle-radius": size(1.4, 7), "circle-opacity": .6}}, names);
+    map.addLayer({id: "circle", type: "line", source: "circle", paint: {"line-color": css("--sign"), "line-width": 3}});
+    map.addLayer({id: "fatal", type: "circle", source: "collisions", filter: ["==", ["get", "info"], 1], paint: {
+      "circle-color": css("--fatal"), "circle-radius": size(4, 10), "circle-stroke-color": "#fff", "circle-stroke-width": 1.5}});
+    map.addLayer({id: "stores", type: "circle", source: "stores", paint: {
+      "circle-color": css("--route"), "circle-radius": size(3.5, 10), "circle-stroke-color": css("--ink"), "circle-stroke-width": 2}});
+    map.addLayer({id: "stations", type: "circle", source: "stations", paint: {
+      "circle-color": "#fff", "circle-radius": size(5, 11), "circle-stroke-color": css("--sign"), "circle-stroke-width": 4}});
+
+    // Point at a record, or tap it, to see what it is.
+    const popup = new maplibregl.Popup({closeButton: false, offset: 10});
+    const severity = {1: "Fatal collision", 2: "Serious collision", 3: "Slight collision"};
+    const layers = ["stations", "stores", "fatal", "hits"];
+    const look = event => {
+      const [hit] = map.queryRenderedFeatures(event.point, {layers});
+      map.getCanvas().style.cursor = hit ? "pointer" : "";
+      if (!hit) return popup.remove();
+      const info = hit.properties.info;
+      popup.setLngLat(hit.geometry.coordinates).setText(severity[info] || info).addTo(map);
+    };
+    map.on("mousemove", look);
+    map.on("click", look);
+    done();
+  }));
+}
+
+// Put one place on the map: fill the layers, then move so the 1 km circle fits.
+async function drawMap(data) {
+  const first = !ready;
+  ready ||= startMap(data);
+  await ready;
+  if (area !== data) return;  // a newer postcode was typed while the map was loading
+  const world = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+  // The whole world with a hole in it: everything outside our loaded square is faded.
+  map.getSource("far").setData(feature("Polygon", [world, data.box]));
+  map.getSource("circle").setData(feature("LineString", data.circle));
+  for (const [name, points] of Object.entries(data.points)) map.getSource(name).setData(dots(points));
+
+  marker?.remove();
+  marker = new maplibregl.Marker({element: el("div", data.postcode, "here")}).setLngLat(data.centre).addTo(map);
+  map.getCanvas().setAttribute("aria-label", "Street map around " + data.postcode + ": " + data.stores_1km
+    + " grocery stores and " + data.collisions_1km + " road collisions within 1 km.");
+
+  // On a wide screen the sign covers the bottom of the map, so keep the circle above it.
+  // The gaps leave room for the doodles that walk on the circle.
+  const bottom = wide.matches ? $("place").offsetHeight + 62 : 34;
+  const bounds = data.circle.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds());
+  map.fitBounds(bounds, {padding: {top: 34, left: 28, right: 28, bottom}, animate: !first && !calm, duration: 2000});
+}
+
+let area = null;
+
+/* ---------- Search doodles ---------- */
+// Little drawings, all facing right. "at" is how many degrees each one walks behind the detective.
+const DOODLES = [
+  {at: 0, art: `<path class="leg" style="transform-origin:18px 31px" d="M18 31 13 43h4"/><path class="leg b" style="transform-origin:18px 31px" d="M18 31 23 43h4"/>
+    <path class="y" d="M13 18q5-3 10 0l2 14H11z"/><circle class="w" cx="18" cy="11" r="6"/><path class="g" d="M10 9q1-8 8-8t8 8z"/>
+    <path d="M20 21l9 4"/><path d="M29 25l4-4"/><circle class="w" cx="38" cy="16" r="7"/><path d="M35 15q1-3 4-3"/>`},
+  {at: 17, art: `<path class="leg" style="transform-origin:14px 34px" d="M14 34v10"/><path class="leg b" style="transform-origin:27px 34px" d="M27 34v10"/>
+    <path d="M9 27Q3 24 4 17"/><path class="w" d="M9 26q9-4 20-1l5 2q8 1 11 8 1 4-4 4-7 1-11-3-10 2-20 0-3-5-1-10z"/>
+    <path class="y" d="M31 26q-3 6 0 10 5-2 4-9z"/><path d="M39 32h.1M45 36h.1" stroke-width="4"/>`},
+  {at: 100, art: `<path class="w" d="M9 22v21h30V22"/><path class="y" d="M4 24 24 6l20 18z"/><path class="g" d="M20 43V31h8v12"/><path d="M34 14V7h4v11"/>`},
+  {at: 180, art: `<path d="M13 22Q15 6 24 6t11 16"/><path class="w" d="M30 22 33 9l5 2-2 11"/><path class="y" d="M5 22h38l-5 20H10z"/><path d="M17 28l1 8M24 28v8M31 28l-1 8"/>`},
+  {at: 260, art: `<path class="g" d="M4 12h26q12 2 14 18 0 6-5 6H4z"/><path class="w" d="M9 17h7v8H9zM21 17h7v8h-7zM33 17q4 2 6 8h-6z"/><path d="M4 30h39" stroke="#ffd400"/>
+    <path d="M0 44h48M4 32H0"/><circle class="w" cx="11" cy="39" r="3"/><circle class="w" cx="20" cy="39" r="3"/><circle class="w" cx="34" cy="39" r="3"/>`},
+];
+const LAP_MS = 16000;
+
+// Send the doodles round the circle of this postcode. Returns a function that sends them home.
+function startSearch(postcode) {
+  const wanted = postcode.toUpperCase().replace(/\s+/g, "");
+  let crew = [], frame = 0;
+  const start = performance.now();
+  const step = now => {
+    // Wait until the map really shows this postcode, so they never search round the wrong place.
+    const here = area && marker && area.postcode.replace(/\s+/g, "") === wanted;
+    if (here && !crew.length) crew = DOODLES.map(({at, art}) => {
+      const node = el("div", null, "doodle");
+      node.setAttribute("aria-hidden", "true");
+      // Safe to use innerHTML here: the drawings are fixed text from this file, never outside data.
+      node.innerHTML = `<svg viewBox="0 0 48 48"><g>${art}</g></svg>`;
+      return {at, node, pin: new maplibregl.Marker({element: node, subpixelPositioning: true}).setLngLat(area.centre).addTo(map)};
+    });
+    for (const {at, node, pin} of crew) {
+      node.hidden = !here;
+      if (!here) continue;
+      // The circle is 72 short lines, starting in the east and going anticlockwise.
+      // The doodles go clockwise from the top. With reduced motion on, they stand still.
+      const lap = calm ? 0 : (now - start) / LAP_MS;
+      const turn = (((90 + at) / 360 - lap) % 1 + 1) % 1 * 72;
+      const i = Math.floor(turn), part = turn - i, a = area.circle[i], b = area.circle[i + 1];
+      pin.setLngLat([a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
+      // Along the lower half they walk left, so turn them round.
+      node.classList.toggle("left", turn > 36);
+    }
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return () => { cancelAnimationFrame(frame); crew.forEach(({pin}) => pin.remove()); };
+}
+
+function row(name, value) {
+  const line = el("div", null, "row");
+  line.append(el("dt", name), el("dd", value));
+  return line;
+}
+
+async function visit(postcode) {
+  const wanted = postcode.toUpperCase().replace(/\s+/g, "");
+  if (visit.last === wanted) return;
+  visit.last = wanted;
+  const sign = $("place");
+  try {
+    const reply = await fetch("/around?postcode=" + encodeURIComponent(wanted));
+    const data = await reply.json();
+    if (visit.last !== wanted) return;  // a newer postcode was typed meanwhile
+    if (!reply.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the postcode.");
+    area = data;
+    const facts = el("dl");
+    facts.append(row(data.station.name.replace(/ Rail Station$/, " station"), metres(data.station.distance_m)),
+                 row("Grocery stores in 1 km", count(data.stores_1km)),
+                 row("Road collisions in 1 km", count(data.collisions_1km)));
+    sign.replaceChildren(el("h2", data.postcode), el("p", data.local_authority.replace(/^(.+), City of$/, "City of $1"), "authority"), facts,
+      el("small", "Straight from public records, without AI. Collisions are those with injuries, 2021 to 2025. Not a safety rating."));
+    sign.hidden = false;
+    // The facts above still show if the street map cannot load, for example with no internet.
+    drawMap(data).catch(error => console.error("Street map failed to load:", error));
+  } catch (error) {
+    if (visit.last !== wanted) return;
+    visit.last = null;
+    sign.replaceChildren(el("p", error instanceof TypeError ? "Could not load the map. Check that the server is running." : error.message, "authority"));
+  }
+  sign.hidden = false;
+}
+
+/* ---------- Answer ---------- */
+function show(value, unit) {
+  const text = typeof value === "number" ? count(value) : value;
+  if (unit === "GBP" || unit === "£") return "£" + text;
+  return unit ? text + " " + unit : text;
+}
+
+// For a sale price figure, say how many sales and which years it rests on.
+// This comes from the tool's own result, not from the language model.
+function priceBasis(call) {
+  if (!call || call.tool !== "get_sale_prices" || !call.ok || !call.result.years.length) return null;
+  return "Sector " + call.result.sector + ": "
+    + call.result.years.map(y => y.sales + " sales in " + y.year).join(", ");
+}
+
+function figure(finding, check, call) {
+  const item = el("li"), line = el("div", null, "row");
+  line.append(el("span", finding.claim, "claim"),
+              el("span", show(finding.value, finding.unit), typeof finding.value === "number" ? "value" : "value words"));
+  item.append(line);
+  const basis = priceBasis(call);
+  if (basis) item.append(el("p", basis, "basis"));
+
+  const receipt = el("details"), head = el("summary"), passed = check && check.passed;
+  head.append(el("span", passed ? "Checked" : "Not verified", passed ? "ok" : "bad"),
+              " " + (passed ? "against " + finding.source : (check && check.reason) || "no check ran"));
+  receipt.append(head);
+  if (call) {
+    receipt.append(el("p", "Looked up with " + call.tool + " " + JSON.stringify(call.args)));
+    if (call.result.note) receipt.append(el("p", call.result.note));
+    receipt.append(el("pre", JSON.stringify(call.result, null, 2)));
+  }
+  item.append(receipt);
+  return item;
+}
+
+function render(data) {
+  const b = data.briefing;
+  result.replaceChildren();
+  if (b.clarification) result.append(el("p", b.clarification, "summary"));
+  else if (b.refused) result.append(el("p", "AreaBrief cannot answer this.", "summary"), el("p", b.refusal_reason || b.summary));
+  else result.append(el("p", tidy(b.summary), "summary"));
+
+  if (b.findings.length) {
+    const list = el("ul", null, "sign figures");
+    b.findings.forEach((f, i) => list.append(figure(f, data.checks[i], data.calls.find(c => c.call_id === f.call_id))));
+    result.append(list);
+  }
+  if (b.caveats.length) {
+    const list = el("ul", null, "caveats");
+    b.caveats.forEach(text => list.append(el("li", text)));
+    result.append(list);
+  }
+  result.append(el("p", "AI can make mistakes. Cross-check important figures with the original source.", "warning"));
+}
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const found = box.value.match(POSTCODE);
+  if (found) visit(found[0]);
+  const stopSearch = found ? startSearch(found[0]) : () => {};
+  go.disabled = true; go.textContent = "Checking records";
+  $("examples").hidden = true;
+  result.replaceChildren(el("p", "Choosing which records to check, then writing your briefing."));
+  try {
+    const reply = await fetch("/brief", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: box.value}),
+    });
+    const data = await reply.json();
+    if (reply.ok) render(data);
+    else result.replaceChildren(el("p", typeof data.detail === "string" ? data.detail : "Check your question and try again.", "summary"));
+  } catch {
+    result.replaceChildren(el("p", "Could not reach AreaBrief. Check that the server is running.", "summary"));
+  } finally {
+    stopSearch();
+    go.disabled = false; go.textContent = "Get briefing";
+  }
+});
+
+// Move the map as soon as a full postcode has been typed.
+let typing;
+box.addEventListener("input", () => {
+  clearTimeout(typing);
+  const found = box.value.match(POSTCODE);
+  if (found) typing = setTimeout(() => visit(found[0]), 450);
+});
+// Enter sends the question, Shift and Enter starts a new line.
+box.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (!go.disabled) form.requestSubmit(); }
+});
+$("examples").addEventListener("click", event => {
+  if (event.target.tagName !== "BUTTON") return;
+  box.value = event.target.textContent;
+  visit(box.value.match(POSTCODE)[0]);
+  box.focus();
+});
+
+// Wait for the map library, which loads after the page.
+addEventListener("DOMContentLoaded", () => visit("WC2N 5DU"));
+</script>
+</body>
+</html>
