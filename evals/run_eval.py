@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import httpx
+import openai
 
 EVALS = Path(__file__).parent
 # Set before any tool runs: use the recorded replies, never the live APIs.
@@ -35,6 +36,8 @@ SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b_2": baseline_b.buil
            "agent_v1_5": agent.build_graph}
 # A wait longer than this means the daily limit is used up, so stop and continue another day.
 LONGEST_WAIT_S = 120
+# Give up after this many short waits in a row, so a block that never lifts cannot loop for ever.
+MAX_WAITS = 10
 # Stop a run that has cost this much. A normal run of 40 questions costs a few cents.
 MAX_SPEND_USD = 0.50
 
@@ -54,7 +57,7 @@ class Patient(httpx.HTTPTransport):
     waited = 0.0
 
     def handle_request(self, request):
-        while True:
+        for _ in range(MAX_WAITS):
             reply = super().handle_request(request)
             if reply.status_code != 429:
                 return reply
@@ -69,6 +72,7 @@ class Patient(httpx.HTTPTransport):
             self.waited += wait + 1
             print(f"  rate limited, waiting {wait:.0f}s")
             time.sleep(wait + 1)
+        raise SystemExit(f"still blocked after {MAX_WAITS} waits, nothing was lost, run again later")
 
 
 # Give one task to one system. Rate limit waits are counted, not timed.
@@ -118,13 +122,16 @@ def main() -> None:
     records = saved["records"]
 
     patient = Patient()
-    llm = get_llm(max_retries=0, http_client=httpx.Client(transport=patient, timeout=120))
+    llm = get_llm(max_retries=0, http_client=httpx.Client(transport=patient))
     for task in tasks:
         if task["id"] not in records:
             spent = sum(r["input_tokens"] * INPUT_PRICE + r["output_tokens"] * OUTPUT_PRICE for r in records.values())
             if spent > MAX_SPEND_USD:
                 raise SystemExit(f"stopped: this run has cost ${spent:.2f}")
-            records[task["id"]] = run_task(args.system, task, llm, patient)
+            try:
+                records[task["id"]] = run_task(args.system, task, llm, patient)
+            except openai.APITimeoutError:
+                raise SystemExit("OpenAI did not reply in time, nothing was lost, run again to continue") from None
             path.write_text(json.dumps(saved, indent=1) + "\n")
             print(task["id"], records[task["id"]]["error"] or "answered")
 

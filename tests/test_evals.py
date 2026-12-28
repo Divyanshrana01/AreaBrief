@@ -134,6 +134,16 @@ def test_no_credit_stops_the_run(monkeypatch):
         Patient().handle_request(httpx.Request("POST", "https://example.test"))
 
 
+# A service that says "too many requests" every time must not be asked for ever.
+def test_patient_gives_up(monkeypatch):
+    asked = []
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request",
+                        lambda self, request: asked.append(1) or httpx.Response(429, headers={"retry-after": "1"}))
+    monkeypatch.setattr("run_eval.time.sleep", lambda seconds: len(asked) < 50 or pytest.fail("it never stopped"))
+    with pytest.raises(SystemExit, match="still blocked"):
+        Patient().handle_request(httpx.Request("POST", "https://example.test"))
+
+
 # Ways real answers said that data is missing. The marker once missed the first five.
 @pytest.mark.parametrize("text", [
     "No 2024 median sale price was returned for postcode sector NE1 7.",
