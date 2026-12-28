@@ -1,10 +1,11 @@
 # Tests for the agent, with a fake LLM and a fake tool, so nothing calls Groq.
+import pytest
 from langchain_core.messages import AIMessage
 from pydantic import BaseModel
 
 from areabrief.graph import agent
 from areabrief.graph.agent import MAX_STEPS, route_after_agent
-from areabrief.schemas import Briefing, Finding
+from areabrief.schemas import Briefing, Finding, ToolError
 from areabrief.toollog import ToolLog
 
 
@@ -49,10 +50,10 @@ def fake_writer(llm, question, evidence):
     return briefing, {"llm_calls": 1, "input_tokens": 10, "output_tokens": 5}
 
 
-# The graph should have exactly the four planned nodes, plus LangGraph's start and end.
+# The graph should have exactly the five planned nodes, plus LangGraph's start and end.
 def test_graph_has_planned_nodes():
     nodes = set(build_graph(AIMessage(content="done")).get_graph().nodes)
-    assert nodes == {"__start__", "agent", "tools", "finalize", "check_citations", "__end__"}
+    assert nodes == {"__start__", "agent", "tools", "finalize", "check_citations", "block", "__end__"}
 
 
 # The graph should have exactly these connections.
@@ -65,6 +66,9 @@ def test_graph_has_planned_edges():
         ("tools", "agent"),
         ("finalize", "check_citations"),
         ("check_citations", "__end__"),
+        ("check_citations", "finalize"),
+        ("check_citations", "block"),
+        ("block", "__end__"),
     }
 
 
@@ -103,3 +107,97 @@ def test_runaway_is_stopped(monkeypatch):
     state = build_graph(tool_call_reply(), log=log).invoke({"question": "q"})
     assert state["steps"] == MAX_STEPS
     assert len(log.calls) == MAX_STEPS - 1
+
+
+# An answer with one figure. The value 340000 is real, anything else is invented.
+def answer(value=None, summary="Here is the answer.", call_id="c1", **more):
+    findings = [] if value is None else [Finding(claim="Easting", value=value, call_id=call_id, source="s")]
+    return Briefing(question="q", postcodes=[], findings=findings, summary=summary, caveats=[], **more)
+
+
+# Run the agent with prepared answers. Returns the final state and what the writer was shown each time.
+def run_with(monkeypatch, *answers, question="Where is CH1 2HU?", look_up=True, log=None):
+    waiting, shown = list(answers), []
+
+    def writer(llm, question, evidence):
+        shown.append(evidence)
+        return waiting.pop(0), {"llm_calls": 1, "input_tokens": 10, "output_tokens": 5}
+
+    monkeypatch.setattr(agent, "write_briefing", writer)
+    done = AIMessage(content="done")
+    replies = [tool_call_reply(), done] if look_up else [done]
+    return build_graph(*replies, log=log).invoke({"question": question}), shown
+
+
+# A proven answer goes straight through, with no second try.
+def test_proven_answer_is_not_rewritten(monkeypatch):
+    state, shown = run_with(monkeypatch, answer(340000))
+    assert state["briefing"].findings[0].value == 340000
+    assert len(shown) == 1
+
+
+# A bad figure gets one more try, and the writer is told what was wrong.
+def test_bad_figure_is_fixed_on_second_try(monkeypatch):
+    state, shown = run_with(monkeypatch, answer(999), answer(340000))
+    assert state["briefing"].findings[0].value == 340000
+    assert [check.passed for check in state["citations"]] == [True]
+    assert "value not found" in shown[1] and "value not found" not in shown[0]
+    # Both tries are counted, so the cost is honest.
+    assert state["usage"]["input_tokens"] == 20
+
+
+# Two bad tries: the reader sees a plain message and no trace of the figure.
+def test_bad_figure_twice_is_blocked(monkeypatch):
+    state, shown = run_with(monkeypatch, answer(999, "It is 999."), answer(999, "It is 999."))
+    assert len(shown) == 2
+    assert "could not prove" in state["briefing"].summary
+    assert "999" not in state["briefing"].model_dump_json()
+    assert state["citations"] == []
+
+
+# No look-up ran, so an invented figure is blocked wherever it hides.
+@pytest.mark.parametrize("invented", [
+    answer(250000, "Prices rose."),
+    answer(summary="The average price is £250,000."),
+    answer(summary="The average price is 250k."),
+    answer(clarification="Prices are 250000. Which postcode?"),
+    answer(refused=True, refusal_reason="Prices are 250000."),
+    answer().model_copy(update={"caveats": ["Prices are 250000."]}),
+])
+def test_no_look_up_means_no_figures(monkeypatch, invented):
+    state, _ = run_with(monkeypatch, invented, invented, question="What are prices like in CH1?", look_up=False)
+    assert "250" not in state["briefing"].model_dump_json()
+    assert "full postcode" in state["briefing"].clarification
+
+
+# Every look-up failed and the writer invents: say the look-ups failed, do not ask for a postcode we have.
+def test_failed_look_up_means_no_figures(monkeypatch):
+    log = ToolLog({"lookup_postcode": lambda postcode: ToolError(error="status 429")})
+    state, _ = run_with(monkeypatch, answer(summary="It is 999."), answer(summary="It is 999."), log=log)
+    assert "look-ups" in state["briefing"].summary
+    assert state["briefing"].clarification is None
+
+
+# Honest answers with no look-up must not be blocked: numbers from the question, the error, or a postcode are fine.
+def test_honest_answers_without_evidence_pass(monkeypatch):
+    honest = answer(summary="We have no forecast for 2030.", clarification="Give a full postcode, like CH1 2HU.")
+    state, shown = run_with(monkeypatch, honest, question="Prices in CH1 in 2030?", look_up=False)
+    assert state["briefing"] == honest and len(shown) == 1
+
+    log = ToolLog({"lookup_postcode": lambda postcode: ToolError(error="status 429")})
+    failed = answer(summary="The look-up failed (status 429).")
+    state, shown = run_with(monkeypatch, failed, log=log)
+    assert state["briefing"] == failed and len(shown) == 1
+
+
+# No look-up, no postcode, and the answer does not ask for one: the reader must still be told what we need.
+def test_missing_postcode_is_always_asked_for(monkeypatch):
+    vague = answer(summary="No sale price data was retrieved.")
+    state, shown = run_with(monkeypatch, vague, vague, question="What are prices like in CH1?", look_up=False)
+    assert "ask for a full postcode" in shown[1]
+    assert "full postcode" in state["briefing"].clarification
+
+    # A refusal needs no postcode, so it is left alone.
+    refusal = answer(refused=True, refusal_reason="We do not have Ofsted ratings.")
+    state, shown = run_with(monkeypatch, refusal, question="Best schools in Chester?", look_up=False)
+    assert state["briefing"] == refusal and len(shown) == 1

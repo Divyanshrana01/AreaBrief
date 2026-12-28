@@ -25,7 +25,8 @@ from areabrief.llm import MODEL, TEMPERATURE, get_llm
 from areabrief.toollog import ToolLog
 
 SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b": baseline_b.build_graph,
-           "agent_v1": agent.build_graph}
+           # agent_v1 is finished. The agent has changed since, so new answers need their own name.
+           "agent_v1_1": agent.build_graph}
 # A wait longer than this means the daily limit is used up, so stop and continue another day.
 LONGEST_WAIT_S = 120
 
@@ -69,6 +70,8 @@ def run_task(system: str, task: dict, llm, patient: Patient) -> dict:
         state = SYSTEMS[system](llm, log).invoke({"question": task["question"]})
         record |= {"briefing": state["briefing"].model_dump(), **state["usage"]}
         record["steps"] = state.get("steps", 0)
+        record["tries"] = state.get("tries", 1)
+        record["blocked"] = state.get("blocked", False)
     # The LLM's answer did not fit the shape asked for. That is a failed task, not a crash.
     except (groq.BadRequestError, ValueError) as error:
         record["error"] = str(error)[:500]
@@ -94,7 +97,7 @@ def main() -> None:
     else:
         saved = {"meta": {
             "system": args.system, "model": MODEL, "provider": "groq", "temperature": TEMPERATURE,
-            "step_limit": agent.MAX_STEPS if args.system == "agent_v1" else None, "date": datetime.datetime.now(datetime.UTC).date().isoformat(),
+            "step_limit": agent.MAX_STEPS if args.system.startswith("agent") else None, "date": datetime.datetime.now(datetime.UTC).date().isoformat(),
             "commit": code_version(), "pretend_price": "gpt-6.2-sol: $2 in, $10 out per 1M tokens",
         }, "summary": None, "records": {}}
     records = saved["records"]

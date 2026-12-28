@@ -1,11 +1,16 @@
 # Checks that every fact in the answer really came from a logged tool call.
 # Plain code, no LLM: the same answer always gets the same result.
+import json
+import re
 from typing import Any
 
 from pydantic import BaseModel
 
 from areabrief.schemas import Briefing
 from areabrief.toollog import ToolLog
+
+# A postcode or the start of one: "CH1", "CH1 2", "CH1 2HU". Its digits are not figures.
+PLACE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?(\s*\d([A-Z]{2})?)?\b", re.IGNORECASE)
 
 
 # The check result for one finding.
@@ -76,3 +81,20 @@ def check_citations(briefing: Briefing, log: ToolLog) -> list[CitationCheck]:
             CitationCheck(claim=finding.claim, call_id=finding.call_id, passed=reason is None, reason=reason)
         )
     return checks
+
+
+# Every number written in a text, leaving postcodes out. "250k" gives 250.
+# shortcut: a number spelled out in words, like "twelve", is not seen.
+def _numbers(text: str) -> set[float]:
+    return {float(number.replace(",", "")) for number in re.findall(r"\d[\d,]*(?:\.\d+)?", PLACE.sub(" ", text))}
+
+
+# When no look-up succeeded, no figure can be proven. Return the numbers that appear anywhere in the answer,
+# except those already in the question or in the failed calls, like the year asked about or "status 429".
+# shortcut: only runs when nothing succeeded, a wrong number in the summary next to real data is not caught.
+def numbers_without_evidence(question: str, briefing: Briefing, log: ToolLog) -> list[float]:
+    if any(call.ok for call in log.calls):
+        return []
+    texts = [briefing.summary, *briefing.caveats, briefing.clarification or "", briefing.refusal_reason or ""]
+    known = _numbers(question) | _numbers(json.dumps([[call.args, call.result] for call in log.calls]))
+    return sorted(_numbers(" ".join(texts)) - known)
