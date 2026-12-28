@@ -1,6 +1,9 @@
-# Tests for the agent, with a fake LLM and a fake tool, so nothing calls Groq.
+# Tests for the agent, with a fake LLM and a fake tool, so nothing calls OpenAI.
+from unittest.mock import MagicMock
+
 import pytest
 from langchain_core.messages import AIMessage
+from langsmith import Client, tracing_context
 from pydantic import BaseModel
 
 from areabrief.graph import agent
@@ -211,3 +214,17 @@ def test_wrong_number_in_summary_is_blocked(monkeypatch):
     assert "350000" in shown[1]
     assert "could not prove" in state["briefing"].summary
     assert "350000" not in state["briefing"].model_dump_json()
+
+
+# With tracing on, each look-up is its own step inside the agent's trace, and a failed one is marked.
+# The LangSmith client is a fake, so nothing is sent.
+def test_look_ups_are_traced(monkeypatch):
+    client = MagicMock(spec=Client)
+    log = ToolLog({"lookup_postcode": lambda postcode: ToolError(error="status 429")})
+    with tracing_context(enabled=True, client=client):
+        run_with(monkeypatch, answer(summary="The look-up failed."), log=log)
+    [step] = [call.kwargs for call in client.create_run.call_args_list if call.kwargs["name"] == "lookup_postcode"]
+    assert (step["run_type"], step["inputs"]) == ("tool", {"postcode": "CH1 2HU"})
+    assert step["parent_run_id"]
+    errors = [call.kwargs.get("error") for call in client.update_run.call_args_list]
+    assert "status 429" in errors

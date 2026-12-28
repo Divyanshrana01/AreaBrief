@@ -3,6 +3,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from langsmith import trace
 from pydantic import BaseModel
 
 from areabrief.schemas import ToolError
@@ -32,15 +33,18 @@ class ToolLog:
         call_id = f"c{len(self.calls) + 1}"
         start = time.perf_counter()
 
-        # The LLM picks the name and arguments, so both can be wrong.
-        # Turn those mistakes into a ToolError the LLM can read, instead of crashing the run.
-        if tool not in self.tools:
-            output: BaseModel = ToolError(error=f"unknown tool: {tool}")
-        else:
-            try:
-                output = self.tools[tool](**args)
-            except TypeError as error:
-                output = ToolError(error=f"bad arguments for {tool}: {error}")
+        # Shows the look-up as its own step in LangSmith. Does nothing when tracing is off.
+        with trace(tool, run_type="tool", inputs=args) as step:
+            # The LLM picks the name and arguments, so both can be wrong.
+            # Turn those mistakes into a ToolError the LLM can read, instead of crashing the run.
+            if tool not in self.tools:
+                output: BaseModel = ToolError(error=f"unknown tool: {tool}")
+            else:
+                try:
+                    output = self.tools[tool](**args)
+                except TypeError as error:
+                    output = ToolError(error=f"bad arguments for {tool}: {error}")
+            step.end(outputs=output.model_dump(), error=output.error if isinstance(output, ToolError) else None)
 
         record = ToolCall(
             call_id=call_id,

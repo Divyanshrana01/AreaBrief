@@ -1,5 +1,10 @@
 # pytest loads this file automatically before every test file in this folder.
+import os
+
 import pytest
+
+# Never send test runs to LangSmith, even when .env turns tracing on. This name wins over all the others.
+os.environ["LANGSMITH_TRACING_V2"] = "false"
 
 
 # Turn the Redis cache off for every test, so a real saved reply can never
