@@ -80,10 +80,11 @@ The agent has to beat two simpler systems:
 |---|---|---|---|
 | AI alone | Answers with no data to look at | 12 of 40 (30%) | $0.006 |
 | Fixed script | Runs every look-up every time, then the AI writes | 34 of 40 (85%) | $0.012 |
-| **Agent** | Chooses its own look-ups | Run in progress | Run in progress |
+| **Agent** | Chooses its own look-ups | 34 of 40 (85%) | $0.018 |
 
-**The pass mark was set before the agent's scores were known:** at least 4 more right answers than the fixed script, at
-no more than twice its cost. If the agent misses it, this page will say so.
+**The agent did not pass.** The pass mark was set before its scores were known: at least 4 more right answers than the
+fixed script, at no more than twice its cost. It got the same number right, at about 1.5 times the cost. On this test,
+the fixed script is the better system.
 
 About these numbers:
 
@@ -92,7 +93,9 @@ About these numbers:
 - Every score comes from a file in [evals/results](evals/results). The app shows all 40 questions and answers on its
   "How this was tested" page.
 
-![The testing page, showing 12 of 40, 34 of 40, and the agent in progress](assets/tested.png)
+![The testing page before the agent's run finished, showing 12 of 40, 34 of 40, and the agent in progress](assets/tested.png)
+
+*This picture was taken before the agent's run finished. The table above has the final scores.*
 
 ## Built with
 
