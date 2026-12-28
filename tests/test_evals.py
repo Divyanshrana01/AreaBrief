@@ -7,7 +7,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
 import faults
-from scoring import mentions, succeeded, tool_choice
+import httpx
+from run_eval import Patient
+from scoring import GAP, mentions, succeeded, tool_choice
 
 from areabrief.graph import baseline_b
 from areabrief.schemas import Briefing, Finding, ToolError
@@ -108,3 +110,35 @@ def test_tool_choice():
     assert tool_choice(task, make_log("get_crime", "get_collisions")) == (0.5, 1.0)
     assert tool_choice(task, make_log()) == (None, 0.0)
     assert tool_choice({"tools": None}, make_log("get_crime")) == (None, None)
+
+
+# A used-up credit stops the run at once. Waiting for it would never end.
+def test_no_credit_stops_the_run(monkeypatch):
+    empty = httpx.Response(429, json={"error": {"code": "insufficient_quota"}})
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", lambda self, request: empty)
+    with pytest.raises(SystemExit, match="credit"):
+        Patient().handle_request(httpx.Request("POST", "https://example.test"))
+
+
+# Ways real answers said that data is missing. The marker once missed the first five.
+@pytest.mark.parametrize("text", [
+    "No 2024 median sale price was returned for postcode sector NE1 7.",
+    "No 2024 sale-price value was returned for postcode sector NE1 7.",
+    "No median sale price was found for 2023 in postcode sector CF10 1.",
+    "The sale-price lookup returned no median value for 2023.",
+    "The sale-price result did not include a median for 2023.",
+    "No sales were found.",
+    "Crime data was unavailable.",
+])
+def test_gap_is_seen(text):
+    assert GAP.search(text)
+
+
+# An answer that gives a figure, or a "no" about something else, does not admit missing data.
+@pytest.mark.parametrize("text", [
+    "The median sale price in 2023 was 250000.",
+    "There is no doubt prices rose. The median returned was 250000.",
+    "This is not a safety rating.",
+])
+def test_gap_is_not_seen(text):
+    assert not GAP.search(text)

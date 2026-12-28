@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from langchain_groq import ChatGroq
+from langchain_openai import ChatOpenAI
 
 from areabrief.schemas import Briefing
 from areabrief.toollog import ToolLog
@@ -36,7 +36,7 @@ def evidence_from(log: ToolLog, nothing: str) -> str:
 
 # Ask the LLM for a Briefing. Returns the briefing and the tokens it used.
 # shape and extra_rules are for the agent. With the defaults, the request is the one the scored runs used.
-def write_briefing(llm: ChatGroq, question: str, evidence: str, shape: type[Briefing] = Briefing,
+def write_briefing(llm: ChatOpenAI, question: str, evidence: str, shape: type[Briefing] = Briefing,
                    extra_rules: str = "") -> tuple[Briefing, dict[str, int]]:
     writer = llm.with_structured_output(shape, method="json_schema", include_raw=True)
     reply: dict[str, Any] = writer.invoke(

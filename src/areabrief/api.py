@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated
 
-import groq
+import openai
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, StringConstraints
@@ -109,17 +109,17 @@ def events(question: str) -> Iterator[dict]:
                 elif node == "tools":
                     yield {"event": "found", "calls": [call.model_dump() for call in log.calls[shown:]]}
                     shown = len(log.calls)
-    except groq.RateLimitError:
+    except openai.RateLimitError:
         yield {"event": "error", "message": "The language model's usage limit is reached. "
                                             "The map and the saved answers still work."}
         return
-    # The model's reply was not in the expected shape, or the service could not be reached.
-    except (groq.APIError, ValueError):
+    # The model's reply was cut off or not in the expected shape, or the service could not be reached.
+    except (openai.APIError, openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError, ValueError):
         yield {"event": "error", "message": "The language model did not give a usable answer. Try again."}
         return
-    # Any other Groq error here means the client could not start, which happens when the key is missing.
-    except groq.GroqError:
-        yield {"event": "error", "message": "The Groq API key is missing. Add GROQ_API_KEY to the .env file."}
+    # Any other OpenAI error here means the client could not start, which happens when the key is missing.
+    except openai.OpenAIError:
+        yield {"event": "error", "message": "The OpenAI API key is missing. Add OPENAI_API_KEY to the .env file."}
         return
     yield {
         "event": "answer",

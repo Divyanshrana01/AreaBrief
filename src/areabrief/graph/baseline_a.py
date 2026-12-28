@@ -1,7 +1,7 @@
 # Baseline A: one LLM call and no tools. Shows what the model knows on its own.
 from typing import TypedDict
 
-from langchain_groq import ChatGroq
+from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 
 from areabrief.graph.briefing import write_briefing
@@ -19,7 +19,7 @@ class State(TypedDict, total=False):
 
 
 # log is not used here, but every system is built the same way so the eval can swap them.
-def build_graph(llm: ChatGroq, log: ToolLog):
+def build_graph(llm: ChatOpenAI, log: ToolLog):
     # Send the question straight to the LLM.
     def answer(state: State) -> State:
         briefing, usage = write_briefing(llm, state["question"], NO_TOOLS)

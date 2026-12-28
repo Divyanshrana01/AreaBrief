@@ -89,7 +89,8 @@ the fixed script is the better system.
 About these numbers:
 
 - Each system was run once, so a repeat could differ a little.
-- The model runs on a free plan. Costs are what the same text would cost at OpenAI's published `gpt-6.2-sol` price.
+- These runs used `gpt-oss-120b` on Groq's free plan. Costs are what the same text would cost at OpenAI's published
+  `gpt-6.2-sol` price. The app has since moved to `gpt-6-luna`.
 - Every score comes from a file in [evals/results](evals/results). The app shows all 40 questions and answers on its
   "How this was tested" page.
 
@@ -102,7 +103,7 @@ About these numbers:
 | Part | Tool | Why |
 |---|---|---|
 | Agent loop | LangGraph | Makes each step and stopping rule explicit |
-| AI model | `gpt-oss-120b` on Groq | An open model with a free plan |
+| AI model | OpenAI `gpt-6-luna` | Cheap: about $0.0008 per question in our test |
 | Web server | FastAPI | Checks inputs and can send steps live |
 | Data | Postgres | Fast searches over 5.2 million sales and 514,000 collisions |
 | Cache | Redis | Avoids asking public websites the same thing twice |
@@ -111,8 +112,8 @@ About these numbers:
 
 ## Run it yourself
 
-You need [Docker](https://docs.docker.com/get-docker/), [uv](https://docs.astral.sh/uv/) and a free
-[Groq API key](https://console.groq.com/keys).
+You need [Docker](https://docs.docker.com/get-docker/), [uv](https://docs.astral.sh/uv/) and an
+[OpenAI API key](https://platform.openai.com/api-keys) with some credit.
 
 **1. Get the code**
 
@@ -125,7 +126,7 @@ cp .env.example .env
 **2. Fill in `.env`**
 
 ```bash
-GROQ_API_KEY=your-key
+OPENAI_API_KEY=your-key
 POSTGRES_PASSWORD=areabrief
 DATABASE_URL=postgresql://areabrief:areabrief@localhost:5433/areabrief
 REDIS_URL=redis://localhost:6380

@@ -1,10 +1,10 @@
-# Tests for the web API, with a fake agent so nothing calls Groq.
+# Tests for the web API, with a fake agent so nothing calls OpenAI.
 import json
 from contextlib import nullcontext
 from types import SimpleNamespace
 
-import groq
 import httpx
+import openai
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
@@ -71,12 +71,12 @@ def test_bad_question():
 # A used-up limit and a bad model reply become clear messages, not a crash.
 def test_llm_errors(monkeypatch):
     response = httpx.Response(429, request=httpx.Request("POST", "https://example.test"))
-    use_fake(monkeypatch, groq.RateLimitError("limit", response=response, body=None))
+    use_fake(monkeypatch, openai.RateLimitError("limit", response=response, body=None))
     assert "usage limit" in ask()[-1]["message"]
     use_fake(monkeypatch, ValueError("malformed"))
     assert "usable answer" in ask()[-1]["message"]
-    use_fake(monkeypatch, groq.GroqError("no key"))
-    assert "GROQ_API_KEY" in ask()[-1]["message"]
+    use_fake(monkeypatch, openai.OpenAIError("no key"))
+    assert "OPENAI_API_KEY" in ask()[-1]["message"]
 
 
 # Northern Ireland is turned away before the agent runs, because its grid numbers would be misread.

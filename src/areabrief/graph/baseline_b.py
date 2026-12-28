@@ -3,7 +3,7 @@
 import re
 from typing import TypedDict
 
-from langchain_groq import ChatGroq
+from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 
 from areabrief.graph.briefing import evidence_from, write_briefing
@@ -28,7 +28,7 @@ def find_postcodes(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def build_graph(llm: ChatGroq, log: ToolLog):
+def build_graph(llm: ChatOpenAI, log: ToolLog):
     def find(state: State) -> State:
         return {"postcodes": find_postcodes(state["question"])}
 

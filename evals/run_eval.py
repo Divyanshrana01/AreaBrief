@@ -1,5 +1,5 @@
 # Gives one system all the eval tasks and saves its answers and marks.
-# Run: uv run --env-file .env python evals/run_eval.py --system baseline_a
+# Run: uv run --env-file .env python evals/run_eval.py --system baseline_b_2
 # Every answer is saved right away. Run it again to continue where it stopped;
 # if nothing is left to answer, it only marks the saved answers again, with no LLM calls.
 import argparse
@@ -10,7 +10,6 @@ import subprocess
 import time
 from pathlib import Path
 
-import groq
 import httpx
 
 EVALS = Path(__file__).parent
@@ -18,17 +17,20 @@ EVALS = Path(__file__).parent
 os.environ["REPLAY_DIR"] = str(EVALS / "fixtures")
 
 from faults import tools_for
-from scoring import score, summarise
+from scoring import INPUT_PRICE, OUTPUT_PRICE, score, summarise
 
 from areabrief.graph import agent, baseline_a, baseline_b
-from areabrief.llm import MODEL, TEMPERATURE, get_llm
+from areabrief.llm import MODEL, get_llm
 from areabrief.toollog import ToolLog
 
-SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b": baseline_b.build_graph,
-           # agent_v1 is finished. The agent has changed since, so new answers need their own name.
-           "agent_v1_1": agent.build_graph}
+# A system gets a new name whenever it changes, so two versions never share a results file.
+# baseline_b_2 is the same script with the clearer sale price note. agent_v1_2 has that and the new prompts.
+SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b_2": baseline_b.build_graph,
+           "agent_v1_2": agent.build_graph}
 # A wait longer than this means the daily limit is used up, so stop and continue another day.
 LONGEST_WAIT_S = 120
+# Stop a run that has cost this much. A normal run of 40 questions costs a few cents.
+MAX_SPEND_USD = 0.50
 
 
 # The exact code version, marked if there were changes not yet committed.
@@ -50,6 +52,9 @@ class Patient(httpx.HTTPTransport):
             reply = super().handle_request(request)
             if reply.status_code != 429:
                 return reply
+            # The same code also means the paid credit is used up. Waiting would never end.
+            if "insufficient_quota" in reply.read().decode():
+                raise SystemExit("the OpenAI credit is used up, nothing was lost, add credit and run again")
             wait = float(reply.headers.get("retry-after", 30))
             if wait > LONGEST_WAIT_S:
                 raise SystemExit(f"daily limit reached, try again in {wait / 60:.0f} minutes")
@@ -73,7 +78,7 @@ def run_task(system: str, task: dict, llm, patient: Patient) -> dict:
         record["tries"] = state.get("tries", 1)
         record["blocked"] = state.get("blocked", False)
     # The LLM's answer did not fit the shape asked for. That is a failed task, not a crash.
-    except (groq.BadRequestError, ValueError) as error:
+    except ValueError as error:
         record["error"] = str(error)[:500]
     return record | {
         "latency_s": round(time.perf_counter() - start - (patient.waited - waited), 2),
@@ -90,22 +95,25 @@ def main() -> None:
 
     tasks = [json.loads(line) for line in (EVALS / "tasks.jsonl").read_text().splitlines()]
     gold = json.loads((EVALS / "gold" / "gold.json").read_text())
-    path = EVALS / "results" / f"{args.system}_run{args.run}.json"
+    path = EVALS / "results" / f"{args.system}_{MODEL}_run{args.run}.json"
 
     if path.exists():
         saved = json.loads(path.read_text())
     else:
         saved = {"meta": {
-            "system": args.system, "model": MODEL, "provider": "groq", "temperature": TEMPERATURE,
+            "system": args.system, "model": MODEL, "provider": "openai", "temperature": "default",
             "step_limit": agent.MAX_STEPS if args.system.startswith("agent") else None, "date": datetime.datetime.now(datetime.UTC).date().isoformat(),
-            "commit": code_version(), "pretend_price": "gpt-6.2-sol: $2 in, $10 out per 1M tokens",
+            "commit": code_version(), "price": "$0.10 in, $0.50 out per 1M tokens",
         }, "summary": None, "records": {}}
     records = saved["records"]
 
     patient = Patient()
-    llm = get_llm(max_retries=0, http_client=httpx.Client(transport=patient))
+    llm = get_llm(max_retries=0, http_client=httpx.Client(transport=patient, timeout=120))
     for task in tasks:
         if task["id"] not in records:
+            spent = sum(r["input_tokens"] * INPUT_PRICE + r["output_tokens"] * OUTPUT_PRICE for r in records.values())
+            if spent > MAX_SPEND_USD:
+                raise SystemExit(f"stopped: this run has cost ${spent:.2f}")
             records[task["id"]] = run_task(args.system, task, llm, patient)
             path.write_text(json.dumps(saved, indent=1) + "\n")
             print(task["id"], records[task["id"]]["error"] or "answered")

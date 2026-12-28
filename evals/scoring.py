@@ -7,14 +7,16 @@ from areabrief.graph.agent import MAX_STEPS
 from areabrief.schemas import Briefing
 from areabrief.toollog import ToolCall, ToolLog
 
-# Pretend prices in US dollars per token: OpenAI gpt-6.2-sol, checked 2026-12-24.
-INPUT_PRICE = 2.00 / 1_000_000
-OUTPUT_PRICE = 10.00 / 1_000_000
+# Real prices in US dollars per token: OpenAI gpt-6-luna, checked 2026-12-28.
+# shortcut: ignores the discount for cached input, so the true bill can be a little lower.
+INPUT_PRICE = 0.10 / 1_000_000
+OUTPUT_PRICE = 0.50 / 1_000_000
 
 # Words that show the answer admits something is missing.
 # shortcut: a word list can miss an unusual phrase, read the failed answers before trusting a close score.
 GAP = re.compile(
     r"\bno\b.{0,40}\b(sales|data|results?|records?|recorded|transactions|information)\b|not (available|found|possible)"
+    r"|\bno\b[^.]{0,60}\b(returned|found|retrieved)\b|\breturned no\b|\b(did|does) not (include|contain|return)\b"
     r"|unavailable|unable|could ?n[o']t|cannot|can't|failed|failure|error|timed out",
     re.IGNORECASE,
 )
