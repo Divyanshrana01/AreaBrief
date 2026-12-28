@@ -1,6 +1,7 @@
 # The web door to the agent. Run: uv run --env-file .env uvicorn areabrief.api:app
 import json
 import re
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated
@@ -20,8 +21,16 @@ WEB = Path(__file__).parent / "web"
 PAGE = WEB / "index.html"
 # shortcut: read from the repo folder, so a hosted copy must include evals/ too.
 EVALS = Path(__file__).parents[2] / "evals"
-# The systems on the test page, and the name each one's latest version is saved under.
-SYSTEMS = {"baseline_a": "baseline_a", "baseline_b": "baseline_b_2", "agent": "agent_v1_3"}
+# What the test page shows: the questions, how their result files start, and the version of each system.
+# "unseen" is the first try at the harder questions. "harder" is the same questions after fixing what that try showed.
+# The script here uses the same writer and figure check as the agent, so only the choice of look-ups differs.
+SETS = {
+    "unseen": ("tasks_v2.jsonl", "v2_", {"baseline_b": "baseline_b_3", "agent": "agent_v1_3"}),
+    "harder": ("tasks_v2.jsonl", "v2_", {"baseline_b": "baseline_b_5", "agent": "agent_v1_5"}),
+    "first": ("tasks.jsonl", "", {"baseline_a": "baseline_a", "baseline_b": "baseline_b_5", "agent": "agent_v1_5"}),
+}
+# Stop a question that is still being worked on after this long. A normal one takes 5 to 15 seconds.
+LONGEST_ANSWER_S = 90
 
 app = FastAPI(title="AreaBrief")
 
@@ -48,15 +57,19 @@ def examples() -> FileResponse:
     return FileResponse(WEB / "examples.json")
 
 
-# The 40 test questions and how each system did, read straight from the saved result files.
+# The test questions and how each system did, read straight from the saved result files.
 @app.get("/results")
 def results() -> dict:
-    tasks = [json.loads(line) for line in (EVALS / "tasks.jsonl").read_text().splitlines()]
+    return {name: read_results(*parts) for name, parts in SETS.items()}
+
+
+def read_results(tasks_file: str, prefix: str, versions: dict[str, str]) -> dict:
+    tasks = [json.loads(line) for line in (EVALS / tasks_file).read_text().splitlines()]
     questions = [{key: task[key] for key in ("id", "category", "question")} | {"answers": {}}
                  for task in tasks]
     systems = {}
-    for name, saved_as in SYSTEMS.items():
-        paths = sorted((EVALS / "results").glob(f"{saved_as}_{MODEL}_run*.json"))
+    for name, saved_as in versions.items():
+        paths = sorted((EVALS / "results").glob(f"{prefix}{saved_as}_{MODEL}_run*.json"))
         # A run with no summary is not finished. Leave it out, because part of a run can mislead.
         runs = [run for run in (json.loads(path.read_text()) for path in paths) if run["summary"]]
         systems[name] = {
@@ -101,6 +114,7 @@ def events(question: str) -> Iterator[dict]:
         yield {"event": "error", "message": "AreaBrief does not cover Northern Ireland yet."}
         return
     log = ToolLog()
+    start = time.monotonic()
     state: dict = {}
     shown = 0  # how many tool results have been sent so far
     try:
@@ -118,6 +132,10 @@ def events(question: str) -> Iterator[dict]:
                 elif node == "tools":
                     yield {"event": "found", "calls": [call.model_dump() for call in log.calls[shown:]]}
                     shown = len(log.calls)
+            # Checked after every step, so a slow question cannot keep making new AI calls.
+            if "citations" not in state and time.monotonic() - start >= LONGEST_ANSWER_S:
+                yield {"event": "error", "message": "This question took too long, so it was stopped. Try a shorter one."}
+                return
     except openai.RateLimitError:
         yield {"event": "error", "message": "The language model's usage limit is reached. "
                                             "The map and the saved answers still work."}

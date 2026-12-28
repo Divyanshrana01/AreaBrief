@@ -84,6 +84,15 @@ def test_llm_errors(monkeypatch):
     assert "OPENAI_API_KEY" in ask()[-1]["message"]
 
 
+# A question that takes too long is stopped with a clear message, and no more AI calls are made.
+def test_slow_question(monkeypatch):
+    use_fake(monkeypatch)
+    monkeypatch.setattr(api, "LONGEST_ANSWER_S", 0, raising=False)
+    found = ask()
+    assert "too long" in found[-1]["message"]
+    assert "answer" not in [event["event"] for event in found]
+
+
 # Northern Ireland is turned away before the agent runs, because its grid numbers would be misread.
 def test_northern_ireland_question():
     reply = client.post("/brief", json={"question": "Shops near bt1 5gs?"})
@@ -99,19 +108,20 @@ def test_examples():
             assert example["saved_on"] and example["calls"]
 
 
-# The test page shows all 40 questions, and its scores match the saved summaries.
+# The test page shows every question of each set, and its scores match the saved summaries.
 def test_results():
     assert "How this was tested" in client.get("/tested").text
     data = client.get("/results").json()
-    assert len(data["questions"]) == 40
-    for name, saved_as in api.SYSTEMS.items():
-        runs = [json.loads(path.read_text())["summary"]
-                for path in sorted((api.EVALS / "results").glob(f"{saved_as}_{api.MODEL}_run*.json"))]
-        right = data["systems"][name]["right"]
-        assert len(right) == 3
-        assert right == [round(run["task_success"] * 40) for run in runs]
-        # The marks beside the questions add up to the same totals.
-        assert sum(question["answers"][name]["right"] for question in data["questions"]) == sum(right)
+    assert {name: len(found["questions"]) for name, found in data.items()} == {"unseen": 20, "harder": 20, "first": 40}
+    for name, (_, prefix, systems) in api.SETS.items():
+        for system, saved_as in systems.items():
+            runs = [json.loads(path.read_text())["summary"]
+                    for path in sorted((api.EVALS / "results").glob(f"{prefix}{saved_as}_{api.MODEL}_run*.json"))]
+            right = data[name]["systems"][system]["right"]
+            assert len(right) == 3
+            assert right == [round(run["task_success"] * run["tasks"]) for run in runs]
+            # The marks beside the questions add up to the same totals.
+            assert sum(question["answers"][system]["right"] for question in data[name]["questions"]) == sum(right)
 
 
 # A half-finished run shows no marks, and a wrong answer is never hidden behind a right one.
@@ -119,16 +129,17 @@ def test_results_are_honest(monkeypatch, tmp_path):
     def save(run, right, summary):
         record = {"briefing": {"summary": "good" if right else "bad"}, "marks": {"success": right}}
         saved = {"summary": summary, "records": {"q1": record}}
-        (tmp_path / "results" / f"{api.SYSTEMS['agent']}_{api.MODEL}_run{run}.json").write_text(json.dumps(saved))
+        (tmp_path / "results" / f"new_{api.MODEL}_run{run}.json").write_text(json.dumps(saved))
 
     (tmp_path / "results").mkdir()
     (tmp_path / "tasks.jsonl").write_text(json.dumps({"id": "q1", "category": "easy", "question": "Q?"}) + "\n")
     monkeypatch.setattr(api, "EVALS", tmp_path)
+    monkeypatch.setattr(api, "SETS", {"first": ("tasks.jsonl", "", {"agent": "new"})})
     finished = {"cost_per_task_usd": 0.001, "p95_latency_s": 1.0}
     save(1, True, finished)
     save(2, False, finished)
     save(3, True, None)
-    data = client.get("/results").json()
+    data = client.get("/results").json()["first"]
     assert data["systems"]["agent"]["right"] == [1, 0]
     assert data["questions"][0]["answers"] == {"agent": {"right": 1, "runs": 2, "text": "bad"}}
 

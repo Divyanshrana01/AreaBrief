@@ -2,7 +2,7 @@
 
 **Ask a question about a postcode in Great Britain. Get an answer where every listed figure is traced back to a public record.**
 
-![AreaBrief answering a question about CH1 2HU, with the figure checked against HM Land Registry and a map of local records](assets/answer.png)
+![AreaBrief answering a question about CH1 2HU, with both figures checked against public records and the matching stores shown on a 3D map of Chester](assets/answer.png)
 
 ## The problem
 
@@ -28,18 +28,24 @@ cannot answer them.
 
 ## A quick tour
 
+**Start with the whole country.** Type a postcode and the map flies down to it. The buildings are real, and their
+shadows are worked out from their heights.
+
+![The opening page in night view, with England and its roads lit up on a round map](assets/england.png)
+
 **See the agent work.** Each look-up appears as it happens, and small characters walk round the map while it searches.
 
-![A search in progress, with a list of steps on the left and small drawings walking round a circle on the map](assets/searching.png)
+![A search in progress, with a list of finished steps on the left and small drawings walking round the map](assets/searching.png)
 
 **Compare two places.** The map, quick facts and price chart come straight from the database, so they work without AI.
 
-![Leeds and Manchester postcodes side by side on a green road sign](assets/compare.png)
+![Leeds and Manchester postcodes side by side, with a price chart for each](assets/compare.png)
 
 You can also:
 
-- click a figure to light up the records behind it on the map
-- click the map key to show or hide collisions, stores and stations
+- switch between day and night, where windows and street lamps light up
+- click a figure to see the records behind it on the map
+- click a fact under the map to show or hide those records
 - share a place with a link, like `/?postcode=CH1+2HU`
 - open a saved answer without using the AI at all
 
@@ -59,7 +65,8 @@ flowchart TD
 ```
 
 The loop between "AI chooses" and "Code runs" is what makes this an **agent**. It decides its own next step from what
-it has found so far, and it is made to stop after 8 rounds.
+it has found so far, and it is made to stop after 8 rounds. One AI call may take 30 seconds and a whole question about 90,
+so a lost reply cannot leave you waiting for ever.
 
 The AI never touches the database. It can only ask for one of six fixed, read-only look-ups.
 
@@ -72,43 +79,54 @@ readers to check important figures.
 
 ## Does it work?
 
-One good demo proves little, so the project has a fixed test of **40 questions**. They include simple ones, typos,
-sources switched off on purpose, and hidden instructions that try to trick the AI. The right answers were worked out
-beforehand by separate code.
+One good demo proves little, so the project has two fixed sets of questions. The right answers were worked out
+beforehand by separate code. The agent has to beat simpler systems, and every system answers every question three times.
 
-The agent has to beat two simpler systems. Each one answered all 40 questions three times:
+To pass, the agent must get at least 4 more questions right than the fixed script, at no more than twice its cost.
+That was set before any agent scores were seen.
+
+**20 harder questions, on the first try.** They need several places at once, a wider circle, or a second look-up that
+depends on the first.
+
+| System | What it does | Right answers, average | Cost per question |
+|---|---|---|---|
+| Fixed script | Runs the same look-ups every time, then the AI writes | 9 of 20 | $0.0010 |
+| **Agent** | Chooses its own look-ups | **17.7 of 20** | $0.0010 |
+
+**The agent passed**, with 8.7 more right at about the same cost.
+
+**The first 40 questions.** Simple ones, typos, sources switched off on purpose, and hidden instructions that try to
+trick the AI.
 
 | System | What it does | Right answers, average | Cost per question |
 |---|---|---|---|
 | AI alone | Answers with no data to look at | 12.3 of 40 | $0.0002 |
-| Fixed script | Runs every look-up every time, then the AI writes | 37.7 of 40 | $0.0005 |
-| **Agent** | Chooses its own look-ups | **39.7 of 40** | $0.0007 |
+| Fixed script | Runs the same look-ups every time, then the AI writes | 36.3 of 40 | $0.0007 |
+| **Agent** | Chooses its own look-ups | **40 of 40** | $0.0008 |
 
-**The agent did not pass.** The pass mark was set before any agent scores were seen: at least 4 more right answers than
-the fixed script, at no more than twice its cost. It got 2 more, at 1.5 times the cost.
+**The agent did not pass this one.** It got 3.7 more right and needed 4. The script is also good at everyday questions.
 
 About these numbers:
 
-- The agent was improved after seeing which of these questions it got wrong. So its score shows that known faults are
-  fixed, not how it does on new questions. A new set is planned.
-- The fixed script now gets so many right that no agent could be 4 ahead. The test has become too easy to separate them.
-- Every system uses OpenAI's `gpt-6-luna`, and costs use its published price.
-- The agent scored 40, 39 and 40. The one miss was an honest "was not returned" for missing data, a phrase the marking
-  code does not know. The mark was left as it is.
-- Having code look up the postcodes first cut the typical wait from 7.8 to 6.4 seconds. The slowest answers did not
-  clearly improve. Before that change the agent scored 40 in all three runs.
-- The first version ran on another model and scored 34 of 40, the same as the fixed script did then.
-- Every score comes from a file in [evals/results](evals/results). The app shows all 40 questions and answers on its
+- The harder questions suit the agent on purpose. The script's fixed look-ups cannot reach the answer to 8 of the 20.
+- Both sets have since been used to find and fix faults. The same 20 questions now give the agent 19 and the script 9,
+  which shows that the fixes work, not how it does on new questions.
+- The agent is slower. On the first 40 it typically takes 5.9 seconds, and the script takes 3.2.
+- An earlier script without the figure check got 37.7 of the first 40 right, a little closer to the agent.
+- The marking code is strict. It marks a few honest answers wrong because it does not know the phrase they use. Those
+  marks were left as they are.
+- Every system uses OpenAI's `gpt-6-luna`. Costs use its published price, before any discount for repeated text.
+- Every score comes from a file in [evals/results](evals/results). The app shows every question and answer on its
   "How this was tested" page.
 
-![The testing page, showing 12.3 of 40 for AI alone, 37.7 for the fixed script and 39.7 for the agent](assets/tested.png)
+![The testing page, showing 9 of 20 for the fixed script and 17.7 for the agent on the harder questions](assets/tested.png)
 
 ## Built with
 
 | Part | Tool | Why |
 |---|---|---|
 | Agent loop | LangGraph | Makes each step and stopping rule explicit |
-| AI model | OpenAI `gpt-6-luna` | Cheap: about $0.0007 per question in our test |
+| AI model | OpenAI `gpt-6-luna` | Cheap: about $0.0008 to $0.0011 per question in our tests |
 | Web server | FastAPI | Checks inputs and can send steps live |
 | Data | Postgres | Fast searches over 5.2 million sales and 514,000 collisions |
 | Cache | Redis | Avoids asking public websites the same thing twice |
@@ -165,7 +183,7 @@ To run the tests, which never call the AI: `uv run --env-file .env pytest`
 | [src/areabrief/citations.py](src/areabrief/citations.py) | The check on every listed figure |
 | [src/areabrief/api.py](src/areabrief/api.py) | The web server |
 | [src/areabrief/web](src/areabrief/web) | The pages |
-| [evals](evals) | The 40 questions, right answers, scoring and results |
+| [evals](evals) | The 60 questions, right answers, scoring and results |
 | [scripts](scripts) | Loads the public data |
 
 ## Known limits
@@ -174,7 +192,6 @@ To run the tests, which never call the AI: `uv run --env-file .env pytest`
 - Distances are straight lines, not walking or driving routes.
 - Sale prices cover England and Wales, for 2021 to 2025. They describe a postcode sector such as CH1 2, not one street.
 - Crime data does not cover Scotland, and Greater Manchester Police does not publish its crimes in it.
-- The free AI plan allows 100 requests a day, and one question uses about 3 to 5.
 - It has no login or limit per visitor yet, so it is not ready to be put online for everyone.
 
 ## Data sources

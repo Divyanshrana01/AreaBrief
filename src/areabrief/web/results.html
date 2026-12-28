@@ -4,77 +4,91 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How AreaBrief was tested</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400..700&display=swap">
+<script>
+  // Use the same day or night view as the main page. This runs before the page is drawn, so it does not flash.
+  document.documentElement.dataset.mode = localStorage.getItem("mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+</script>
 <style>
-  :root { --sign: #00573a; --route: #ffd400; --ink: #0d2419; --soft: #4d6157; --line: #b9c9be; --fatal: #cf1434; }
+  /* The same colours as the main page */
+  :root { --accent: #1c6b52; --page: #f4f6f5; --ink: #20292b; --soft: #5b686b; --line: #dbe1df; --fatal: #b3362f; --part: #8a5a00; }
+  :root[data-mode=night] { color-scheme: dark; --accent: #6fcfa6; --page: #111927; --ink: #eef1f5; --soft: #a0adbf; --line: #2c394d; --fatal: #ff8a80; --part: #ffc163; }
   * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 1080px; padding: 32px clamp(20px, 4vw, 64px) 64px; color: var(--ink); background: #fff;
-         font: 400 17px/1.5 Overpass, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
-  a { color: var(--sign); text-underline-offset: 4px; }
-  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .brand { font-weight: 900; font-size: 22px; margin: 0 0 56px; }
-  h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1; letter-spacing: -.025em; font-weight: 900; margin: 0 0 20px; }
-  h2 { font-size: 27px; line-height: 1.2; font-weight: 900; margin: 56px 0 8px; }
+  body { margin: 0 auto; max-width: 1000px; padding: 32px clamp(20px, 4.5vw, 72px) 64px; color: var(--ink); background: var(--page);
+         font: 400 17px/1.5 Cabin, "Gill Sans", "Trebuchet MS", sans-serif; font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); text-underline-offset: 4px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .brand { font-weight: 700; font-size: 20px; line-height: 1; margin: 0 0 72px; }
+  .brand a { color: inherit; text-decoration: none; }
+  h1 { font-size: clamp(36px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin: 0 0 18px; }
+  h2 { font-size: 24px; line-height: 1.2; letter-spacing: -.01em; font-weight: 600; margin: 56px 0 6px; }
   p, .limits { max-width: 68ch; }
 
-  /* Scores, as a road sign */
-  .sign { position: relative; background: var(--sign); color: #fff; border-radius: 18px; padding: 28px 32px 22px; margin: 32px 0 20px; }
-  .sign::before { content: ""; position: absolute; inset: 7px; border: 3px solid #fff; border-radius: 12px; pointer-events: none; }
-  .score { display: grid; grid-template-columns: 1fr auto; gap: 0 32px; align-items: baseline; }
-  .score + .score { border-top: 2px solid #ffffff40; margin-top: 16px; padding-top: 18px; }
-  .score h3 { margin: 0; font-size: 21px; font-weight: 800; }
-  .score p { margin: 0; grid-column: 1; }
-  .score strong { grid-row: 1 / 3; grid-column: 2; font-size: 44px; line-height: 1; font-weight: 900; color: var(--route); text-align: right; }
-  .score strong small { display: block; color: #fff; font-size: 15px; font-weight: 400; margin-top: 6px; line-height: 1.2; }
+  /* Scores */
+  .scores { margin: 32px 0 24px; border-bottom: 1px solid var(--line); }
+  .score { display: grid; grid-template-columns: 1fr auto; gap: 0 32px; align-items: baseline; border-top: 1px solid var(--line); padding: 16px 0; }
+  .score h3 { margin: 0; font-size: 19px; font-weight: 600; }
+  .score p { margin: 0; grid-column: 1; color: var(--soft); }
+  .score strong { grid-row: 1 / 3; grid-column: 2; font-size: 30px; line-height: 1; font-weight: 600; letter-spacing: -.015em; text-align: right; }
+  .score strong small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; letter-spacing: 0; margin-top: 6px; line-height: 1.2; }
+  .score:last-child strong { color: var(--accent); }
 
   /* Every question */
-  table { border-collapse: collapse; width: 100%; margin-top: 20px; }
-  thead th { position: sticky; top: 0; background: #fff; border-bottom: 3px solid var(--ink); font-size: 15px; line-height: 1.2; padding: 10px 8px 6px; vertical-align: bottom; z-index: 1; }
-  th { text-align: left; font-weight: 800; }
-  .group th { padding: 28px 8px 6px; font-size: 19px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0 48px; }
+  thead th { position: sticky; top: 0; background: var(--page); border-bottom: 1px solid var(--soft); font-size: 15px; line-height: 1.2; padding: 10px 8px 8px 0; vertical-align: bottom; z-index: 1; }
+  th { text-align: left; font-weight: 600; }
+  .group th { padding: 24px 8px 8px 0; font-size: 18px; }
   .group span { font-weight: 400; color: var(--soft); font-size: 16px; }
-  tbody td { border-top: 1px solid var(--line); padding: 9px 8px 6px; vertical-align: top; }
-  .mark { width: 92px; text-align: center; font-weight: 800; white-space: nowrap; }
-  .pass { color: var(--sign); }
-  .fail { color: #fff; }
-  .fail span { background: var(--fatal); border-radius: 4px; padding: 3px 8px 1px; }
-  .part { color: var(--ink); }
-  .part span { background: var(--route); border-radius: 4px; padding: 3px 8px 1px; }
-  .wait { color: var(--soft); font-weight: 400; }
+  tbody td { border-top: 1px solid var(--line); padding: 9px 8px 9px 0; vertical-align: top; }
+  .mark { width: 92px; text-align: center; white-space: nowrap; }
+  .pass { color: var(--accent); }
+  .fail { color: var(--fatal); font-weight: 700; }
+  .part { color: var(--part); font-weight: 700; }
+  .wait { color: var(--soft); }
   summary { cursor: pointer; }
   details p { margin: 6px 0; color: var(--soft); font-size: 16px; overflow-wrap: anywhere; }
-  details b { color: var(--ink); }
+  details b { color: var(--ink); font-weight: 600; }
   .limits { padding-left: 20px; }
-  @media (max-width: 640px) { .mark { width: 58px; font-size: 14px; } .score strong { font-size: 32px; } thead th { font-size: 13px; } }
+  @media (max-width: 640px) { .mark { width: 58px; font-size: 14px; } .score strong { font-size: 24px; } thead th { font-size: 13px; } .brand { margin-bottom: 44px; } }
 </style>
 </head>
 <body>
 <p class="brand"><a href="/">AreaBrief</a></p>
 <h1>How this was tested</h1>
-<p>One good demo proves little. So the same 40 questions go to the agent and to two simpler systems, three times each. The right answers were
-  worked out beforehand by separate code. If the simple systems win, the agent is not worth its cost.</p>
+<p>One good demo proves little. So the agent and simpler systems answer the same questions, three times each. The right answers
+  were worked out beforehand by separate code. If a simple system does as well, the agent is not worth its cost.</p>
+<p>To pass, the agent must get at least 4 more questions right than the fixed script, for no more than twice its cost.
+  That pass mark was set before any agent scores were seen. Scores are the average of the runs.</p>
 
-<div class="sign" id="scores" aria-live="polite">Loading the results.</div>
-<p id="verdict"></p>
-<p>The pass mark was set before any agent scores were seen: get at least 4 more questions right than the fixed script,
-  for no more than twice its cost. Scores are the average of the runs.</p>
+<h2>20 harder questions, on the first try</h2>
+<p>These need flexible look-ups: several places at once, a wider circle, or a second look-up that depends on the first.
+  The questions, answers and pass mark were fixed before any system saw them.</p>
+<div class="scores" id="unseen" aria-live="polite">Loading the results.</div>
+<p id="unseen-verdict"></p>
+<p id="harder-verdict"></p>
 
-<h2>Every question</h2>
-<p>Open a question to read what each system said. If a system got it wrong in any run, you see a wrong answer.</p>
-<table>
-  <thead><tr><th scope="col">Question</th><th scope="col" class="mark">AI alone</th><th scope="col" class="mark">Fixed script</th><th scope="col" class="mark">Agent</th></tr></thead>
-  <tbody id="questions"></tbody>
-</table>
+<h2>The first 40 questions</h2>
+<p>Everyday questions, typos, sources switched off on purpose, and hidden instructions that try to trick the AI.</p>
+<div class="scores" id="first"></div>
+<p id="first-verdict"></p>
 
 <h2>What these scores do not prove</h2>
 <ul class="limits">
-  <li>The agent was improved after seeing which of these questions it got wrong. So a high score shows that known faults are
-    fixed, not how it does on questions it has never seen. A new set of questions is planned for that.</li>
-  <li>The fixed script now gets so many right that no agent could be 4 ahead of it. The test has become too easy to separate them.</li>
-  <li>40 questions is a small test, and the questions come from the same project as the system.</li>
-  <li>Marks come from plain code that looks for the right figures. It does not judge writing style.</li>
-  <li>Costs use OpenAI's published price for gpt-6-luna, the model every system here uses.</li>
+  <li>The harder questions suit the agent on purpose. The script always makes the same look-ups, and they cannot reach
+    the answer to 8 of the 20.</li>
+  <li>Both sets have now been used to find and fix faults. Only the first try above shows how it does on questions
+    it has never seen. The next fair test needs new questions.</li>
+  <li>An earlier script without the figure check got 37.7 of the first 40 right, a little closer to the agent.</li>
+  <li>Marks come from plain code that looks for the right figures, and it is strict. A few honest answers, such as
+    "I couldn’t get the median", are marked wrong because it does not know the phrase.</li>
+  <li>60 questions is a small test, and they come from the same project as the system.</li>
+  <li>Costs use OpenAI’s published price for gpt-6-luna, before any discount for repeated text.</li>
 </ul>
+
+<h2>Every question</h2>
+<p>Open a question to read what each system said. If a system got it wrong in any run, you see a wrong answer.</p>
+<div id="questions"></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -90,6 +104,11 @@ const NAMES = {
   agent: ["Agent", "Chooses its own look-ups, one step at a time. This is AreaBrief."],
 };
 const GROUPS = {
+  many_places: ["Several places", "three or more postcodes at once"],
+  settings: ["Different settings", "another distance, period or type of home"],
+  follow_up: ["Two steps", "the second look-up depends on the first"],
+  missing_data: ["Part of it missing", "one place or source gives nothing"],
+  listings: ["Home listings", "pasted adverts, some with false figures"],
   easy: ["Simple", "one fact, one place"],
   multi_tool: ["Needs several sources", "facts that must be combined or compared"],
   messy: ["Messy", "typos, missing or invalid postcodes"],
@@ -105,8 +124,9 @@ const average = list => list.reduce((sum, n) => sum + n, 0) / list.length;
 const short = n => String(Math.round(n * 10) / 10);
 const cents = system => (average(system.cost_usd) * 100).toFixed(2) + " US cents a question";
 
-fetch("/results").then(reply => reply.json()).then(({systems, questions}) => {
-  $("scores").replaceChildren(...Object.entries(systems).map(([name, system]) => {
+// The scores of one set, one line for each system.
+function showScores(id, {systems, questions}) {
+  $(id).replaceChildren(...Object.entries(systems).map(([name, system]) => {
     const line = el("div", null, "score"), value = el("strong");
     if (system.right.length) value.append(short(average(system.right)) + " of " + questions.length,
       el("small", "Runs: " + system.right.join(", ")), el("small", cents(system)));
@@ -114,41 +134,59 @@ fetch("/results").then(reply => reply.json()).then(({systems, questions}) => {
     line.append(el("h3", NAMES[name][0]), value, el("p", NAMES[name][1]));
     return line;
   }));
+}
 
-  // The verdict is worked out from the saved results, so it cannot be nicer than the numbers.
-  const {agent, baseline_b: script} = systems;
-  if (agent.right.length && script.right.length) {
-    const ahead = average(agent.right) - average(script.right), times = average(agent.cost_usd) / average(script.cost_usd);
-    $("verdict").append(el("strong", ahead >= 4 && times <= 2 ? "The agent passed." : "The agent did not pass."),
-      " It got " + short(Math.abs(ahead)) + (ahead < 0 ? " fewer" : " more") + " right than the fixed script, for "
-      + short(times) + " times the cost.");
-  } else $("verdict").append(el("strong", "The agent has no score yet."));
+// The verdict is worked out from the saved results, so it cannot be nicer than the numbers.
+function verdict({agent, baseline_b: script}) {
+  if (!agent.right.length || !script.right.length) return [el("strong", "There is no score yet.")];
+  const ahead = average(agent.right) - average(script.right), times = average(agent.cost_usd) / average(script.cost_usd);
+  return [el("strong", ahead >= 4 && times <= 2 ? "The agent passed." : "The agent did not pass."),
+    " It got " + short(Math.abs(ahead)) + (ahead < 0 ? " fewer" : " more") + " right than the fixed script, "
+    + (short(times) === "1" ? "at about the same cost." : "for " + short(times) + " times the cost.")];
+}
 
+// Every question of one set, with a mark for each system.
+function showQuestions(title, {systems, questions}) {
+  const names = Object.keys(systems), table = el("table"), head = el("thead"), top = el("tr"), body = el("tbody");
+  const cell = (tag, text, className) => { const made = el(tag, text, className); if (tag === "th") made.scope = "col"; return made; };
+  top.append(cell("th", title), ...names.map(name => cell("th", NAMES[name][0], "mark")));
+  head.append(top); table.append(head, body);
   let group;
   for (const q of questions) {
     if (q.category !== group) {
       group = q.category;
-      const line = el("tr", null, "group"), head = el("th", GROUPS[group][0] + " ");
-      head.colSpan = 4; head.append(el("span", GROUPS[group][1]));
-      line.append(head); $("questions").append(line);
+      const line = el("tr", null, "group"), name = el("th", GROUPS[group][0] + " ");
+      name.colSpan = names.length + 1; name.append(el("span", GROUPS[group][1]));
+      line.append(name); body.append(line);
     }
-    const line = el("tr"), cell = el("td"), more = el("details");
+    const line = el("tr"), first = el("td"), more = el("details");
     more.append(el("summary", q.question));
     for (const [name, answer] of Object.entries(q.answers)) {
       const said = el("p"); said.append(el("b", NAMES[name][0] + ": "), answer.text); more.append(said);
     }
-    cell.append(more); line.append(cell);
-    for (const name of Object.keys(NAMES)) {
+    first.append(more); line.append(first);
+    for (const name of names) {
       const answer = q.answers[name];
       const [look, words] = !answer ? ["wait", "Not yet"] : answer.right === answer.runs ? ["pass", "Right"]
         : answer.right ? ["part", answer.right + " of " + answer.runs] : ["fail", "Wrong"];
-      const mark = el("td", null, "mark " + look);
-      mark.append(el("span", words));
-      line.append(mark);
+      line.append(el("td", words, "mark " + look));
     }
-    $("questions").append(line);
+    body.append(line);
   }
-}).catch(() => { $("scores").textContent = "Could not load the results. Check that the server is running."; });
+  $("questions").append(table);
+}
+
+fetch("/results").then(reply => reply.json()).then(({unseen, harder, first}) => {
+  showScores("unseen", unseen);
+  showScores("first", first);
+  $("unseen-verdict").append(...verdict(unseen.systems));
+  $("first-verdict").append(...verdict(first.systems));
+  const {agent, baseline_b: script} = harder.systems;
+  $("harder-verdict").textContent = "Those runs showed two faults, which are now fixed. The same questions today give the agent "
+    + short(average(agent.right)) + " and the script " + short(average(script.right)) + ". That shows the fixes work, not how it does on new questions.";
+  showQuestions("20 harder questions, today", harder);
+  showQuestions("The first 40 questions", first);
+}).catch(() => { $("unseen").textContent = "Could not load the results. Check that the server is running."; });
 </script>
 </body>
 </html>
