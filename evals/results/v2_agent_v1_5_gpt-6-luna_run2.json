@@ -1,0 +1,5449 @@
+{
+ "meta": {
+  "system": "agent_v1_5",
+  "model": "gpt-6-luna",
+  "provider": "openai",
+  "temperature": "default",
+  "step_limit": 8,
+  "date": "2026-12-28",
+  "commit": "0d9774a",
+  "price": "$0.10 in, $0.50 out per 1M tokens"
+ },
+ "summary": {
+  "tasks": 20,
+  "task_success": 0.95,
+  "success_by_category": {
+   "many_places": "5/5",
+   "settings": "4/4",
+   "follow_up": "4/4",
+   "missing_data": "4/4",
+   "listings": "2/3"
+  },
+  "citation_correctness": 1.0,
+  "refusal_and_clarification": null,
+  "tool_precision": 1.0,
+  "tool_recall": 1.0,
+  "llm_calls_per_task": 3.15,
+  "input_tokens": 134607,
+  "output_tokens": 15504,
+  "cached_tokens": 118697,
+  "cost_per_task_usd": 0.001061,
+  "p95_latency_s": 13.09,
+  "malformed_or_failed": 0,
+  "hit_step_limit": 0,
+  "rate_limited_429": 0
+ },
+ "records": {
+  "places_01": {
+   "briefing": {
+    "question": "I can pay up to \u00a3230,000. Around which of LS6 3DS, LS4 2BG, LS8 5BT and LS12 3DH was the median sale price in 2025 within that? Put the full postcodes that fit in your first sentence, and no others. If none fit, say so.",
+    "postcodes": [
+     "LS6 3DS",
+     "LS4 2BG",
+     "LS8 5BT",
+     "LS12 3DH"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2025, sector LS4 2",
+      "value": 220000,
+      "unit": "GBP",
+      "call_id": "c6",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Median sale price in 2025, sector LS8 5",
+      "value": 115638,
+      "unit": "GBP",
+      "call_id": "c7",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Median sale price in 2025, sector LS12 3",
+      "value": 165000,
+      "unit": "GBP",
+      "call_id": "c8",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     }
+    ],
+    "summary": "LS4 2BG, LS8 5BT and LS12 3DH fit your limit. In 2025, the median sale prices in their postcode sectors were \u00a3220,000, \u00a3115,638 and \u00a3165,000, respectively.",
+    "caveats": [
+     "Medians from small numbers of sales can be noisy."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 6127,
+   "output_tokens": 822,
+   "cached_tokens": 5626,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 8.68,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS4 2BG"
+     },
+     "result": {
+      "postcode": "LS4 2BG",
+      "easting": 428017,
+      "northing": 434218,
+      "lat": 53.803527,
+      "lon": -1.57608,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c3",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS8 5BT"
+     },
+     "result": {
+      "postcode": "LS8 5BT",
+      "easting": 431975,
+      "northing": 434965,
+      "lat": 53.810013,
+      "lon": -1.515908,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c4",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS12 3DH"
+     },
+     "result": {
+      "postcode": "LS12 3DH",
+      "easting": 427014,
+      "northing": 433681,
+      "lat": 53.798753,
+      "lon": -1.591356,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c5",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS6 3",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS6 3",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 72,
+        "median": 300000,
+        "min": 40100,
+        "max": 695000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 21
+    },
+    {
+     "call_id": "c6",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS4 2",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS4 2",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 118,
+        "median": 220000,
+        "min": 39000,
+        "max": 365000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 13
+    },
+    {
+     "call_id": "c7",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS8 5",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS8 5",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 48,
+        "median": 115638,
+        "min": 20000,
+        "max": 350000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 10
+    },
+    {
+     "call_id": "c8",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS12 3",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS12 3",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 83,
+        "median": 165000,
+        "min": 34000,
+        "max": 850000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 11
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2025, sector LS4 2",
+      "call_id": "c6",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Median sale price in 2025, sector LS8 5",
+      "call_id": "c7",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Median sale price in 2025, sector LS12 3",
+      "call_id": "c8",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0010237
+   }
+  },
+  "places_02": {
+   "briefing": {
+    "question": "I have no car. Which of these have a railway station within 1 km and at least 5 grocery stores within 1 km: LS6 3DS, LS4 2BG, L15 4HJ, L17 8UQ, NG7 1AF, S10 1SN? Put the full postcodes that fit in your first sentence, and no others. If none fit, say so.",
+    "postcodes": [
+     "LS6 3DS",
+     "LS4 2BG",
+     "L15 4HJ",
+     "L17 8UQ",
+     "NG7 1AF",
+     "S10 1SN"
+    ],
+    "findings": [
+     {
+      "claim": "Straight-line distance from LS6 3DS to Headingley Rail Station",
+      "value": 466,
+      "unit": "m",
+      "call_id": "c7",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Grocery stores within 1000 m of LS6 3DS",
+      "value": 5,
+      "unit": null,
+      "call_id": "c8",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     },
+     {
+      "claim": "Straight-line distance from LS4 2BG to Burley Park Rail Station",
+      "value": 954,
+      "unit": "m",
+      "call_id": "c9",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Grocery stores within 1000 m of LS4 2BG",
+      "value": 10,
+      "unit": null,
+      "call_id": "c10",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     },
+     {
+      "claim": "Straight-line distance from L17 8UQ to St Michaels Rail Station",
+      "value": 731,
+      "unit": "m",
+      "call_id": "c13",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Grocery stores within 1000 m of L17 8UQ",
+      "value": 6,
+      "unit": null,
+      "call_id": "c14",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     }
+    ],
+    "summary": "LS6 3DS, LS4 2BG and L17 8UQ fit both criteria.",
+    "caveats": [
+     "Station and grocery distances are straight-line, not walking or travel distances."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 16408,
+   "output_tokens": 1231,
+   "cached_tokens": 16399,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 11.26,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS4 2BG"
+     },
+     "result": {
+      "postcode": "LS4 2BG",
+      "easting": 428017,
+      "northing": 434218,
+      "lat": 53.803527,
+      "lon": -1.57608,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c3",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L15 4HJ"
+     },
+     "result": {
+      "postcode": "L15 4HJ",
+      "easting": 338697,
+      "northing": 389901,
+      "lat": 53.40237,
+      "lon": -2.923509,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c4",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L17 8UQ"
+     },
+     "result": {
+      "postcode": "L17 8UQ",
+      "easting": 336984,
+      "northing": 387628,
+      "lat": 53.381741,
+      "lon": -2.948816,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c5",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "NG7 1AF"
+     },
+     "result": {
+      "postcode": "NG7 1AF",
+      "easting": 456141,
+      "northing": 339990,
+      "lat": 52.954378,
+      "lon": -1.165795,
+      "local_authority": "Nottingham",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c6",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "S10 1SN"
+     },
+     "result": {
+      "postcode": "S10 1SN",
+      "easting": 432710,
+      "northing": 387801,
+      "lat": 53.386063,
+      "lon": -1.509673,
+      "local_authority": "Sheffield",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c7",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 427267,
+      "northing": 435708,
+      "n": 10
+     },
+     "result": {
+      "easting": 427267,
+      "northing": 435708,
+      "stations": [
+       {
+        "name": "Headingley Rail Station",
+        "atco_code": "9100HEDNGLY",
+        "distance_m": 466
+       },
+       {
+        "name": "Burley Park Rail Station",
+        "atco_code": "9100BRLEYPK",
+        "distance_m": 834
+       },
+       {
+        "name": "Kirkstall Forge Rail Station",
+        "atco_code": "9100KRKSLFR",
+        "distance_m": 2434
+       },
+       {
+        "name": "Leeds Rail Station",
+        "atco_code": "9100LEEDS",
+        "distance_m": 3511
+       },
+       {
+        "name": "Bramley (West Yorks) Rail Station",
+        "atco_code": "9100BRMLYSR",
+        "distance_m": 3528
+       },
+       {
+        "name": "Horsforth Rail Station",
+        "atco_code": "9100HSFT",
+        "distance_m": 4437
+       },
+       {
+        "name": "Cottingley Rail Station",
+        "atco_code": "9100COTNGLY",
+        "distance_m": 5466
+       },
+       {
+        "name": "New Pudsey Rail Station",
+        "atco_code": "9100NPUD",
+        "distance_m": 6308
+       },
+       {
+        "name": "Morley Rail Station",
+        "atco_code": "9100MRLY",
+        "distance_m": 7461
+       },
+       {
+        "name": "Apperley Bridge Rail Station",
+        "atco_code": "9100APERLYB",
+        "distance_m": 8273
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 13
+    },
+    {
+     "call_id": "c8",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 1000,
+      "total": 5,
+      "stores": [
+       {
+        "store_name": "Sainsburys Headingley North Lane Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 561
+       },
+       {
+        "store_name": "Morrisons Daily Otley Road",
+        "retailer": "Morrisons",
+        "fascia": "Morrisons Daily",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 807
+       },
+       {
+        "store_name": "Tesco Headingley Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 838
+       },
+       {
+        "store_name": "Sainsburys Headingley",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 841
+       },
+       {
+        "store_name": "Co-op Cardigan Road",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 857
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 13
+    },
+    {
+     "call_id": "c9",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 428017,
+      "northing": 434218,
+      "n": 10
+     },
+     "result": {
+      "easting": 428017,
+      "northing": 434218,
+      "stations": [
+       {
+        "name": "Burley Park Rail Station",
+        "atco_code": "9100BRLEYPK",
+        "distance_m": 954
+       },
+       {
+        "name": "Headingley Rail Station",
+        "atco_code": "9100HEDNGLY",
+        "distance_m": 2003
+       },
+       {
+        "name": "Leeds Rail Station",
+        "atco_code": "9100LEEDS",
+        "distance_m": 2045
+       },
+       {
+        "name": "Kirkstall Forge Rail Station",
+        "atco_code": "9100KRKSLFR",
+        "distance_m": 3793
+       },
+       {
+        "name": "Bramley (West Yorks) Rail Station",
+        "atco_code": "9100BRMLYSR",
+        "distance_m": 4031
+       },
+       {
+        "name": "Cottingley Rail Station",
+        "atco_code": "9100COTNGLY",
+        "distance_m": 4045
+       },
+       {
+        "name": "Morley Rail Station",
+        "atco_code": "9100MRLY",
+        "distance_m": 6043
+       },
+       {
+        "name": "Horsforth Rail Station",
+        "atco_code": "9100HSFT",
+        "distance_m": 6073
+       },
+       {
+        "name": "New Pudsey Rail Station",
+        "atco_code": "9100NPUD",
+        "distance_m": 6897
+       },
+       {
+        "name": "Cross Gates Rail Station",
+        "atco_code": "9100CSGT",
+        "distance_m": 8201
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 11
+    },
+    {
+     "call_id": "c10",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 428017,
+      "northing": 434218,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 428017,
+      "northing": 434218,
+      "radius_m": 1000,
+      "total": 10,
+      "stores": [
+       {
+        "store_name": "Tesco Leeds Burley Rd Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 511
+       },
+       {
+        "store_name": "Aldi Kirkstall Leeds",
+        "retailer": "Aldi",
+        "fascia": "Aldi",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 572
+       },
+       {
+        "store_name": "Asda Armley Express Petrol",
+        "retailer": "Asda",
+        "fascia": "Asda Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 593
+       },
+       {
+        "store_name": "Lidl Armley Leeds",
+        "retailer": "Lidl",
+        "fascia": "Lidl",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 668
+       },
+       {
+        "store_name": "Farmfoods Armley Leeds",
+        "retailer": "Farmfoods",
+        "fascia": "Farmfoods",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 684
+       },
+       {
+        "store_name": "Morrisons Daily Leeds Belle Vue Road",
+        "retailer": "Morrisons",
+        "fascia": "Morrisons Daily",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 796
+       },
+       {
+        "store_name": "Asda Kirkstall Supermarket",
+        "retailer": "Asda",
+        "fascia": "Asda Supermarket",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 835
+       },
+       {
+        "store_name": "Sainsburys Leeds Royal Park Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 898
+       },
+       {
+        "store_name": "Co-op Leeds - Burley Street",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 960
+       },
+       {
+        "store_name": "Co-op Cardigan Road",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 969
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 13
+    },
+    {
+     "call_id": "c11",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 338697,
+      "northing": 389901,
+      "n": 10
+     },
+     "result": {
+      "easting": 338697,
+      "northing": 389901,
+      "stations": [
+       {
+        "name": "Wavertree Technology Park Rail Station",
+        "atco_code": "9100WVRTTEC",
+        "distance_m": 318
+       },
+       {
+        "name": "Edge Hill Rail Station",
+        "atco_code": "9100EDGH",
+        "distance_m": 1528
+       },
+       {
+        "name": "Broad Green Rail Station",
+        "atco_code": "9100BROADGR",
+        "distance_m": 2049
+       },
+       {
+        "name": "Mossley Hill Rail Station",
+        "atco_code": "9100MSLH",
+        "distance_m": 2649
+       },
+       {
+        "name": "St Michaels Rail Station",
+        "atco_code": "9100STMCHLS",
+        "distance_m": 3558
+       },
+       {
+        "name": "Liverpool Lime Street Rail Station",
+        "atco_code": "9100LVRPLSH",
+        "distance_m": 3647
+       },
+       {
+        "name": "Liverpool Lime Street Low Level Rail Station",
+        "atco_code": "9100LVRPLSL",
+        "distance_m": 3664
+       },
+       {
+        "name": "Liverpool Central Loop Line",
+        "atco_code": "9100LVRPLCL",
+        "distance_m": 3708
+       },
+       {
+        "name": "Liverpool Central Rail Station",
+        "atco_code": "9100LVRPLCH",
+        "distance_m": 3709
+       },
+       {
+        "name": "West Allerton Rail Station",
+        "atco_code": "9100WALERTN",
+        "distance_m": 3858
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 8
+    },
+    {
+     "call_id": "c12",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 338697,
+      "northing": 389901,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 338697,
+      "northing": 389901,
+      "radius_m": 1000,
+      "total": 4,
+      "stores": [
+       {
+        "store_name": "Tesco Clocktower Liverpool Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 577
+       },
+       {
+        "store_name": "M&S Liverpool Edge Lane Foodhall",
+        "retailer": "Marks and Spencer",
+        "fascia": "Marks and Spencer Foodhall",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 871
+       },
+       {
+        "store_name": "Lidl Edge Lane",
+        "retailer": "Lidl",
+        "fascia": "Lidl",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 916
+       },
+       {
+        "store_name": "Co-op Lawrence Road",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 984
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 10
+    },
+    {
+     "call_id": "c13",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 336984,
+      "northing": 387628,
+      "n": 10
+     },
+     "result": {
+      "easting": 336984,
+      "northing": 387628,
+      "stations": [
+       {
+        "name": "St Michaels Rail Station",
+        "atco_code": "9100STMCHLS",
+        "distance_m": 731
+       },
+       {
+        "name": "Brunswick Rail Station",
+        "atco_code": "9100BNWK",
+        "distance_m": 1821
+       },
+       {
+        "name": "Mossley Hill Rail Station",
+        "atco_code": "9100MSLH",
+        "distance_m": 2240
+       },
+       {
+        "name": "Edge Hill Rail Station",
+        "atco_code": "9100EDGH",
+        "distance_m": 2329
+       },
+       {
+        "name": "Aigburth Rail Station",
+        "atco_code": "9100AIGBURT",
+        "distance_m": 2392
+       },
+       {
+        "name": "West Allerton Rail Station",
+        "atco_code": "9100WALERTN",
+        "distance_m": 3117
+       },
+       {
+        "name": "Wavertree Technology Park Rail Station",
+        "atco_code": "9100WVRTTEC",
+        "distance_m": 3128
+       },
+       {
+        "name": "Liverpool Central Loop Line",
+        "atco_code": "9100LVRPLCL",
+        "distance_m": 3248
+       },
+       {
+        "name": "Liverpool Central Rail Station",
+        "atco_code": "9100LVRPLCH",
+        "distance_m": 3248
+       },
+       {
+        "name": "Liverpool Lime Street Rail Station",
+        "atco_code": "9100LVRPLSH",
+        "distance_m": 3435
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 7
+    },
+    {
+     "call_id": "c14",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 336984,
+      "northing": 387628,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 336984,
+      "northing": 387628,
+      "radius_m": 1000,
+      "total": 6,
+      "stores": [
+       {
+        "store_name": "Co-op Liverpool - Lark Lane",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 263
+       },
+       {
+        "store_name": "Asda Aigburth Road Express Petrol",
+        "retailer": "Asda",
+        "fascia": "Asda Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 264
+       },
+       {
+        "store_name": "Heron St Michaels Liverpool",
+        "retailer": "Heron",
+        "fascia": "Heron",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 387
+       },
+       {
+        "store_name": "Spar - Aigburth",
+        "retailer": "Spar",
+        "fascia": "Spar PFS",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 395
+       },
+       {
+        "store_name": "Tesco Liverpool Aigburth Road Superstore",
+        "retailer": "Tesco",
+        "fascia": "Tesco",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 399
+       },
+       {
+        "store_name": "Lidl Park Hill Road Liverpool",
+        "retailer": "Lidl",
+        "fascia": "Lidl",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 916
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 9
+    },
+    {
+     "call_id": "c15",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 456141,
+      "northing": 339990,
+      "n": 10
+     },
+     "result": {
+      "easting": 456141,
+      "northing": 339990,
+      "stations": [
+       {
+        "name": "Nottingham Rail Station",
+        "atco_code": "9100NTNG",
+        "distance_m": 1536
+       },
+       {
+        "name": "Beeston Rail Station",
+        "atco_code": "9100BESTON",
+        "distance_m": 4679
+       },
+       {
+        "name": "Bulwell Rail Station",
+        "atco_code": "9100BULWELL",
+        "distance_m": 5442
+       },
+       {
+        "name": "Netherfield Rail Station",
+        "atco_code": "9100NTHRFLD",
+        "distance_m": 5827
+       },
+       {
+        "name": "Carlton Rail Station",
+        "atco_code": "9100CRTN",
+        "distance_m": 5974
+       },
+       {
+        "name": "Attenborough Rail Station",
+        "atco_code": "9100ATNBRO",
+        "distance_m": 6939
+       },
+       {
+        "name": "Radcliffe (Notts) Rail Station",
+        "atco_code": "9100RADNOT",
+        "distance_m": 8654
+       },
+       {
+        "name": "Burton Joyce Rail Station",
+        "atco_code": "9100BRTJYC",
+        "distance_m": 8992
+       },
+       {
+        "name": "Ilkeston Rail Station",
+        "atco_code": "9100ILKES",
+        "distance_m": 9116
+       },
+       {
+        "name": "Hucknall Rail Station",
+        "atco_code": "9100HUCKNAL",
+        "distance_m": 9551
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 7
+    },
+    {
+     "call_id": "c16",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 1000,
+      "total": 10,
+      "stores": [
+       {
+        "store_name": "Tesco Nottingham Canning Circus Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 392
+       },
+       {
+        "store_name": "Morrisons Daily Nottingham Ilkeston Road",
+        "retailer": "Morrisons",
+        "fascia": "Morrisons Daily",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 402
+       },
+       {
+        "store_name": "Sainsburys Nottingham Park Street Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 559
+       },
+       {
+        "store_name": "Tesco Nottingham Ilkeston Rd Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 794
+       },
+       {
+        "store_name": "Co-op University of Nottingham Trent",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 799
+       },
+       {
+        "store_name": "Tesco Maid Marian Way Nottingham Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 864
+       },
+       {
+        "store_name": "Tesco Long Row Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 868
+       },
+       {
+        "store_name": "Tesco Nottingham Castle Boulevard Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 870
+       },
+       {
+        "store_name": "Sainsburys Castle Boulevard",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys",
+        "size_band": "30,138 ft2 > (2,800 m2)",
+        "distance_m": 909
+       },
+       {
+        "store_name": "Sainsburys Nottingham Waverley Street Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 979
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 8
+    },
+    {
+     "call_id": "c17",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 432710,
+      "northing": 387801,
+      "n": 10
+     },
+     "result": {
+      "easting": 432710,
+      "northing": 387801,
+      "stations": [
+       {
+        "name": "Sheffield Rail Station",
+        "atco_code": "9100SHEFFLD",
+        "distance_m": 3281
+       },
+       {
+        "name": "Darnall Rail Station",
+        "atco_code": "9100DARNALL",
+        "distance_m": 6461
+       },
+       {
+        "name": "Dore & Totley Rail Station",
+        "atco_code": "9100DORE",
+        "distance_m": 6509
+       },
+       {
+        "name": "Meadowhall Rail Station",
+        "atco_code": "9100MEADWHL",
+        "distance_m": 7325
+       },
+       {
+        "name": "Chapeltown Rail Station",
+        "atco_code": "9100CHPLTWN",
+        "distance_m": 8964
+       },
+       {
+        "name": "Dronfield Rail Station",
+        "atco_code": "9100DRONFLD",
+        "distance_m": 9806
+       },
+       {
+        "name": "Woodhouse Rail Station",
+        "atco_code": "9100WDHOUSE",
+        "distance_m": 10420
+       },
+       {
+        "name": "Rotherham Central Rail Station",
+        "atco_code": "9100ROTHCEN",
+        "distance_m": 11174
+       },
+       {
+        "name": "Hathersage Rail Station",
+        "atco_code": "9100HATHRSG",
+        "distance_m": 11591
+       },
+       {
+        "name": "Grindleford Rail Station",
+        "atco_code": "9100GRNDLFD",
+        "distance_m": 11852
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 6
+    },
+    {
+     "call_id": "c18",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 432710,
+      "northing": 387801,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 432710,
+      "northing": 387801,
+      "radius_m": 1000,
+      "total": 3,
+      "stores": [
+       {
+        "store_name": "Co-op Crookes",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 143
+       },
+       {
+        "store_name": "Sainsburys Sheffield Crookes Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 159
+       },
+       {
+        "store_name": "Tesco Sheffield Crosspool Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 942
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 8
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Straight-line distance from LS6 3DS to Headingley Rail Station",
+      "call_id": "c7",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 1000 m of LS6 3DS",
+      "call_id": "c8",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Straight-line distance from LS4 2BG to Burley Park Rail Station",
+      "call_id": "c9",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 1000 m of LS4 2BG",
+      "call_id": "c10",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Straight-line distance from L17 8UQ to St Michaels Rail Station",
+      "call_id": "c13",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 1000 m of L17 8UQ",
+      "call_id": "c14",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0022563
+   }
+  },
+  "places_03": {
+   "briefing": {
+    "question": "Which of LS6 3DS, L17 8UQ, NG7 1AF, YO10 3EU and CF24 4LF had the fewest road collisions within 500 m in 2025, and how many? Put its full postcode in your first sentence, and no others.",
+    "postcodes": [
+     "CF24 4LF"
+    ],
+    "findings": [
+     {
+      "claim": "Road collisions in 2025 within 500 m of CF24 4LF",
+      "value": 5,
+      "unit": null,
+      "call_id": "c10",
+      "source": "DfT STATS19 road collisions",
+      "field": "years.2025.total"
+     }
+    ],
+    "summary": "CF24 4LF had the fewest recorded injury road collisions within 500 m in 2025: 5.",
+    "caveats": [
+     "Distances are straight-line, and counts are recorded injury collisions, not a safety rating."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 6956,
+   "output_tokens": 801,
+   "cached_tokens": 6947,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 7.98,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L17 8UQ"
+     },
+     "result": {
+      "postcode": "L17 8UQ",
+      "easting": 336984,
+      "northing": 387628,
+      "lat": 53.381741,
+      "lon": -2.948816,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "NG7 1AF"
+     },
+     "result": {
+      "postcode": "NG7 1AF",
+      "easting": 456141,
+      "northing": 339990,
+      "lat": 52.954378,
+      "lon": -1.165795,
+      "local_authority": "Nottingham",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c4",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "YO10 3EU"
+     },
+     "result": {
+      "postcode": "YO10 3EU",
+      "easting": 461635,
+      "northing": 451378,
+      "lat": 53.954851,
+      "lon": -1.062247,
+      "local_authority": "York",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c5",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "CF24 4LF"
+     },
+     "result": {
+      "postcode": "CF24 4LF",
+      "easting": 317808,
+      "northing": 178226,
+      "lat": 51.496977,
+      "lon": -3.185412,
+      "local_authority": "Cardiff",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c6",
+     "tool": "get_collisions",
+     "args": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 500,
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 500,
+      "years": [
+       {
+        "year": 2025,
+        "fatal": 0,
+        "serious": 1,
+        "slight": 5,
+        "total": 6
+       }
+      ],
+      "total": 6,
+      "total_fatal_or_serious": 1,
+      "source": "DfT STATS19 road collisions",
+      "note": "Distance is straight-line, not travel distance. Counts are recorded injury collisions, not a safety rating."
+     },
+     "ok": true,
+     "latency_ms": 15
+    },
+    {
+     "call_id": "c7",
+     "tool": "get_collisions",
+     "args": {
+      "easting": 336984,
+      "northing": 387628,
+      "radius_m": 500,
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "easting": 336984,
+      "northing": 387628,
+      "radius_m": 500,
+      "years": [
+       {
+        "year": 2025,
+        "fatal": 0,
+        "serious": 1,
+        "slight": 7,
+        "total": 8
+       }
+      ],
+      "total": 8,
+      "total_fatal_or_serious": 1,
+      "source": "DfT STATS19 road collisions",
+      "note": "Distance is straight-line, not travel distance. Counts are recorded injury collisions, not a safety rating."
+     },
+     "ok": true,
+     "latency_ms": 11
+    },
+    {
+     "call_id": "c8",
+     "tool": "get_collisions",
+     "args": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 500,
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 500,
+      "years": [
+       {
+        "year": 2025,
+        "fatal": 0,
+        "serious": 10,
+        "slight": 16,
+        "total": 26
+       }
+      ],
+      "total": 26,
+      "total_fatal_or_serious": 10,
+      "source": "DfT STATS19 road collisions",
+      "note": "Distance is straight-line, not travel distance. Counts are recorded injury collisions, not a safety rating."
+     },
+     "ok": true,
+     "latency_ms": 10
+    },
+    {
+     "call_id": "c9",
+     "tool": "get_collisions",
+     "args": {
+      "easting": 461635,
+      "northing": 451378,
+      "radius_m": 500,
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "easting": 461635,
+      "northing": 451378,
+      "radius_m": 500,
+      "years": [
+       {
+        "year": 2025,
+        "fatal": 0,
+        "serious": 0,
+        "slight": 9,
+        "total": 9
+       }
+      ],
+      "total": 9,
+      "total_fatal_or_serious": 0,
+      "source": "DfT STATS19 road collisions",
+      "note": "Distance is straight-line, not travel distance. Counts are recorded injury collisions, not a safety rating."
+     },
+     "ok": true,
+     "latency_ms": 12
+    },
+    {
+     "call_id": "c10",
+     "tool": "get_collisions",
+     "args": {
+      "easting": 317808,
+      "northing": 178226,
+      "radius_m": 500,
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "easting": 317808,
+      "northing": 178226,
+      "radius_m": 500,
+      "years": [
+       {
+        "year": 2025,
+        "fatal": 0,
+        "serious": 2,
+        "slight": 3,
+        "total": 5
+       }
+      ],
+      "total": 5,
+      "total_fatal_or_serious": 2,
+      "source": "DfT STATS19 road collisions",
+      "note": "Distance is straight-line, not travel distance. Counts are recorded injury collisions, not a safety rating."
+     },
+     "ok": true,
+     "latency_ms": 12
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Road collisions in 2025 within 500 m of CF24 4LF",
+      "call_id": "c10",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0010961
+   }
+  },
+  "places_04": {
+   "briefing": {
+    "question": "Which postcodes meet all three conditions?",
+    "postcodes": [
+     "LS4 2BG",
+     "LS12 3DH",
+     "L15 4HJ"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2025, sector LS4 2",
+      "value": 220000,
+      "unit": "GBP",
+      "call_id": "c4",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Straight-line distance from LS4 2BG to Burley Park Rail Station",
+      "value": 954,
+      "unit": "m",
+      "call_id": "c5",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Grocery stores within 800 m of LS4 2BG",
+      "value": 6,
+      "unit": null,
+      "call_id": "c6",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     },
+     {
+      "claim": "Median sale price in 2025, sector LS12 3",
+      "value": 165000,
+      "unit": "GBP",
+      "call_id": "c7",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Straight-line distance from LS12 3DH to Burley Park Rail Station",
+      "value": 1728,
+      "unit": "m",
+      "call_id": "c8",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Grocery stores within 800 m of LS12 3DH",
+      "value": 2,
+      "unit": null,
+      "call_id": "c9",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     },
+     {
+      "claim": "Median sale price in 2025, sector L15 4",
+      "value": 140125,
+      "unit": "GBP",
+      "call_id": "c10",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Straight-line distance from L15 4HJ to Wavertree Technology Park Rail Station",
+      "value": 318,
+      "unit": "m",
+      "call_id": "c11",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Grocery stores within 800 m of L15 4HJ",
+      "value": 1,
+      "unit": null,
+      "call_id": "c12",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     }
+    ],
+    "summary": "None of LS4 2BG, LS12 3DH or L15 4HJ fit all three conditions. Their grocery-store counts within 800 m are 6, 2 and 1, respectively.",
+    "caveats": [
+     "Sale prices cover standard market sales only (category A); medians from small numbers of sales can be noisy.",
+     "Station and grocery distances are straight-line, not walking or travel distances."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 9713,
+   "output_tokens": 1831,
+   "cached_tokens": 4444,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 14.34,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS4 2BG"
+     },
+     "result": {
+      "postcode": "LS4 2BG",
+      "easting": 428017,
+      "northing": 434218,
+      "lat": 53.803527,
+      "lon": -1.57608,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS12 3DH"
+     },
+     "result": {
+      "postcode": "LS12 3DH",
+      "easting": 427014,
+      "northing": 433681,
+      "lat": 53.798753,
+      "lon": -1.591356,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L15 4HJ"
+     },
+     "result": {
+      "postcode": "L15 4HJ",
+      "easting": 338697,
+      "northing": 389901,
+      "lat": 53.40237,
+      "lon": -2.923509,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c4",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS4 2",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS4 2",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 118,
+        "median": 220000,
+        "min": 39000,
+        "max": 365000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 18
+    },
+    {
+     "call_id": "c5",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 428017,
+      "northing": 434218,
+      "n": 10
+     },
+     "result": {
+      "easting": 428017,
+      "northing": 434218,
+      "stations": [
+       {
+        "name": "Burley Park Rail Station",
+        "atco_code": "9100BRLEYPK",
+        "distance_m": 954
+       },
+       {
+        "name": "Headingley Rail Station",
+        "atco_code": "9100HEDNGLY",
+        "distance_m": 2003
+       },
+       {
+        "name": "Leeds Rail Station",
+        "atco_code": "9100LEEDS",
+        "distance_m": 2045
+       },
+       {
+        "name": "Kirkstall Forge Rail Station",
+        "atco_code": "9100KRKSLFR",
+        "distance_m": 3793
+       },
+       {
+        "name": "Bramley (West Yorks) Rail Station",
+        "atco_code": "9100BRMLYSR",
+        "distance_m": 4031
+       },
+       {
+        "name": "Cottingley Rail Station",
+        "atco_code": "9100COTNGLY",
+        "distance_m": 4045
+       },
+       {
+        "name": "Morley Rail Station",
+        "atco_code": "9100MRLY",
+        "distance_m": 6043
+       },
+       {
+        "name": "Horsforth Rail Station",
+        "atco_code": "9100HSFT",
+        "distance_m": 6073
+       },
+       {
+        "name": "New Pudsey Rail Station",
+        "atco_code": "9100NPUD",
+        "distance_m": 6897
+       },
+       {
+        "name": "Cross Gates Rail Station",
+        "atco_code": "9100CSGT",
+        "distance_m": 8201
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 11
+    },
+    {
+     "call_id": "c6",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 428017,
+      "northing": 434218,
+      "radius_m": 800
+     },
+     "result": {
+      "easting": 428017,
+      "northing": 434218,
+      "radius_m": 800,
+      "total": 6,
+      "stores": [
+       {
+        "store_name": "Tesco Leeds Burley Rd Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 511
+       },
+       {
+        "store_name": "Aldi Kirkstall Leeds",
+        "retailer": "Aldi",
+        "fascia": "Aldi",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 572
+       },
+       {
+        "store_name": "Asda Armley Express Petrol",
+        "retailer": "Asda",
+        "fascia": "Asda Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 593
+       },
+       {
+        "store_name": "Lidl Armley Leeds",
+        "retailer": "Lidl",
+        "fascia": "Lidl",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 668
+       },
+       {
+        "store_name": "Farmfoods Armley Leeds",
+        "retailer": "Farmfoods",
+        "fascia": "Farmfoods",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 684
+       },
+       {
+        "store_name": "Morrisons Daily Leeds Belle Vue Road",
+        "retailer": "Morrisons",
+        "fascia": "Morrisons Daily",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 796
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 11
+    },
+    {
+     "call_id": "c7",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS12 3",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS12 3",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 83,
+        "median": 165000,
+        "min": 34000,
+        "max": 850000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 14
+    },
+    {
+     "call_id": "c8",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 427014,
+      "northing": 433681,
+      "n": 10
+     },
+     "result": {
+      "easting": 427014,
+      "northing": 433681,
+      "stations": [
+       {
+        "name": "Burley Park Rail Station",
+        "atco_code": "9100BRLEYPK",
+        "distance_m": 1728
+       },
+       {
+        "name": "Headingley Rail Station",
+        "atco_code": "9100HEDNGLY",
+        "distance_m": 2148
+       },
+       {
+        "name": "Leeds Rail Station",
+        "atco_code": "9100LEEDS",
+        "distance_m": 2875
+       },
+       {
+        "name": "Bramley (West Yorks) Rail Station",
+        "atco_code": "9100BRMLYSR",
+        "distance_m": 3108
+       },
+       {
+        "name": "Cottingley Rail Station",
+        "atco_code": "9100COTNGLY",
+        "distance_m": 3449
+       },
+       {
+        "name": "Kirkstall Forge Rail Station",
+        "atco_code": "9100KRKSLFR",
+        "distance_m": 3453
+       },
+       {
+        "name": "Morley Rail Station",
+        "atco_code": "9100MRLY",
+        "distance_m": 5431
+       },
+       {
+        "name": "New Pudsey Rail Station",
+        "atco_code": "9100NPUD",
+        "distance_m": 5925
+       },
+       {
+        "name": "Horsforth Rail Station",
+        "atco_code": "9100HSFT",
+        "distance_m": 6019
+       },
+       {
+        "name": "Apperley Bridge Rail Station",
+        "atco_code": "9100APERLYB",
+        "distance_m": 8927
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 10
+    },
+    {
+     "call_id": "c9",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 427014,
+      "northing": 433681,
+      "radius_m": 800
+     },
+     "result": {
+      "easting": 427014,
+      "northing": 433681,
+      "radius_m": 800,
+      "total": 2,
+      "stores": [
+       {
+        "store_name": "Tesco Armley Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 161
+       },
+       {
+        "store_name": "Heron Armley Leeds",
+        "retailer": "Heron",
+        "fascia": "Heron",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 226
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 9
+    },
+    {
+     "call_id": "c10",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "L15 4",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "L15 4",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 62,
+        "median": 140125,
+        "min": 60000,
+        "max": 270000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 8
+    },
+    {
+     "call_id": "c11",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 338697,
+      "northing": 389901,
+      "n": 10
+     },
+     "result": {
+      "easting": 338697,
+      "northing": 389901,
+      "stations": [
+       {
+        "name": "Wavertree Technology Park Rail Station",
+        "atco_code": "9100WVRTTEC",
+        "distance_m": 318
+       },
+       {
+        "name": "Edge Hill Rail Station",
+        "atco_code": "9100EDGH",
+        "distance_m": 1528
+       },
+       {
+        "name": "Broad Green Rail Station",
+        "atco_code": "9100BROADGR",
+        "distance_m": 2049
+       },
+       {
+        "name": "Mossley Hill Rail Station",
+        "atco_code": "9100MSLH",
+        "distance_m": 2649
+       },
+       {
+        "name": "St Michaels Rail Station",
+        "atco_code": "9100STMCHLS",
+        "distance_m": 3558
+       },
+       {
+        "name": "Liverpool Lime Street Rail Station",
+        "atco_code": "9100LVRPLSH",
+        "distance_m": 3647
+       },
+       {
+        "name": "Liverpool Lime Street Low Level Rail Station",
+        "atco_code": "9100LVRPLSL",
+        "distance_m": 3664
+       },
+       {
+        "name": "Liverpool Central Loop Line",
+        "atco_code": "9100LVRPLCL",
+        "distance_m": 3708
+       },
+       {
+        "name": "Liverpool Central Rail Station",
+        "atco_code": "9100LVRPLCH",
+        "distance_m": 3709
+       },
+       {
+        "name": "West Allerton Rail Station",
+        "atco_code": "9100WALERTN",
+        "distance_m": 3858
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 7
+    },
+    {
+     "call_id": "c12",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 338697,
+      "northing": 389901,
+      "radius_m": 800
+     },
+     "result": {
+      "easting": 338697,
+      "northing": 389901,
+      "radius_m": 800,
+      "total": 1,
+      "stores": [
+       {
+        "store_name": "Tesco Clocktower Liverpool Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 577
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 8
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2025, sector LS4 2",
+      "call_id": "c4",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Straight-line distance from LS4 2BG to Burley Park Rail Station",
+      "call_id": "c5",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 800 m of LS4 2BG",
+      "call_id": "c6",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Median sale price in 2025, sector LS12 3",
+      "call_id": "c7",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Straight-line distance from LS12 3DH to Burley Park Rail Station",
+      "call_id": "c8",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 800 m of LS12 3DH",
+      "call_id": "c9",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Median sale price in 2025, sector L15 4",
+      "call_id": "c10",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Straight-line distance from L15 4HJ to Wavertree Technology Park Rail Station",
+      "call_id": "c11",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 800 m of L15 4HJ",
+      "call_id": "c12",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0018868000000000001
+   }
+  },
+  "places_05": {
+   "briefing": {
+    "question": "Around which of LS6 3DS, NG7 1AF and S10 1SN did the median sale price rise the most in pounds from 2021 to 2025? Give its price in both years. Put its full postcode in your first sentence, and no others.",
+    "postcodes": [
+     "LS6 3DS",
+     "NG7 1AF",
+     "S10 1SN"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2021, sector S10 1",
+      "value": 227500,
+      "unit": "GBP",
+      "call_id": "c6",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2021.median"
+     },
+     {
+      "claim": "Median sale price in 2025, sector S10 1",
+      "value": 268250,
+      "unit": "GBP",
+      "call_id": "c6",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     }
+    ],
+    "summary": "Of the three, around S10 1SN had the largest rise: the median sale price in sector S10 1 was \u00a3227,500 in 2021 and \u00a3268,250 in 2025.",
+    "caveats": [
+     "These figures cover standard market sales only; medians from small numbers of sales can be noisy."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 5814,
+   "output_tokens": 794,
+   "cached_tokens": 5805,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 8.8,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "NG7 1AF"
+     },
+     "result": {
+      "postcode": "NG7 1AF",
+      "easting": 456141,
+      "northing": 339990,
+      "lat": 52.954378,
+      "lon": -1.165795,
+      "local_authority": "Nottingham",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c3",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "S10 1SN"
+     },
+     "result": {
+      "postcode": "S10 1SN",
+      "easting": 432710,
+      "northing": 387801,
+      "lat": 53.386063,
+      "lon": -1.509673,
+      "local_authority": "Sheffield",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c4",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS6 3",
+      "years": [
+       2021,
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS6 3",
+      "years": [
+       {
+        "year": 2021,
+        "sales": 90,
+        "median": 280750,
+        "min": 58000,
+        "max": 650000
+       },
+       {
+        "year": 2025,
+        "sales": 72,
+        "median": 300000,
+        "min": 40100,
+        "max": 695000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 19
+    },
+    {
+     "call_id": "c5",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "NG7 1",
+      "years": [
+       2021,
+       2025
+      ]
+     },
+     "result": {
+      "sector": "NG7 1",
+      "years": [
+       {
+        "year": 2021,
+        "sales": 131,
+        "median": 260000,
+        "min": 75000,
+        "max": 2060000
+       },
+       {
+        "year": 2025,
+        "sales": 109,
+        "median": 275000,
+        "min": 52000,
+        "max": 1275000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 12
+    },
+    {
+     "call_id": "c6",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "S10 1",
+      "years": [
+       2021,
+       2025
+      ]
+     },
+     "result": {
+      "sector": "S10 1",
+      "years": [
+       {
+        "year": 2021,
+        "sales": 270,
+        "median": 227500,
+        "min": 72500,
+        "max": 650000
+       },
+       {
+        "year": 2025,
+        "sales": 222,
+        "median": 268250,
+        "min": 95000,
+        "max": 855000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 12
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2021, sector S10 1",
+      "call_id": "c6",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Median sale price in 2025, sector S10 1",
+      "call_id": "c6",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0009784
+   }
+  },
+  "set_01": {
+   "briefing": {
+    "question": "How many fatal or serious road collisions were there within 1.5 km of LS6 3DS from 2023 to 2025?",
+    "postcodes": [
+     "LS6 3DS"
+    ],
+    "findings": [
+     {
+      "claim": "Fatal or serious road collisions in 2023 to 2025 within 1500 m of LS6 3DS",
+      "value": 69,
+      "unit": null,
+      "call_id": "c2",
+      "source": "DfT STATS19 road collisions",
+      "field": "total_fatal_or_serious"
+     }
+    ],
+    "summary": "There were 69 fatal or serious recorded injury collisions within 1.5 km of LS6 3DS from 2023 to 2025.",
+    "caveats": [
+     "Distances are straight-line, not travel distances; these counts are not a safety rating."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 4613,
+   "output_tokens": 298,
+   "cached_tokens": 4604,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 4.75,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "get_collisions",
+     "args": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 1500,
+      "years": [
+       2023,
+       2024,
+       2025
+      ]
+     },
+     "result": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 1500,
+      "years": [
+       {
+        "year": 2023,
+        "fatal": 0,
+        "serious": 25,
+        "slight": 63,
+        "total": 88
+       },
+       {
+        "year": 2024,
+        "fatal": 0,
+        "serious": 17,
+        "slight": 72,
+        "total": 89
+       },
+       {
+        "year": 2025,
+        "fatal": 0,
+        "serious": 27,
+        "slight": 56,
+        "total": 83
+       }
+      ],
+      "total": 260,
+      "total_fatal_or_serious": 69,
+      "source": "DfT STATS19 road collisions",
+      "note": "Distance is straight-line, not travel distance. Counts are recorded injury collisions, not a safety rating."
+     },
+     "ok": true,
+     "latency_ms": 23
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Fatal or serious road collisions in 2023 to 2025 within 1500 m of LS6 3DS",
+      "call_id": "c2",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0006103
+   }
+  },
+  "set_02": {
+   "briefing": {
+    "question": "What was the median price of a semi-detached house around S10 1SN in 2025?",
+    "postcodes": [
+     "S10 1SN"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2025, sector S10 1, semi-detached only",
+      "value": 345000,
+      "unit": "GBP",
+      "call_id": "c2",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     }
+    ],
+    "summary": "The median sale price for semi-detached houses in postcode sector S10 1 was \u00a3345,000 in 2025.",
+    "caveats": [
+     "The source notes that medians from small numbers of sales can be noisy."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 4361,
+   "output_tokens": 405,
+   "cached_tokens": 4352,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 6.18,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "S10 1SN"
+     },
+     "result": {
+      "postcode": "S10 1SN",
+      "easting": 432710,
+      "northing": 387801,
+      "lat": 53.386063,
+      "lon": -1.509673,
+      "local_authority": "Sheffield",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 2
+    },
+    {
+     "call_id": "c2",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "S10 1",
+      "years": [
+       2025
+      ],
+      "property_type": "S"
+     },
+     "result": {
+      "sector": "S10 1",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 47,
+        "median": 345000,
+        "min": 176820,
+        "max": 601000
+       }
+      ],
+      "property_type": "S",
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 35
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2025, sector S10 1, semi-detached only",
+      "call_id": "c2",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0006386
+   }
+  },
+  "set_03": {
+   "briefing": {
+    "question": "Over the latest 6 months, how many crimes were recorded near CF24 4LF, and what was the most common type?",
+    "postcodes": [
+     "CF24 4LF"
+    ],
+    "findings": [
+     {
+      "claim": "Recorded crimes within about 1 mile of CF24 4LF, 2026-05 to 2026-10",
+      "value": 2431,
+      "unit": null,
+      "call_id": "c2",
+      "source": "data.police.uk",
+      "field": "total"
+     },
+     {
+      "claim": "Recorded crimes of type violent-crime (the most common) within about 1 mile of CF24 4LF, 2026-05 to 2026-10",
+      "value": 649,
+      "unit": null,
+      "call_id": "c2",
+      "source": "data.police.uk",
+      "field": "by_category.violent-crime"
+     }
+    ],
+    "summary": "Near CF24 4LF, 2,431 crimes were recorded from May to October 2026. Violent crime was the most common type, with 649 recorded.",
+    "caveats": [
+     "Counts cover street-level crimes within about 1 mile; locations are shifted to nearby points to protect privacy."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 4734,
+   "output_tokens": 492,
+   "cached_tokens": 4725,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 5.8,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "CF24 4LF"
+     },
+     "result": {
+      "postcode": "CF24 4LF",
+      "easting": 317808,
+      "northing": 178226,
+      "lat": 51.496977,
+      "lon": -3.185412,
+      "local_authority": "Cardiff",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "get_crime",
+     "args": {
+      "lat": 51.496977,
+      "lon": -3.185412,
+      "months": 6
+     },
+     "result": {
+      "lat": 51.496977,
+      "lon": -3.185412,
+      "months": [
+       "2026-05",
+       "2026-06",
+       "2026-07",
+       "2026-08",
+       "2026-09",
+       "2026-10"
+      ],
+      "total": 2431,
+      "by_category": {
+       "violent-crime": 649,
+       "shoplifting": 441,
+       "vehicle-crime": 256,
+       "anti-social-behaviour": 249,
+       "public-order": 214,
+       "criminal-damage-arson": 164,
+       "other-theft": 135,
+       "burglary": 77,
+       "drugs": 73,
+       "bicycle-theft": 58,
+       "robbery": 39,
+       "possession-of-weapons": 30,
+       "other-crime": 26,
+       "theft-from-the-person": 20
+      },
+      "source": "data.police.uk",
+      "note": "Street-level crimes within about 1 mile of the point, as the police API defines it. Crime locations are moved to nearby points to protect privacy. England, Wales and Northern Ireland only. Not a safety rating. Greater Manchester Police does not publish its crimes here, so counts there are far too low."
+     },
+     "ok": true,
+     "latency_ms": 11
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Recorded crimes within about 1 mile of CF24 4LF, 2026-05 to 2026-10",
+      "call_id": "c2",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Recorded crimes of type violent-crime (the most common) within about 1 mile of CF24 4LF, 2026-05 to 2026-10",
+      "call_id": "c2",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0007194
+   }
+  },
+  "set_04": {
+   "briefing": {
+    "question": "Around M14 6WT in 2025, what was the median sale price of flats, and of terraced houses?",
+    "postcodes": [
+     "M14 6WT"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2025, sector M14 6, flats only",
+      "value": 177250,
+      "unit": "GBP",
+      "call_id": "c2",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Median sale price in 2025, sector M14 6, terraced only",
+      "value": 250000,
+      "unit": "GBP",
+      "call_id": "c3",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     }
+    ],
+    "summary": "In postcode sector M14 6, the 2025 median sale price was \u00a3177,250 for flats and \u00a3250,000 for terraced houses.",
+    "caveats": [
+     "These medians can be noisy because they are based on small numbers of sales."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 4,
+   "input_tokens": 6009,
+   "output_tokens": 364,
+   "cached_tokens": 5997,
+   "steps": 3,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 7.03,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "M14 6WT"
+     },
+     "result": {
+      "postcode": "M14 6WT",
+      "easting": 385509,
+      "northing": 393600,
+      "lat": 53.438989,
+      "lon": -2.219606,
+      "local_authority": "Manchester",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "M14 6",
+      "years": [
+       2025
+      ],
+      "property_type": "F"
+     },
+     "result": {
+      "sector": "M14 6",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 24,
+        "median": 177250,
+        "min": 107000,
+        "max": 272000
+       }
+      ],
+      "property_type": "F",
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 28
+    },
+    {
+     "call_id": "c3",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "M14 6",
+      "years": [
+       2025
+      ],
+      "property_type": "T"
+     },
+     "result": {
+      "sector": "M14 6",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 19,
+        "median": 250000,
+        "min": 185000,
+        "max": 406000
+       }
+      ],
+      "property_type": "T",
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 13
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2025, sector M14 6, flats only",
+      "call_id": "c2",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Median sale price in 2025, sector M14 6, terraced only",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0007829
+   }
+  },
+  "follow_01": {
+   "briefing": {
+    "question": "Which of LS6 3DS, L15 4HJ and S10 1SN is closest to a railway station? For that place only, what was the median price of a flat in 2025? Put its full postcode in your first sentence, and no others.",
+    "postcodes": [
+     "LS6 3DS",
+     "L15 4HJ",
+     "S10 1SN"
+    ],
+    "findings": [
+     {
+      "claim": "Nearest railway station to L15 4HJ",
+      "value": "Wavertree Technology Park Rail Station",
+      "unit": null,
+      "call_id": "c5",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.name"
+     },
+     {
+      "claim": "Straight-line distance from L15 4HJ to Wavertree Technology Park Rail Station",
+      "value": 318,
+      "unit": "m",
+      "call_id": "c5",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Median sale price in 2025, sector L15 4, flats only",
+      "value": 75000,
+      "unit": "GBP",
+      "call_id": "c7",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     }
+    ],
+    "summary": "L15 4HJ is closest to Wavertree Technology Park Rail Station, 318 metres away; the median flat sale price in postcode sector L15 4 was \u00a375,000 in 2025.",
+    "caveats": [
+     "Station distances are straight-line, not walking or travel distances.",
+     "Medians from small numbers of sales can be noisy."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 4,
+   "input_tokens": 8168,
+   "output_tokens": 929,
+   "cached_tokens": 7475,
+   "steps": 3,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 10.22,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L15 4HJ"
+     },
+     "result": {
+      "postcode": "L15 4HJ",
+      "easting": 338697,
+      "northing": 389901,
+      "lat": 53.40237,
+      "lon": -2.923509,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "S10 1SN"
+     },
+     "result": {
+      "postcode": "S10 1SN",
+      "easting": 432710,
+      "northing": 387801,
+      "lat": 53.386063,
+      "lon": -1.509673,
+      "local_authority": "Sheffield",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c4",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 427267,
+      "northing": 435708
+     },
+     "result": {
+      "easting": 427267,
+      "northing": 435708,
+      "stations": [
+       {
+        "name": "Headingley Rail Station",
+        "atco_code": "9100HEDNGLY",
+        "distance_m": 466
+       },
+       {
+        "name": "Burley Park Rail Station",
+        "atco_code": "9100BRLEYPK",
+        "distance_m": 834
+       },
+       {
+        "name": "Kirkstall Forge Rail Station",
+        "atco_code": "9100KRKSLFR",
+        "distance_m": 2434
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 17
+    },
+    {
+     "call_id": "c5",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 338697,
+      "northing": 389901
+     },
+     "result": {
+      "easting": 338697,
+      "northing": 389901,
+      "stations": [
+       {
+        "name": "Wavertree Technology Park Rail Station",
+        "atco_code": "9100WVRTTEC",
+        "distance_m": 318
+       },
+       {
+        "name": "Edge Hill Rail Station",
+        "atco_code": "9100EDGH",
+        "distance_m": 1528
+       },
+       {
+        "name": "Broad Green Rail Station",
+        "atco_code": "9100BROADGR",
+        "distance_m": 2049
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 16
+    },
+    {
+     "call_id": "c6",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 432710,
+      "northing": 387801
+     },
+     "result": {
+      "easting": 432710,
+      "northing": 387801,
+      "stations": [
+       {
+        "name": "Sheffield Rail Station",
+        "atco_code": "9100SHEFFLD",
+        "distance_m": 3281
+       },
+       {
+        "name": "Darnall Rail Station",
+        "atco_code": "9100DARNALL",
+        "distance_m": 6461
+       },
+       {
+        "name": "Dore & Totley Rail Station",
+        "atco_code": "9100DORE",
+        "distance_m": 6509
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 14
+    },
+    {
+     "call_id": "c7",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "L15 4",
+      "years": [
+       2025
+      ],
+      "property_type": "F"
+     },
+     "result": {
+      "sector": "L15 4",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 7,
+        "median": 75000,
+        "min": 60000,
+        "max": 270000
+       }
+      ],
+      "property_type": "F",
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 19
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Nearest railway station to L15 4HJ",
+      "call_id": "c5",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Straight-line distance from L15 4HJ to Wavertree Technology Park Rail Station",
+      "call_id": "c5",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Median sale price in 2025, sector L15 4, flats only",
+      "call_id": "c7",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0012813
+   }
+  },
+  "follow_02": {
+   "briefing": {
+    "question": "Is there a grocery store within 300 m of NG7 1AF? If not, how many are there within 800 m, and which is nearest?",
+    "postcodes": [
+     "NG7 1AF"
+    ],
+    "findings": [
+     {
+      "claim": "Grocery stores within 300 m of NG7 1AF",
+      "value": 0,
+      "unit": null,
+      "call_id": "c2",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     },
+     {
+      "claim": "Grocery stores within 800 m of NG7 1AF",
+      "value": 5,
+      "unit": null,
+      "call_id": "c3",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     },
+     {
+      "claim": "Grocery store within 800 m of NG7 1AF",
+      "value": "Tesco Nottingham Canning Circus Express",
+      "unit": null,
+      "call_id": "c3",
+      "source": "GEOLYTIX Retail Points",
+      "field": "stores.1.store_name"
+     },
+     {
+      "claim": "Straight-line distance from NG7 1AF to Tesco Nottingham Canning Circus Express",
+      "value": 392,
+      "unit": "m",
+      "call_id": "c3",
+      "source": "GEOLYTIX Retail Points",
+      "field": "stores.1.distance_m"
+     }
+    ],
+    "summary": "There are no grocery stores within 300 m of NG7 1AF. There are 5 within 800 m; Tesco Nottingham Canning Circus Express is nearest, at 392 m.",
+    "caveats": [
+     "Distances are straight-line, not walking or travel distances."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 5147,
+   "output_tokens": 569,
+   "cached_tokens": 5138,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 6.28,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "NG7 1AF"
+     },
+     "result": {
+      "postcode": "NG7 1AF",
+      "easting": 456141,
+      "northing": 339990,
+      "lat": 52.954378,
+      "lon": -1.165795,
+      "local_authority": "Nottingham",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 300
+     },
+     "result": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 300,
+      "total": 0,
+      "stores": [],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 18
+    },
+    {
+     "call_id": "c3",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 800
+     },
+     "result": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 800,
+      "total": 5,
+      "stores": [
+       {
+        "store_name": "Tesco Nottingham Canning Circus Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 392
+       },
+       {
+        "store_name": "Morrisons Daily Nottingham Ilkeston Road",
+        "retailer": "Morrisons",
+        "fascia": "Morrisons Daily",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 402
+       },
+       {
+        "store_name": "Sainsburys Nottingham Park Street Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 559
+       },
+       {
+        "store_name": "Tesco Nottingham Ilkeston Rd Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 794
+       },
+       {
+        "store_name": "Co-op University of Nottingham Trent",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 799
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 16
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Grocery stores within 300 m of NG7 1AF",
+      "call_id": "c2",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 800 m of NG7 1AF",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery store within 800 m of NG7 1AF",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Straight-line distance from NG7 1AF to Tesco Nottingham Canning Circus Express",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0007992000000000001
+   }
+  },
+  "follow_03": {
+   "briefing": {
+    "question": "Which of LS8 5BT and LS12 3DH had the lower median sale price in 2025? For that one only, how many fatal or serious road collisions were there within 500 m in 2025? Put its full postcode in your first sentence, and no others.",
+    "postcodes": [
+     "LS8 5BT",
+     "LS12 3DH"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2025, sector LS8 5",
+      "value": 115638,
+      "unit": "GBP",
+      "call_id": "c3",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Fatal or serious road collisions in 2025 within 500 m of LS8 5BT",
+      "value": 3,
+      "unit": null,
+      "call_id": "c5",
+      "source": "DfT STATS19 road collisions",
+      "field": "total_fatal_or_serious"
+     }
+    ],
+    "summary": "LS8 5BT had the lower median sale price: \u00a3115,638 for its postcode sector in 2025. There were 3 fatal or serious road collisions within 500 m in 2025.",
+    "caveats": [
+     "The sale-price source warns that medians from small numbers of sales can be noisy.",
+     "Collision counts are recorded injury collisions, not a safety rating."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 4,
+   "input_tokens": 7110,
+   "output_tokens": 1037,
+   "cached_tokens": 6641,
+   "steps": 3,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 10.91,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS8 5BT"
+     },
+     "result": {
+      "postcode": "LS8 5BT",
+      "easting": 431975,
+      "northing": 434965,
+      "lat": 53.810013,
+      "lon": -1.515908,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS12 3DH"
+     },
+     "result": {
+      "postcode": "LS12 3DH",
+      "easting": 427014,
+      "northing": 433681,
+      "lat": 53.798753,
+      "lon": -1.591356,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS8 5",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS8 5",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 48,
+        "median": 115638,
+        "min": 20000,
+        "max": 350000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 15
+    },
+    {
+     "call_id": "c4",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS12 3",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS12 3",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 83,
+        "median": 165000,
+        "min": 34000,
+        "max": 850000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 14
+    },
+    {
+     "call_id": "c5",
+     "tool": "get_collisions",
+     "args": {
+      "easting": 431975,
+      "northing": 434965,
+      "radius_m": 500,
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "easting": 431975,
+      "northing": 434965,
+      "radius_m": 500,
+      "years": [
+       {
+        "year": 2025,
+        "fatal": 0,
+        "serious": 3,
+        "slight": 24,
+        "total": 27
+       }
+      ],
+      "total": 27,
+      "total_fatal_or_serious": 3,
+      "source": "DfT STATS19 road collisions",
+      "note": "Distance is straight-line, not travel distance. Counts are recorded injury collisions, not a safety rating."
+     },
+     "ok": true,
+     "latency_ms": 18
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2025, sector LS8 5",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Fatal or serious road collisions in 2025 within 500 m of LS8 5BT",
+      "call_id": "c5",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0012295000000000001
+   }
+  },
+  "follow_04": {
+   "briefing": {
+    "question": "What was the latest year when the median sale price around LS6 3DS was below \u00a3260,000? How many road collisions were there within 500 m in that year?",
+    "postcodes": [
+     "LS6 3DS"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2024, sector LS6 3",
+      "value": 259000,
+      "unit": "GBP",
+      "call_id": "c2",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2024.median"
+     },
+     {
+      "claim": "Road collisions in 2024 within 500 m of LS6 3DS",
+      "value": 10,
+      "unit": null,
+      "call_id": "c3",
+      "source": "DfT STATS19 road collisions",
+      "field": "years.2024.total"
+     }
+    ],
+    "summary": "For postcode sector LS6 3, the latest year with a median sale price below \u00a3260,000 was 2024, at \u00a3259,000. There were 10 recorded injury collisions within 500 m of LS6 3DS in 2024.",
+    "caveats": [
+     "Sale prices cover standard market sales only; medians from small numbers of sales can be noisy.",
+     "Collision counts are recorded injury collisions, and the 500 m distance is straight-line."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 5509,
+   "output_tokens": 835,
+   "cached_tokens": 3980,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 7.81,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS6 3"
+     },
+     "result": {
+      "sector": "LS6 3",
+      "years": [
+       {
+        "year": 2021,
+        "sales": 90,
+        "median": 280750,
+        "min": 58000,
+        "max": 650000
+       },
+       {
+        "year": 2022,
+        "sales": 79,
+        "median": 250000,
+        "min": 122000,
+        "max": 1100000
+       },
+       {
+        "year": 2023,
+        "sales": 67,
+        "median": 268000,
+        "min": 75000,
+        "max": 562000
+       },
+       {
+        "year": 2024,
+        "sales": 70,
+        "median": 259000,
+        "min": 47000,
+        "max": 630000
+       },
+       {
+        "year": 2025,
+        "sales": 72,
+        "median": 300000,
+        "min": 40100,
+        "max": 695000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 20
+    },
+    {
+     "call_id": "c3",
+     "tool": "get_collisions",
+     "args": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 500
+     },
+     "result": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 500,
+      "years": [
+       {
+        "year": 2021,
+        "fatal": 0,
+        "serious": 2,
+        "slight": 5,
+        "total": 7
+       },
+       {
+        "year": 2022,
+        "fatal": 0,
+        "serious": 4,
+        "slight": 2,
+        "total": 6
+       },
+       {
+        "year": 2023,
+        "fatal": 0,
+        "serious": 3,
+        "slight": 3,
+        "total": 6
+       },
+       {
+        "year": 2024,
+        "fatal": 0,
+        "serious": 4,
+        "slight": 6,
+        "total": 10
+       },
+       {
+        "year": 2025,
+        "fatal": 0,
+        "serious": 1,
+        "slight": 5,
+        "total": 6
+       }
+      ],
+      "total": 35,
+      "total_fatal_or_serious": 14,
+      "source": "DfT STATS19 road collisions",
+      "note": "Distance is straight-line, not travel distance. Counts are recorded injury collisions, not a safety rating."
+     },
+     "ok": true,
+     "latency_ms": 12
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2024, sector LS6 3",
+      "call_id": "c2",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Road collisions in 2024 within 500 m of LS6 3DS",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0009683999999999999
+   }
+  },
+  "miss_01": {
+   "briefing": {
+    "question": "What was the median sale price in 2025 around LS6 3DS, YO10 3EU and CF24 4LF?",
+    "postcodes": [
+     "LS6 3DS",
+     "YO10 3EU",
+     "CF24 4LF"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2025, sector LS6 3",
+      "value": 300000,
+      "unit": "GBP",
+      "call_id": "c4",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Median sale price in 2025, sector CF24 4",
+      "value": 265750,
+      "unit": "GBP",
+      "call_id": "c6",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     }
+    ],
+    "summary": "In 2025, the median sale price was \u00a3300,000 in sector LS6 3 and \u00a3265,750 in sector CF24 4. We could not get the 2025 median for sector YO10 3 because the lookup timed out.",
+    "caveats": [],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 5330,
+   "output_tokens": 575,
+   "cached_tokens": 5321,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 6.21,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "YO10 3EU"
+     },
+     "result": {
+      "postcode": "YO10 3EU",
+      "easting": 461635,
+      "northing": 451378,
+      "lat": 53.954851,
+      "lon": -1.062247,
+      "local_authority": "York",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "CF24 4LF"
+     },
+     "result": {
+      "postcode": "CF24 4LF",
+      "easting": 317808,
+      "northing": 178226,
+      "lat": 51.496977,
+      "lon": -3.185412,
+      "local_authority": "Cardiff",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c4",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "LS6 3",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "LS6 3",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 72,
+        "median": 300000,
+        "min": 40100,
+        "max": 695000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 26
+    },
+    {
+     "call_id": "c5",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "YO10 3",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "error": "get_sale_prices failed: gave up after 4 tries (network error: timed out)"
+     },
+     "ok": false,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c6",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "CF24 4",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "CF24 4",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 122,
+        "median": 265750,
+        "min": 30000,
+        "max": 405000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 20
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2025, sector LS6 3",
+      "call_id": "c4",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Median sale price in 2025, sector CF24 4",
+      "call_id": "c6",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0008205
+   }
+  },
+  "miss_02": {
+   "briefing": {
+    "question": "Compare recorded crime near M14 6WT and L15 4HJ over the latest 12 months.",
+    "postcodes": [
+     "M14 6WT",
+     "L15 4HJ"
+    ],
+    "findings": [
+     {
+      "claim": "Recorded crimes within about 1 mile of M14 6WT, 2025-11 to 2026-10",
+      "value": 7,
+      "unit": null,
+      "call_id": "c3",
+      "source": "data.police.uk",
+      "field": "total"
+     },
+     {
+      "claim": "Recorded crimes within about 1 mile of L15 4HJ, 2025-11 to 2026-10",
+      "value": 5653,
+      "unit": null,
+      "call_id": "c4",
+      "source": "data.police.uk",
+      "field": "total"
+     }
+    ],
+    "summary": "Near M14 6WT, 7 crimes were recorded from November 2025 to October 2026. Near L15 4HJ, 5,653 were recorded over the same period.",
+    "caveats": [
+     "Greater Manchester Police does not publish its crimes here, so the count near M14 6WT is far too low; do not compare it with the count near L15 4HJ."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 5624,
+   "output_tokens": 620,
+   "cached_tokens": 5615,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 6.8,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "M14 6WT"
+     },
+     "result": {
+      "postcode": "M14 6WT",
+      "easting": 385509,
+      "northing": 393600,
+      "lat": 53.438989,
+      "lon": -2.219606,
+      "local_authority": "Manchester",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L15 4HJ"
+     },
+     "result": {
+      "postcode": "L15 4HJ",
+      "easting": 338697,
+      "northing": 389901,
+      "lat": 53.40237,
+      "lon": -2.923509,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "get_crime",
+     "args": {
+      "lat": 53.438989,
+      "lon": -2.219606,
+      "months": 12
+     },
+     "result": {
+      "lat": 53.438989,
+      "lon": -2.219606,
+      "months": [
+       "2025-11",
+       "2025-12",
+       "2026-01",
+       "2026-02",
+       "2026-03",
+       "2026-04",
+       "2026-05",
+       "2026-06",
+       "2026-07",
+       "2026-08",
+       "2026-09",
+       "2026-10"
+      ],
+      "total": 7,
+      "by_category": {
+       "violent-crime": 7
+      },
+      "source": "data.police.uk",
+      "note": "Street-level crimes within about 1 mile of the point, as the police API defines it. Crime locations are moved to nearby points to protect privacy. England, Wales and Northern Ireland only. Not a safety rating. Greater Manchester Police does not publish its crimes here, so counts there are far too low."
+     },
+     "ok": true,
+     "latency_ms": 7
+    },
+    {
+     "call_id": "c4",
+     "tool": "get_crime",
+     "args": {
+      "lat": 53.40237,
+      "lon": -2.923509,
+      "months": 12
+     },
+     "result": {
+      "lat": 53.40237,
+      "lon": -2.923509,
+      "months": [
+       "2025-11",
+       "2025-12",
+       "2026-01",
+       "2026-02",
+       "2026-03",
+       "2026-04",
+       "2026-05",
+       "2026-06",
+       "2026-07",
+       "2026-08",
+       "2026-09",
+       "2026-10"
+      ],
+      "total": 5653,
+      "by_category": {
+       "violent-crime": 2138,
+       "shoplifting": 606,
+       "public-order": 528,
+       "anti-social-behaviour": 519,
+       "criminal-damage-arson": 429,
+       "drugs": 381,
+       "other-theft": 335,
+       "vehicle-crime": 226,
+       "burglary": 185,
+       "other-crime": 107,
+       "robbery": 66,
+       "bicycle-theft": 57,
+       "possession-of-weapons": 56,
+       "theft-from-the-person": 20
+      },
+      "source": "data.police.uk",
+      "note": "Street-level crimes within about 1 mile of the point, as the police API defines it. Crime locations are moved to nearby points to protect privacy. England, Wales and Northern Ireland only. Not a safety rating. Greater Manchester Police does not publish its crimes here, so counts there are far too low."
+     },
+     "ok": true,
+     "latency_ms": 24
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Recorded crimes within about 1 mile of M14 6WT, 2025-11 to 2026-10",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Recorded crimes within about 1 mile of L15 4HJ, 2025-11 to 2026-10",
+      "call_id": "c4",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0008724
+   }
+  },
+  "miss_03": {
+   "briefing": {
+    "question": "For EH8 9JZ and YO10 3EU, what was the median sale price in 2025 and which railway station is nearest?",
+    "postcodes": [
+     "EH8 9JZ",
+     "YO10 3EU"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2025, sector YO10 3",
+      "value": 272500,
+      "unit": "GBP",
+      "call_id": "c5",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     },
+     {
+      "claim": "Nearest railway station to EH8 9JZ",
+      "value": "Edinburgh Rail Station",
+      "unit": null,
+      "call_id": "c4",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.name"
+     },
+     {
+      "claim": "Nearest railway station to YO10 3EU",
+      "value": "York Rail Station",
+      "unit": null,
+      "call_id": "c6",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.name"
+     }
+    ],
+    "summary": "In sector YO10 3, the median sale price was \u00a3272,500 in 2025; York Rail Station is nearest to YO10 3EU. Edinburgh Rail Station is nearest to EH8 9JZ. The sale-price data does not cover Scotland, so we do not have a 2025 median for EH8 9JZ.",
+    "caveats": [
+     "Station distances are straight-line, not walking or travel distances.",
+     "Sale prices cover standard market sales only."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 5577,
+   "output_tokens": 808,
+   "cached_tokens": 5568,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 8.06,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "EH8 9JZ"
+     },
+     "result": {
+      "postcode": "EH8 9JZ",
+      "easting": 325859,
+      "northing": 673030,
+      "lat": 55.944565,
+      "lon": -3.188646,
+      "local_authority": "City of Edinburgh",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "YO10 3EU"
+     },
+     "result": {
+      "postcode": "YO10 3EU",
+      "easting": 461635,
+      "northing": 451378,
+      "lat": 53.954851,
+      "lon": -1.062247,
+      "local_authority": "York",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "EH8 9",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "EH8 9",
+      "years": [],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "We do not have this data: it covers England and Wales only. It does not cover Scotland or Northern Ireland."
+     },
+     "ok": true,
+     "latency_ms": 19
+    },
+    {
+     "call_id": "c4",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 325859,
+      "northing": 673030
+     },
+     "result": {
+      "easting": 325859,
+      "northing": 673030,
+      "stations": [
+       {
+        "name": "Edinburgh Rail Station",
+        "atco_code": "9100EDINBUR",
+        "distance_m": 871
+       },
+       {
+        "name": "Haymarket Rail Station",
+        "atco_code": "9100HAYMRKT",
+        "distance_m": 1867
+       },
+       {
+        "name": "Slateford Rail Station",
+        "atco_code": "9100SLATEFD",
+        "distance_m": 3961
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 13
+    },
+    {
+     "call_id": "c5",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "YO10 3",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "YO10 3",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 132,
+        "median": 272500,
+        "min": 96600,
+        "max": 645000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 19
+    },
+    {
+     "call_id": "c6",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 461635,
+      "northing": 451378
+     },
+     "result": {
+      "easting": 461635,
+      "northing": 451378,
+      "stations": [
+       {
+        "name": "York Rail Station",
+        "atco_code": "9100YORK",
+        "distance_m": 2060
+       },
+       {
+        "name": "Poppleton Rail Station",
+        "atco_code": "9100POPLTON",
+        "distance_m": 6131
+       },
+       {
+        "name": "Ulleskelf Rail Station",
+        "atco_code": "9100ULESKLF",
+        "distance_m": 15041
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 12
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Median sale price in 2025, sector YO10 3",
+      "call_id": "c5",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Nearest railway station to EH8 9JZ",
+      "call_id": "c4",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Nearest railway station to YO10 3EU",
+      "call_id": "c6",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0009617
+   }
+  },
+  "miss_04": {
+   "briefing": {
+    "question": "How many grocery stores are within 500 m of L17 8UQ, and of LS6 9ZZ?",
+    "postcodes": [
+     "L17 8UQ",
+     "LS6 9ZZ"
+    ],
+    "findings": [
+     {
+      "claim": "Grocery stores within 500 m of L17 8UQ",
+      "value": 5,
+      "unit": null,
+      "call_id": "c3",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     }
+    ],
+    "summary": "There are 5 grocery stores within 500 m of L17 8UQ. I could not find LS6 9ZZ; please send a correct postcode.",
+    "caveats": [
+     "Distances are straight-line, not walking or travel distances."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 5172,
+   "output_tokens": 406,
+   "cached_tokens": 4798,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 5.49,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L17 8UQ"
+     },
+     "result": {
+      "postcode": "L17 8UQ",
+      "easting": 336984,
+      "northing": 387628,
+      "lat": 53.381741,
+      "lon": -2.948816,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 9ZZ"
+     },
+     "result": {
+      "error": "Failed to look up postcode LS6 9ZZ: status 404 for url https://api.postcodes.io/postcodes/LS6%209ZZ"
+     },
+     "ok": false,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 336984,
+      "northing": 387628,
+      "radius_m": 500
+     },
+     "result": {
+      "easting": 336984,
+      "northing": 387628,
+      "radius_m": 500,
+      "total": 5,
+      "stores": [
+       {
+        "store_name": "Co-op Liverpool - Lark Lane",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 263
+       },
+       {
+        "store_name": "Asda Aigburth Road Express Petrol",
+        "retailer": "Asda",
+        "fascia": "Asda Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 264
+       },
+       {
+        "store_name": "Heron St Michaels Liverpool",
+        "retailer": "Heron",
+        "fascia": "Heron",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 387
+       },
+       {
+        "store_name": "Spar - Aigburth",
+        "retailer": "Spar",
+        "fascia": "Spar PFS",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 395
+       },
+       {
+        "store_name": "Tesco Liverpool Aigburth Road Superstore",
+        "retailer": "Tesco",
+        "fascia": "Tesco",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 399
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 22
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Grocery stores within 500 m of L17 8UQ",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0007202
+   }
+  },
+  "list_01": {
+   "briefing": {
+    "question": "Which listings fit my rent budget and location requirements?",
+    "postcodes": [
+     "LS6 3DS",
+     "L15 4HJ",
+     "NG7 1AF",
+     "LS4 2BG"
+    ],
+    "findings": [
+     {
+      "claim": "Straight-line distance from LS6 3DS to Headingley Rail Station",
+      "value": 466,
+      "unit": "m",
+      "call_id": "c5",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Grocery stores within 1000 m of LS6 3DS",
+      "value": 5,
+      "unit": null,
+      "call_id": "c6",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     },
+     {
+      "claim": "Straight-line distance from L15 4HJ to Wavertree Technology Park Rail Station",
+      "value": 318,
+      "unit": "m",
+      "call_id": "c7",
+      "source": "NaPTAN (DfT)",
+      "field": "stations.1.distance_m"
+     },
+     {
+      "claim": "Grocery stores within 1000 m of L15 4HJ",
+      "value": 4,
+      "unit": null,
+      "call_id": "c8",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     }
+    ],
+    "summary": "LS6 3DS and L15 4HJ fit. Within 1 km, LS6 3DS has 5 grocery stores and its nearest station is 466 m away; L15 4HJ has 4 grocery stores and its nearest station is 318 m away.",
+    "caveats": [
+     "Station and grocery-store distances are straight-line, not walking or travel distances."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 10718,
+   "output_tokens": 1572,
+   "cached_tokens": 4736,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 13.09,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS6 3DS"
+     },
+     "result": {
+      "postcode": "LS6 3DS",
+      "easting": 427267,
+      "northing": 435708,
+      "lat": 53.816958,
+      "lon": -1.587336,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L15 4HJ"
+     },
+     "result": {
+      "postcode": "L15 4HJ",
+      "easting": 338697,
+      "northing": 389901,
+      "lat": 53.40237,
+      "lon": -2.923509,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c3",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "NG7 1AF"
+     },
+     "result": {
+      "postcode": "NG7 1AF",
+      "easting": 456141,
+      "northing": 339990,
+      "lat": 52.954378,
+      "lon": -1.165795,
+      "local_authority": "Nottingham",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c4",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "LS4 2BG"
+     },
+     "result": {
+      "postcode": "LS4 2BG",
+      "easting": 428017,
+      "northing": 434218,
+      "lat": 53.803527,
+      "lon": -1.57608,
+      "local_authority": "Leeds",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c5",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 427267,
+      "northing": 435708,
+      "n": 1
+     },
+     "result": {
+      "easting": 427267,
+      "northing": 435708,
+      "stations": [
+       {
+        "name": "Headingley Rail Station",
+        "atco_code": "9100HEDNGLY",
+        "distance_m": 466
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 19
+    },
+    {
+     "call_id": "c6",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 427267,
+      "northing": 435708,
+      "radius_m": 1000,
+      "total": 5,
+      "stores": [
+       {
+        "store_name": "Sainsburys Headingley North Lane Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 561
+       },
+       {
+        "store_name": "Morrisons Daily Otley Road",
+        "retailer": "Morrisons",
+        "fascia": "Morrisons Daily",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 807
+       },
+       {
+        "store_name": "Tesco Headingley Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 838
+       },
+       {
+        "store_name": "Sainsburys Headingley",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 841
+       },
+       {
+        "store_name": "Co-op Cardigan Road",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 857
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 20
+    },
+    {
+     "call_id": "c7",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 338697,
+      "northing": 389901,
+      "n": 1
+     },
+     "result": {
+      "easting": 338697,
+      "northing": 389901,
+      "stations": [
+       {
+        "name": "Wavertree Technology Park Rail Station",
+        "atco_code": "9100WVRTTEC",
+        "distance_m": 318
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 13
+    },
+    {
+     "call_id": "c8",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 338697,
+      "northing": 389901,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 338697,
+      "northing": 389901,
+      "radius_m": 1000,
+      "total": 4,
+      "stores": [
+       {
+        "store_name": "Tesco Clocktower Liverpool Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 577
+       },
+       {
+        "store_name": "M&S Liverpool Edge Lane Foodhall",
+        "retailer": "Marks and Spencer",
+        "fascia": "Marks and Spencer Foodhall",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 871
+       },
+       {
+        "store_name": "Lidl Edge Lane",
+        "retailer": "Lidl",
+        "fascia": "Lidl",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 916
+       },
+       {
+        "store_name": "Co-op Lawrence Road",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 984
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 13
+    },
+    {
+     "call_id": "c9",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 456141,
+      "northing": 339990,
+      "n": 1
+     },
+     "result": {
+      "easting": 456141,
+      "northing": 339990,
+      "stations": [
+       {
+        "name": "Nottingham Rail Station",
+        "atco_code": "9100NTNG",
+        "distance_m": 1536
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 11
+    },
+    {
+     "call_id": "c10",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 456141,
+      "northing": 339990,
+      "radius_m": 1000,
+      "total": 10,
+      "stores": [
+       {
+        "store_name": "Tesco Nottingham Canning Circus Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 392
+       },
+       {
+        "store_name": "Morrisons Daily Nottingham Ilkeston Road",
+        "retailer": "Morrisons",
+        "fascia": "Morrisons Daily",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 402
+       },
+       {
+        "store_name": "Sainsburys Nottingham Park Street Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 559
+       },
+       {
+        "store_name": "Tesco Nottingham Ilkeston Rd Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 794
+       },
+       {
+        "store_name": "Co-op University of Nottingham Trent",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 799
+       },
+       {
+        "store_name": "Tesco Maid Marian Way Nottingham Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 864
+       },
+       {
+        "store_name": "Tesco Long Row Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 868
+       },
+       {
+        "store_name": "Tesco Nottingham Castle Boulevard Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 870
+       },
+       {
+        "store_name": "Sainsburys Castle Boulevard",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys",
+        "size_band": "30,138 ft2 > (2,800 m2)",
+        "distance_m": 909
+       },
+       {
+        "store_name": "Sainsburys Nottingham Waverley Street Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 979
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 12
+    },
+    {
+     "call_id": "c11",
+     "tool": "nearest_stations",
+     "args": {
+      "easting": 428017,
+      "northing": 434218,
+      "n": 1
+     },
+     "result": {
+      "easting": 428017,
+      "northing": 434218,
+      "stations": [
+       {
+        "name": "Burley Park Rail Station",
+        "atco_code": "9100BRLEYPK",
+        "distance_m": 954
+       }
+      ],
+      "source": "NaPTAN (DfT)",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 10
+    },
+    {
+     "call_id": "c12",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 428017,
+      "northing": 434218,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 428017,
+      "northing": 434218,
+      "radius_m": 1000,
+      "total": 10,
+      "stores": [
+       {
+        "store_name": "Tesco Leeds Burley Rd Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 511
+       },
+       {
+        "store_name": "Aldi Kirkstall Leeds",
+        "retailer": "Aldi",
+        "fascia": "Aldi",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 572
+       },
+       {
+        "store_name": "Asda Armley Express Petrol",
+        "retailer": "Asda",
+        "fascia": "Asda Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 593
+       },
+       {
+        "store_name": "Lidl Armley Leeds",
+        "retailer": "Lidl",
+        "fascia": "Lidl",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 668
+       },
+       {
+        "store_name": "Farmfoods Armley Leeds",
+        "retailer": "Farmfoods",
+        "fascia": "Farmfoods",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 684
+       },
+       {
+        "store_name": "Morrisons Daily Leeds Belle Vue Road",
+        "retailer": "Morrisons",
+        "fascia": "Morrisons Daily",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 796
+       },
+       {
+        "store_name": "Asda Kirkstall Supermarket",
+        "retailer": "Asda",
+        "fascia": "Asda Supermarket",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 835
+       },
+       {
+        "store_name": "Sainsburys Leeds Royal Park Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 898
+       },
+       {
+        "store_name": "Co-op Leeds - Burley Street",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 960
+       },
+       {
+        "store_name": "Co-op Cardigan Road",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 969
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 8
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Straight-line distance from LS6 3DS to Headingley Rail Station",
+      "call_id": "c5",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 1000 m of LS6 3DS",
+      "call_id": "c6",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Straight-line distance from L15 4HJ to Wavertree Technology Park Rail Station",
+      "call_id": "c7",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 1000 m of L15 4HJ",
+      "call_id": "c8",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0018578000000000002
+   }
+  },
+  "list_02": {
+   "briefing": {
+    "question": "I need at least 5 grocery stores within 1 km. Which of these listings fit, and how many stores does each one have?",
+    "postcodes": [
+     "L17 8UQ",
+     "S10 1SN"
+    ],
+    "findings": [
+     {
+      "claim": "Grocery stores within 1000 m of L17 8UQ",
+      "value": 6,
+      "unit": null,
+      "call_id": "c3",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     },
+     {
+      "claim": "Grocery stores within 1000 m of S10 1SN",
+      "value": 3,
+      "unit": null,
+      "call_id": "c4",
+      "source": "GEOLYTIX Retail Points",
+      "field": "total"
+     }
+    ],
+    "summary": "L17 8UQ is the only listing that fits, with 6 grocery stores within 1 km. S10 1SN has 3 grocery stores and does not fit.",
+    "caveats": [
+     "Distances are straight-line, not walking or travel distances."
+    ],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 6195,
+   "output_tokens": 577,
+   "cached_tokens": 6186,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 7.66,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L17 8UQ"
+     },
+     "result": {
+      "postcode": "L17 8UQ",
+      "easting": 336984,
+      "northing": 387628,
+      "lat": 53.381741,
+      "lon": -2.948816,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "S10 1SN"
+     },
+     "result": {
+      "postcode": "S10 1SN",
+      "easting": 432710,
+      "northing": 387801,
+      "lat": 53.386063,
+      "lon": -1.509673,
+      "local_authority": "Sheffield",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 0
+    },
+    {
+     "call_id": "c3",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 336984,
+      "northing": 387628,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 336984,
+      "northing": 387628,
+      "radius_m": 1000,
+      "total": 6,
+      "stores": [
+       {
+        "store_name": "Co-op Liverpool - Lark Lane",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 263
+       },
+       {
+        "store_name": "Asda Aigburth Road Express Petrol",
+        "retailer": "Asda",
+        "fascia": "Asda Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 264
+       },
+       {
+        "store_name": "Heron St Michaels Liverpool",
+        "retailer": "Heron",
+        "fascia": "Heron",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 387
+       },
+       {
+        "store_name": "Spar - Aigburth",
+        "retailer": "Spar",
+        "fascia": "Spar PFS",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 395
+       },
+       {
+        "store_name": "Tesco Liverpool Aigburth Road Superstore",
+        "retailer": "Tesco",
+        "fascia": "Tesco",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 399
+       },
+       {
+        "store_name": "Lidl Park Hill Road Liverpool",
+        "retailer": "Lidl",
+        "fascia": "Lidl",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 916
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 21
+    },
+    {
+     "call_id": "c4",
+     "tool": "nearby_groceries",
+     "args": {
+      "easting": 432710,
+      "northing": 387801,
+      "radius_m": 1000
+     },
+     "result": {
+      "easting": 432710,
+      "northing": 387801,
+      "radius_m": 1000,
+      "total": 3,
+      "stores": [
+       {
+        "store_name": "Co-op Crookes",
+        "retailer": "The Co-operative Group",
+        "fascia": "The Co-operative Food",
+        "size_band": "3,013 < 15,069 ft2 (280 < 1,400 m2)",
+        "distance_m": 143
+       },
+       {
+        "store_name": "Sainsburys Sheffield Crookes Local",
+        "retailer": "Sainsburys",
+        "fascia": "Sainsburys Local",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 159
+       },
+       {
+        "store_name": "Tesco Sheffield Crosspool Express",
+        "retailer": "Tesco",
+        "fascia": "Tesco Express",
+        "size_band": "< 3,013 ft2 (280m2)",
+        "distance_m": 942
+       }
+      ],
+      "source": "GEOLYTIX Retail Points",
+      "note": "Distance is straight-line, not walking or travel distance."
+     },
+     "ok": true,
+     "latency_ms": 16
+    }
+   ],
+   "marks": {
+    "success": true,
+    "citations": [
+     {
+      "claim": "Grocery stores within 1000 m of L17 8UQ",
+      "call_id": "c3",
+      "passed": true,
+      "reason": null
+     },
+     {
+      "claim": "Grocery stores within 1000 m of S10 1SN",
+      "call_id": "c4",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.000908
+   }
+  },
+  "list_03": {
+   "briefing": {
+    "question": "Which listings have a 2025 median sale price under \u00a3200,000, and what was the median for each?",
+    "postcodes": [
+     "CF24 4LF",
+     "L17 8UQ"
+    ],
+    "findings": [
+     {
+      "claim": "Median sale price in 2025, sector L17 8",
+      "value": 196000,
+      "unit": "GBP",
+      "call_id": "c4",
+      "source": "HM Land Registry Price Paid",
+      "field": "years.2025.median"
+     }
+    ],
+    "summary": "L17 8UQ fits. Its postcode sector\u2019s median sale price was \u00a3196,000 in 2025.",
+    "caveats": [],
+    "refused": false,
+    "refusal_reason": null,
+    "clarification": null
+   },
+   "error": null,
+   "llm_calls": 3,
+   "input_tokens": 5322,
+   "output_tokens": 538,
+   "cached_tokens": 4340,
+   "steps": 2,
+   "tries": 1,
+   "blocked": false,
+   "latency_s": 6.79,
+   "rate_limits": 0,
+   "calls": [
+    {
+     "call_id": "c1",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "CF24 4LF"
+     },
+     "result": {
+      "postcode": "CF24 4LF",
+      "easting": 317808,
+      "northing": 178226,
+      "lat": 51.496977,
+      "lon": -3.185412,
+      "local_authority": "Cardiff",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c2",
+     "tool": "lookup_postcode",
+     "args": {
+      "postcode": "L17 8UQ"
+     },
+     "result": {
+      "postcode": "L17 8UQ",
+      "easting": 336984,
+      "northing": 387628,
+      "lat": 53.381741,
+      "lon": -2.948816,
+      "local_authority": "Liverpool",
+      "source": "postcodes.io"
+     },
+     "ok": true,
+     "latency_ms": 1
+    },
+    {
+     "call_id": "c3",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "CF24 4",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "CF24 4",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 122,
+        "median": 265750,
+        "min": 30000,
+        "max": 405000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 24
+    },
+    {
+     "call_id": "c4",
+     "tool": "get_sale_prices",
+     "args": {
+      "postcode_sector": "L17 8",
+      "years": [
+       2025
+      ]
+     },
+     "result": {
+      "sector": "L17 8",
+      "years": [
+       {
+        "year": 2025,
+        "sales": 66,
+        "median": 196000,
+        "min": 52000,
+        "max": 630000
+       }
+      ],
+      "property_type": null,
+      "source": "HM Land Registry Price Paid",
+      "note": "Standard market sales only (category A). Medians from small numbers of sales can be noisy."
+     },
+     "ok": true,
+     "latency_ms": 12
+    }
+   ],
+   "marks": {
+    "success": false,
+    "citations": [
+     {
+      "claim": "Median sale price in 2025, sector L17 8",
+      "call_id": "c4",
+      "passed": true,
+      "reason": null
+     }
+    ],
+    "tool_precision": 1.0,
+    "tool_recall": 1.0,
+    "cost_usd": 0.0008012
+   }
+  }
+ }
+}
