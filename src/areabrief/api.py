@@ -12,7 +12,7 @@ from pydantic import BaseModel, StringConstraints
 
 from areabrief.around import around
 from areabrief.graph.agent import build_graph, route_after_agent
-from areabrief.llm import get_llm
+from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
 
@@ -20,7 +20,8 @@ WEB = Path(__file__).parent / "web"
 PAGE = WEB / "index.html"
 # shortcut: read from the repo folder, so a hosted copy must include evals/ too.
 EVALS = Path(__file__).parents[2] / "evals"
-SYSTEMS = ["baseline_a", "baseline_b", "agent_v1"]
+# The systems on the test page, and the name each one's latest version is saved under.
+SYSTEMS = {"baseline_a": "baseline_a", "baseline_b": "baseline_b_2", "agent": "agent_v1_2"}
 
 app = FastAPI(title="AreaBrief")
 
@@ -54,18 +55,25 @@ def results() -> dict:
     questions = [{key: task[key] for key in ("id", "category", "question")} | {"answers": {}}
                  for task in tasks]
     systems = {}
-    for name in SYSTEMS:
-        path = EVALS / "results" / f"{name}_run1.json"
-        saved = json.loads(path.read_text()) if path.exists() else {"summary": None, "records": {}}
-        systems[name] = {"summary": saved["summary"], "done": len(saved["records"])}
-        # No summary means the run is not finished. Show no marks yet, because part of a run can mislead.
-        if saved["summary"] is None:
-            continue
+    for name, saved_as in SYSTEMS.items():
+        paths = sorted((EVALS / "results").glob(f"{saved_as}_{MODEL}_run*.json"))
+        # A run with no summary is not finished. Leave it out, because part of a run can mislead.
+        runs = [run for run in (json.loads(path.read_text()) for path in paths) if run["summary"]]
+        systems[name] = {
+            "right": [sum(record["marks"]["success"] for record in run["records"].values()) for run in runs],
+            "cost_usd": [run["summary"]["cost_per_task_usd"] for run in runs],
+            "p95_s": [run["summary"]["p95_latency_s"] for run in runs],
+        }
         for question in questions:
-            record = saved["records"][question["id"]]
-            answer = record["briefing"] or {"summary": "No usable answer."}
+            records = [run["records"][question["id"]] for run in runs]
+            if not records:
+                continue
+            # Show a wrong answer if there is one, so a failure is never hidden behind a good run.
+            shown = next((record for record in records if not record["marks"]["success"]), records[0])
+            answer = shown["briefing"] or {"summary": "No usable answer."}
             question["answers"][name] = {
-                "success": record["marks"]["success"],
+                "right": sum(record["marks"]["success"] for record in records),
+                "runs": len(records),
                 "text": answer.get("clarification") or answer.get("refusal_reason") or answer["summary"],
             }
     return {"systems": systems, "questions": questions}

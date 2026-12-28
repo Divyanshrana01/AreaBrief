@@ -65,8 +65,9 @@ The AI never touches the database. It can only ask for one of six fixed, read-on
 **How a figure is checked.** Every look-up gets a receipt number, and its result is saved. Each listed figure
 must name its receipt. Plain code then opens that receipt and looks for the same figure. No AI marks its own work.
 
-This proves that a listed figure came from the records. It does not check the summary sentence above the list, which the
-AI writes freely. So the page also asks readers to check important figures.
+This proves that a listed figure came from the records. Code also checks that every number written in digits in the
+summary has something behind it. It cannot tell if two correct figures were swapped between places, so the page also asks
+readers to check important figures.
 
 ## Does it work?
 
@@ -74,29 +75,28 @@ One good demo proves little, so the project has a fixed test of **40 questions**
 sources switched off on purpose, and hidden instructions that try to trick the AI. The right answers were worked out
 beforehand by separate code.
 
-The agent has to beat two simpler systems:
+The agent has to beat two simpler systems. Each one answered all 40 questions three times:
 
-| System | What it does | Right answers | Cost per question |
+| System | What it does | Right answers, average | Cost per question |
 |---|---|---|---|
-| AI alone | Answers with no data to look at | 12 of 40 (30%) | $0.006 |
-| Fixed script | Runs every look-up every time, then the AI writes | 34 of 40 (85%) | $0.012 |
-| **Agent** | Chooses its own look-ups | 34 of 40 (85%) | $0.018 |
+| AI alone | Answers with no data to look at | 12.3 of 40 | $0.0002 |
+| Fixed script | Runs every look-up every time, then the AI writes | 37.7 of 40 | $0.0005 |
+| **Agent** | Chooses its own look-ups | **40 of 40** | $0.0008 |
 
-**The agent did not pass.** The pass mark was set before its scores were known: at least 4 more right answers than the
-fixed script, at no more than twice its cost. It got the same number right, at about 1.5 times the cost. On this test,
-the fixed script is the better system.
+**The agent did not pass.** The pass mark was set before any agent scores were seen: at least 4 more right answers than
+the fixed script, at no more than twice its cost. It got 2.3 more, at 1.7 times the cost.
 
 About these numbers:
 
-- Each system was run once, so a repeat could differ a little.
-- These runs used `gpt-oss-120b` on Groq's free plan. Costs are what the same text would cost at OpenAI's published
-  `gpt-6.2-sol` price. The app has since moved to `gpt-6-luna`.
+- The agent was improved after seeing which of these questions it got wrong. So 40 of 40 shows that known faults are
+  fixed, not how it does on new questions. A new set is planned.
+- The fixed script now gets so many right that no agent could be 4 ahead. The test has become too easy to separate them.
+- Every system uses OpenAI's `gpt-6-luna`, and costs use its published price.
+- The first version ran on another model and scored 34 of 40, the same as the fixed script did then.
 - Every score comes from a file in [evals/results](evals/results). The app shows all 40 questions and answers on its
   "How this was tested" page.
 
-![The testing page before the agent's run finished, showing 12 of 40, 34 of 40, and the agent in progress](assets/tested.png)
-
-*This picture was taken before the agent's run finished. The table above has the final scores.*
+![The testing page, showing 12.3 of 40 for AI alone, 37.7 for the fixed script and 40 for the agent](assets/tested.png)
 
 ## Built with
 

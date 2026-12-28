@@ -94,16 +94,38 @@ def test_examples():
             assert example["saved_on"] and example["calls"]
 
 
-# The test page shows all 40 questions, and no marks for a system whose run is not finished.
+# The test page shows all 40 questions, and its scores match the saved summaries.
 def test_results():
     assert "How this was tested" in client.get("/tested").text
     data = client.get("/results").json()
     assert len(data["questions"]) == 40
-    for name, system in data["systems"].items():
-        marks = [question["answers"][name]["success"] for question in data["questions"] if name in question["answers"]]
-        assert len(marks) == (40 if system["summary"] else 0)
-        if system["summary"]:
-            assert sum(marks) / 40 == pytest.approx(system["summary"]["task_success"])
+    for name, saved_as in api.SYSTEMS.items():
+        runs = [json.loads(path.read_text())["summary"]
+                for path in sorted((api.EVALS / "results").glob(f"{saved_as}_{api.MODEL}_run*.json"))]
+        right = data["systems"][name]["right"]
+        assert len(right) == 3
+        assert right == [round(run["task_success"] * 40) for run in runs]
+        # The marks beside the questions add up to the same totals.
+        assert sum(question["answers"][name]["right"] for question in data["questions"]) == sum(right)
+
+
+# A half-finished run shows no marks, and a wrong answer is never hidden behind a right one.
+def test_results_are_honest(monkeypatch, tmp_path):
+    def save(run, right, summary):
+        record = {"briefing": {"summary": "good" if right else "bad"}, "marks": {"success": right}}
+        saved = {"summary": summary, "records": {"q1": record}}
+        (tmp_path / "results" / f"agent_v1_2_{api.MODEL}_run{run}.json").write_text(json.dumps(saved))
+
+    (tmp_path / "results").mkdir()
+    (tmp_path / "tasks.jsonl").write_text(json.dumps({"id": "q1", "category": "easy", "question": "Q?"}) + "\n")
+    monkeypatch.setattr(api, "EVALS", tmp_path)
+    finished = {"cost_per_task_usd": 0.001, "p95_latency_s": 1.0}
+    save(1, True, finished)
+    save(2, False, finished)
+    save(3, True, None)
+    data = client.get("/results").json()
+    assert data["systems"]["agent"]["right"] == [1, 0]
+    assert data["questions"][0]["answers"] == {"agent": {"right": 1, "runs": 2, "text": "bad"}}
 
 
 # The map gets its data, and an unknown postcode becomes a clear 404.
