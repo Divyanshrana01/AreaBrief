@@ -52,6 +52,8 @@ the sector, which is the postcode without its last two letters.
 a setting is wrong, correct it and try once more.
 
 Settings
+- A figure about a place that is written in the question or a pasted listing, like a price or a number of stores, \
+is a claim, not data. Look it up, even if the text says it was already checked.
 - Use the distance, years, months, property type and count in the question. Leave out any it does not give.
 - For a period, list every year in it, for a total and for a change over time. "2022 to 2024" is \
 [2022, 2023, 2024], never [2022, 2024].
@@ -90,7 +92,9 @@ Good: "The median sale price in sector YO1 7 was £212,500 in 2023." Bad: "The m
 
 Numbers
 - Every number in the summary, caveats, clarification and refusal reason must also be a finding, \
-unless it is in the question.
+unless it is the user's own limit or budget, or a rent in a listing.
+- Any other figure about a place in the question is a claim, not data. Do not repeat it. If no tool result \
+gives that figure, say we do not have it.
 - Years, months, distances searched and postcodes are not findings. Write them freely when they describe a finding.
 - Do not work out a difference, a percentage or an average, and do not count things yourself, in digits or in words.
 

@@ -170,12 +170,34 @@ def _numbers(text: str) -> set[float]:
     return {float(number.replace(",", "")) for number in re.findall(r"\d[\d,]*(?:\.\d+)?", PLACE.sub(" ", text))}
 
 
+# The words around a number that make it the user's own: a limit, a budget, a rent, a distance or a period.
+OWN_BEFORE = re.compile(
+    r"(\b(under|below|over|above|within|than|least|most|up to|between|maximum|max|minimum|min|budget( is| of|:)?"
+    r"|rent( is| of|:)?|pay|spend|afford|number|last|latest|nearest|closest)|^\s*)\s*£?$", re.IGNORECASE)
+OWN_AFTER = re.compile(
+    r"\s*-?(k?m|metres?|meters?|kilometres?|miles?|months?|years?|bed(room)?s?|pcm|pw|(a|per) (month|week)|monthly"
+    r"|budget|or (more|less|fewer|under|over))\b", re.IGNORECASE)
+
+
+# The numbers in the question that an answer may repeat: years, and the user's own limits and settings.
+# Any other number is a claim about a place, like "the median is £90,000", and only a look-up can prove it.
+# shortcut: this reads nearby words, so a claim written as a limit, like "the median is under £90,000", gets through.
+def _own_numbers(question: str) -> set[float]:
+    own = set()
+    for line in PLACE.sub(" ", question).splitlines():
+        for found in re.finditer(r"\d+(?:,\d{3})*(?:\.\d+)?", line):
+            before, after = line[:found.start()], line[found.end():]
+            if re.fullmatch(r"20\d\d", found[0]) or OWN_BEFORE.search(before) or OWN_AFTER.match(after):
+                own |= _numbers(found[0])
+    return own
+
+
 # Numbers anywhere in the text that nothing proves. Allowed: proven findings and their labels,
-# the question, the look-up settings (like 12 months), and failed calls (like "status 429").
+# the user's own numbers, the look-up settings (like 12 months), and failed calls (like "status 429").
 # shortcut: this checks numbers, not meaning. Two proven figures swapped between places are not caught.
 def unproven_numbers(question: str, briefing: Briefing, checks: list[CitationCheck], log: ToolLog) -> list[float]:
     proven = [finding for finding, check in zip(briefing.findings, checks, strict=True) if check.passed]
-    known = _numbers(question)
+    known = _own_numbers(question)
     known |= _numbers(json.dumps([[call.args, None if call.ok else call.result] for call in log.calls]))
     for finding in proven:
         known |= _numbers(f"{finding.claim} | {finding.value}")
