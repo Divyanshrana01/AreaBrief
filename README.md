@@ -47,7 +47,8 @@ You can also:
 
 ```mermaid
 flowchart TD
-    Q["You ask a question"] --> A["AI chooses what to look up"]
+    Q["You ask a question"] --> F["Code looks up the postcodes"]
+    F --> A["AI chooses what to look up"]
     A -->|needs data| T["Code runs the look-ups"]
     T -->|results| A
     A -->|has enough| W["AI writes the answer"]
@@ -81,29 +82,33 @@ The agent has to beat two simpler systems. Each one answered all 40 questions th
 |---|---|---|---|
 | AI alone | Answers with no data to look at | 12.3 of 40 | $0.0002 |
 | Fixed script | Runs every look-up every time, then the AI writes | 37.7 of 40 | $0.0005 |
-| **Agent** | Chooses its own look-ups | **40 of 40** | $0.0008 |
+| **Agent** | Chooses its own look-ups | **39.7 of 40** | $0.0007 |
 
 **The agent did not pass.** The pass mark was set before any agent scores were seen: at least 4 more right answers than
-the fixed script, at no more than twice its cost. It got 2.3 more, at 1.7 times the cost.
+the fixed script, at no more than twice its cost. It got 2 more, at 1.5 times the cost.
 
 About these numbers:
 
-- The agent was improved after seeing which of these questions it got wrong. So 40 of 40 shows that known faults are
+- The agent was improved after seeing which of these questions it got wrong. So its score shows that known faults are
   fixed, not how it does on new questions. A new set is planned.
 - The fixed script now gets so many right that no agent could be 4 ahead. The test has become too easy to separate them.
 - Every system uses OpenAI's `gpt-6-luna`, and costs use its published price.
+- The agent scored 40, 39 and 40. The one miss was an honest "was not returned" for missing data, a phrase the marking
+  code does not know. The mark was left as it is.
+- Having code look up the postcodes first cut the typical wait from 7.8 to 6.4 seconds. The slowest answers did not
+  clearly improve. Before that change the agent scored 40 in all three runs.
 - The first version ran on another model and scored 34 of 40, the same as the fixed script did then.
 - Every score comes from a file in [evals/results](evals/results). The app shows all 40 questions and answers on its
   "How this was tested" page.
 
-![The testing page, showing 12.3 of 40 for AI alone, 37.7 for the fixed script and 40 for the agent](assets/tested.png)
+![The testing page, showing 12.3 of 40 for AI alone, 37.7 for the fixed script and 39.7 for the agent](assets/tested.png)
 
 ## Built with
 
 | Part | Tool | Why |
 |---|---|---|
 | Agent loop | LangGraph | Makes each step and stopping rule explicit |
-| AI model | OpenAI `gpt-6-luna` | Cheap: about $0.0008 per question in our test |
+| AI model | OpenAI `gpt-6-luna` | Cheap: about $0.0007 per question in our test |
 | Web server | FastAPI | Checks inputs and can send steps live |
 | Data | Postgres | Fast searches over 5.2 million sales and 514,000 collisions |
 | Cache | Redis | Avoids asking public websites the same thing twice |

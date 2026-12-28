@@ -119,7 +119,7 @@ def test_results_are_honest(monkeypatch, tmp_path):
     def save(run, right, summary):
         record = {"briefing": {"summary": "good" if right else "bad"}, "marks": {"success": right}}
         saved = {"summary": summary, "records": {"q1": record}}
-        (tmp_path / "results" / f"agent_v1_2_{api.MODEL}_run{run}.json").write_text(json.dumps(saved))
+        (tmp_path / "results" / f"{api.SYSTEMS['agent']}_{api.MODEL}_run{run}.json").write_text(json.dumps(saved))
 
     (tmp_path / "results").mkdir()
     (tmp_path / "tasks.jsonl").write_text(json.dumps({"id": "q1", "category": "easy", "question": "Q?"}) + "\n")

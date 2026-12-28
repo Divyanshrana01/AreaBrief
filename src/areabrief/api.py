@@ -21,7 +21,7 @@ PAGE = WEB / "index.html"
 # shortcut: read from the repo folder, so a hosted copy must include evals/ too.
 EVALS = Path(__file__).parents[2] / "evals"
 # The systems on the test page, and the name each one's latest version is saved under.
-SYSTEMS = {"baseline_a": "baseline_a", "baseline_b": "baseline_b_2", "agent": "agent_v1_2"}
+SYSTEMS = {"baseline_a": "baseline_a", "baseline_b": "baseline_b_2", "agent": "agent_v1_3"}
 
 app = FastAPI(title="AreaBrief")
 
