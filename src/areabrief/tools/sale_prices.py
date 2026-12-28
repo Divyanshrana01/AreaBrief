@@ -1,4 +1,6 @@
-# BaseModel shapes the result, get_connection opens Postgres, ToolError is the failure reply.
+# re finds text by its shape, BaseModel shapes the result, get_connection opens Postgres, ToolError is the failure reply.
+import re
+
 from pydantic import BaseModel
 
 from areabrief.db import get_connection
@@ -6,6 +8,9 @@ from areabrief.schemas import ToolError
 
 # The years we loaded. Used when the caller gives no years.
 ALL_YEARS = [2021, 2022, 2023, 2024, 2025]
+# Postcode areas in Scotland and Northern Ireland, where this data has no sales.
+# shortcut: DG and TD cross the border and do have some sales, so an empty result there is not explained.
+OUTSIDE = re.compile(r"(AB|DD|EH|FK|G|HS|IV|KA|KW|KY|ML|PA|PH|ZE|BT)\d")
 
 
 # Yearly stats for one postcode sector.
@@ -80,7 +85,12 @@ def get_sale_prices(
             YearStats(year=year, sales=sales, median=median, min=low, max=high)
             for year, sales, median, low, high in rows
         ]
-        return SalePricesResult(sector=sector, years=stats, property_type=property_type)
+        result = SalePricesResult(sector=sector, years=stats, property_type=property_type)
+        # Say why it is empty, or the reader may think there were simply no sales.
+        if not stats and OUTSIDE.match(sector):
+            result.note = ("We do not have this data: it covers England and Wales only. "
+                           "It does not cover Scotland or Northern Ireland.")
+        return result
     except Exception as error:  # noqa: BLE001
         # Catching every error is on purpose: a tool must never crash.
         return ToolError(error=f"Sale price lookup failed for {postcode_sector}: {error}")

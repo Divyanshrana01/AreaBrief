@@ -111,6 +111,16 @@ def test_no_sales(sample_db):
     assert result.years == []
 
 
+# An empty result for Scotland or Northern Ireland says the data does not cover them.
+# It stays a normal result, because the map also uses it. "GL" is Gloucester, not Glasgow.
+@pytest.mark.parametrize(("sector", "outside"), [("EH1 1", True), ("g1 1", True), ("BT1 5", True),
+                                                 ("GL1 1", False), ("ZZ9 9", False)])
+def test_outside_coverage_is_explained(sample_db, sector, outside):
+    result = sale_prices.get_sale_prices(sector)
+    assert result.years == []
+    assert ("does not cover Scotland" in result.note) == outside
+
+
 # If the database fails, the tool returns a ToolError instead of crashing.
 # This test needs no database at all.
 def test_database_failure(monkeypatch):
