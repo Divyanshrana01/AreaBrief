@@ -35,10 +35,12 @@ def evidence_from(log: ToolLog, nothing: str) -> str:
 
 
 # Ask the LLM for a Briefing. Returns the briefing and the tokens it used.
-def write_briefing(llm: ChatGroq, question: str, evidence: str) -> tuple[Briefing, dict[str, int]]:
-    writer = llm.with_structured_output(Briefing, method="json_schema", include_raw=True)
+# shape and extra_rules are for the agent. With the defaults, the request is the one the scored runs used.
+def write_briefing(llm: ChatGroq, question: str, evidence: str, shape: type[Briefing] = Briefing,
+                   extra_rules: str = "") -> tuple[Briefing, dict[str, int]]:
+    writer = llm.with_structured_output(shape, method="json_schema", include_raw=True)
     reply: dict[str, Any] = writer.invoke(
-        [("system", RULES), ("human", f"Question: {question}\n\n{evidence}")]
+        [("system", RULES + extra_rules), ("human", f"Question: {question}\n\n{evidence}")]
     )
     # The model answered, but not in the shape we asked for.
     if reply["parsed"] is None:

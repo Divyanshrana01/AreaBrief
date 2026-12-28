@@ -27,3 +27,13 @@ class Briefing(BaseModel):
     refused: bool = False  # True when the agent should not answer, like "is this area safe?"
     refusal_reason: str | None = None
     clarification: str | None = None  # a question back to the user, like "which postcode in CH1?"
+
+
+# A finding that also names the exact field it came from, so code can check it.
+class FieldFinding(Finding):
+    field: str  # like "years.2024.median", copied from the tool result
+
+
+# The answer the agent's writer gives. The baselines still use the plain Briefing.
+class FieldBriefing(Briefing):
+    findings: list[FieldFinding]

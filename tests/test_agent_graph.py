@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from areabrief.graph import agent
 from areabrief.graph.agent import MAX_STEPS, route_after_agent
-from areabrief.schemas import Briefing, Finding, ToolError
+from areabrief.schemas import FieldBriefing, FieldFinding, ToolError
 from areabrief.toollog import ToolLog
 
 
@@ -44,9 +44,9 @@ def build_graph(*replies, log=None):
 
 
 # Swap the real answer writer for one that cites the first tool call.
-def fake_writer(llm, question, evidence):
-    finding = Finding(claim="Easting", value=340000, call_id="c1", source="s")
-    briefing = Briefing(question=question, postcodes=[], findings=[finding], summary=evidence, caveats=[])
+def fake_writer(llm, question, evidence, **settings):
+    finding = FieldFinding(claim="Easting", value=340000, call_id="c1", source="s", field="easting")
+    briefing = FieldBriefing(question=question, postcodes=[], findings=[finding], summary=evidence, caveats=[])
     return briefing, {"llm_calls": 1, "input_tokens": 10, "output_tokens": 5}
 
 
@@ -111,15 +111,16 @@ def test_runaway_is_stopped(monkeypatch):
 
 # An answer with one figure. The value 340000 is real, anything else is invented.
 def answer(value=None, summary="Here is the answer.", call_id="c1", **more):
-    findings = [] if value is None else [Finding(claim="Easting", value=value, call_id=call_id, source="s")]
-    return Briefing(question="q", postcodes=[], findings=findings, summary=summary, caveats=[], **more)
+    findings = [] if value is None else [
+        FieldFinding(claim="Easting", value=value, call_id=call_id, source="s", field="easting")]
+    return FieldBriefing(question="q", postcodes=[], findings=findings, summary=summary, caveats=[], **more)
 
 
 # Run the agent with prepared answers. Returns the final state and what the writer was shown each time.
 def run_with(monkeypatch, *answers, question="Where is CH1 2HU?", look_up=True, log=None):
     waiting, shown = list(answers), []
 
-    def writer(llm, question, evidence):
+    def writer(llm, question, evidence, **settings):
         shown.append(evidence)
         return waiting.pop(0), {"llm_calls": 1, "input_tokens": 10, "output_tokens": 5}
 
@@ -141,7 +142,7 @@ def test_bad_figure_is_fixed_on_second_try(monkeypatch):
     state, shown = run_with(monkeypatch, answer(999), answer(340000))
     assert state["briefing"].findings[0].value == 340000
     assert [check.passed for check in state["citations"]] == [True]
-    assert "value not found" in shown[1] and "value not found" not in shown[0]
+    assert "not 999" in shown[1] and "not 999" not in shown[0]
     # Both tries are counted, so the cost is honest.
     assert state["usage"]["input_tokens"] == 20
 
@@ -201,3 +202,12 @@ def test_missing_postcode_is_always_asked_for(monkeypatch):
     refusal = answer(refused=True, refusal_reason="We do not have Ofsted ratings.")
     state, shown = run_with(monkeypatch, refusal, question="Best schools in Chester?", look_up=False)
     assert state["briefing"] == refusal and len(shown) == 1
+
+
+# A right finding with a wrong number in the summary is still blocked.
+def test_wrong_number_in_summary_is_blocked(monkeypatch):
+    wrong = answer(340000, "It is 350000.")
+    state, shown = run_with(monkeypatch, wrong, wrong)
+    assert "350000" in shown[1]
+    assert "could not prove" in state["briefing"].summary
+    assert "350000" not in state["briefing"].model_dump_json()
