@@ -36,6 +36,8 @@ def make_log(*names, result=None) -> ToolLog:
     ("LS14AP and also NE17RU", ["LS1 4AP", "NE1 7RU"]),
     ("CF10 1EP or cf10 1ep", ["CF10 1EP"]),
     ("house prices in CH1?", []),
+    # Roads and distances look like postcodes, but no postcode ends in a letter like K or M.
+    ("crashes on the M6 5km from LS1 4AP", ["LS1 4AP"]),
 ])
 def test_find_postcodes(text, found):
     assert baseline_b.find_postcodes(text) == found

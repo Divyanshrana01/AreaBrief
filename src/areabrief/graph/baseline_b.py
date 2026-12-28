@@ -11,7 +11,8 @@ from areabrief.schemas import Briefing
 from areabrief.toollog import ToolLog
 
 # The shape of a full UK postcode: "CH1 2HU", with or without spaces, any case.
-POSTCODE = re.compile(r"\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b", re.IGNORECASE)
+# The last two letters are never C, I, K, M, O or V, so "the M6 5km away" is not read as a postcode.
+POSTCODE = re.compile(r"\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[ABD-HJLNP-UW-Z]{2})\b", re.IGNORECASE)
 
 
 # What one run carries from start to end.

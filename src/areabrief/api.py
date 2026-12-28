@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
 from areabrief.around import around
-from areabrief.graph.agent import build_graph, route_after_agent
+from areabrief.graph.agent import build_graph, route_after_agent, route_after_postcodes
 from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
@@ -109,7 +109,8 @@ def events(question: str) -> Iterator[dict]:
         for update in graph.stream({"question": question}, stream_mode="updates"):
             for node, change in update.items():
                 state |= change
-                if node == "agent" and route_after_agent(state) == "tools":
+                asked = node == "read_postcodes" and route_after_postcodes(state) == "tools"
+                if asked or (node == "agent" and route_after_agent(state) == "tools"):
                     wanted = [{"tool": c["name"], "args": c["args"]} for c in state["messages"][-1].tool_calls]
                     yield {"event": "looking", "calls": wanted}
                 elif node == "agent":

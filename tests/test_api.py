@@ -16,7 +16,7 @@ from areabrief.schemas import Briefing, ToolError
 client = TestClient(api.app)
 
 
-# Stands in for the compiled agent graph: one tool round, then the answer.
+# Stands in for the compiled agent graph: the postcode look-up, one tool round, then the answer.
 class FakeGraph:
     def __init__(self, log, error=None):
         self.log = log
@@ -24,6 +24,9 @@ class FakeGraph:
 
     def stream(self, state, stream_mode):
         request = {"name": "no_such_tool", "args": {}, "id": "1"}
+        first = {"name": "lookup_postcode", "args": {"postcode": "CH1 2HU"}, "id": "0"}
+        yield {"read_postcodes": {"messages": [AIMessage("", tool_calls=[first])]}}
+        yield {"tools": {"messages": []}}
         yield {"agent": {"messages": [AIMessage("", tool_calls=[request])], "steps": 1}}
         self.log.run("no_such_tool", {})
         yield {"tools": {"messages": []}}
@@ -55,9 +58,11 @@ def test_page_and_health():
 def test_brief(monkeypatch):
     use_fake(monkeypatch)
     found = ask()
-    assert [event["event"] for event in found] == ["looking", "found", "writing", "answer"]
-    assert found[0]["calls"] == [{"tool": "no_such_tool", "args": {}}]
-    assert found[1]["calls"][0]["ok"] is False
+    assert [event["event"] for event in found] == [
+        "looking", "found", "looking", "found", "writing", "answer"]
+    assert found[0]["calls"] == [{"tool": "lookup_postcode", "args": {"postcode": "CH1 2HU"}}]
+    assert found[2]["calls"] == [{"tool": "no_such_tool", "args": {}}]
+    assert found[3]["calls"][0]["ok"] is False
     assert found[-1]["briefing"]["summary"] == "s"
 
 

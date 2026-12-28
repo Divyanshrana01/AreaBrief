@@ -2,7 +2,7 @@
 from unittest.mock import MagicMock
 
 import pytest
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langsmith import Client, tracing_context
 from pydantic import BaseModel
 
@@ -32,11 +32,13 @@ def lookup_postcode(postcode: str) -> Found:
 class FakeLLM:
     def __init__(self, *replies):
         self.replies = list(replies)
+        self.seen = []  # the chat it was shown each time
 
     def bind_tools(self, tools):
         return self
 
     def invoke(self, messages):
+        self.seen.append(messages)
         reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
         # A real LLM sends a new message each time, so give each copy no id.
         return reply.model_copy(update={"id": None})
@@ -53,17 +55,19 @@ def fake_writer(llm, question, evidence, **settings):
     return briefing, {"llm_calls": 1, "input_tokens": 10, "output_tokens": 5}
 
 
-# The graph should have exactly the five planned nodes, plus LangGraph's start and end.
+# The graph should have exactly the six planned nodes, plus LangGraph's start and end.
 def test_graph_has_planned_nodes():
     nodes = set(build_graph(AIMessage(content="done")).get_graph().nodes)
-    assert nodes == {"__start__", "agent", "tools", "finalize", "check_citations", "block", "__end__"}
+    assert nodes == {"__start__", "read_postcodes", "agent", "tools", "finalize", "check_citations", "block", "__end__"}
 
 
 # The graph should have exactly these connections.
 def test_graph_has_planned_edges():
     edges = {(e.source, e.target) for e in build_graph(AIMessage(content="done")).get_graph().edges}
     assert edges == {
-        ("__start__", "agent"),
+        ("__start__", "read_postcodes"),
+        ("read_postcodes", "tools"),
+        ("read_postcodes", "agent"),
         ("agent", "tools"),
         ("agent", "finalize"),
         ("tools", "agent"),
@@ -93,10 +97,32 @@ def test_route_stops_at_step_limit():
     assert route_after_agent(state) == "finalize"
 
 
+# Code looks up every postcode in the question first, so the LLM's first turn already has the results.
+def test_postcodes_are_looked_up_before_the_llm(monkeypatch):
+    monkeypatch.setattr(agent, "write_briefing", fake_writer)
+    llm, log = FakeLLM(AIMessage(content="done")), ToolLog({"lookup_postcode": lookup_postcode})
+    state = agent.build_graph(llm, log).invoke({"question": "Compare ch12hu, M1 1AE and CH1 2HU"})
+    assert [(call.tool, call.args) for call in log.calls] == [
+        ("lookup_postcode", {"postcode": "CH1 2HU"}), ("lookup_postcode", {"postcode": "M1 1AE"})]
+    results = [message for message in llm.seen[0] if isinstance(message, ToolMessage)]
+    assert ['"easting":340000' in message.content for message in results] == [True, True]
+    # One call to choose and one to write. Before, the look-up itself cost a call too.
+    assert state["usage"]["llm_calls"] == 2
+
+
+# With no postcode there is nothing to look up, so the LLM goes first and sees only the question.
+def test_no_postcode_goes_straight_to_the_llm(monkeypatch):
+    monkeypatch.setattr(agent, "write_briefing", fake_writer)
+    llm, log = FakeLLM(AIMessage(content="done")), ToolLog({"lookup_postcode": lookup_postcode})
+    agent.build_graph(llm, log).invoke({"question": "Prices in CH1?"})
+    assert log.calls == []
+    assert [message.content for message in llm.seen[0][1:]] == ["Prices in CH1?"]
+
+
 # A full run: ask for a tool, read it, say done, write the answer, check it.
 def test_full_run(monkeypatch):
     monkeypatch.setattr(agent, "write_briefing", fake_writer)
-    state = build_graph(tool_call_reply(), AIMessage(content="done")).invoke({"question": "Where is CH1 2HU?"})
+    state = build_graph(tool_call_reply(), AIMessage(content="done")).invoke({"question": "Where is it?"})
     assert state["steps"] == 2
     assert state["usage"] == {"llm_calls": 3, "input_tokens": 10, "output_tokens": 5}
     assert '"call_id": "c1"' in state["briefing"].summary
@@ -120,7 +146,7 @@ def answer(value=None, summary="Here is the answer.", call_id="c1", **more):
 
 
 # Run the agent with prepared answers. Returns the final state and what the writer was shown each time.
-def run_with(monkeypatch, *answers, question="Where is CH1 2HU?", look_up=True, log=None):
+def run_with(monkeypatch, *answers, question="Where is CH1 2HU?", log=None):
     waiting, shown = list(answers), []
 
     def writer(llm, question, evidence, **settings):
@@ -128,9 +154,8 @@ def run_with(monkeypatch, *answers, question="Where is CH1 2HU?", look_up=True, 
         return waiting.pop(0), {"llm_calls": 1, "input_tokens": 10, "output_tokens": 5}
 
     monkeypatch.setattr(agent, "write_briefing", writer)
-    done = AIMessage(content="done")
-    replies = [tool_call_reply(), done] if look_up else [done]
-    return build_graph(*replies, log=log).invoke({"question": question}), shown
+    # Code looks up the postcode in the question, so the LLM only has to say it is done.
+    return build_graph(AIMessage(content="done"), log=log).invoke({"question": question}), shown
 
 
 # A proven answer goes straight through, with no second try.
@@ -169,7 +194,7 @@ def test_bad_figure_twice_is_blocked(monkeypatch):
     answer().model_copy(update={"caveats": ["Prices are 250000."]}),
 ])
 def test_no_look_up_means_no_figures(monkeypatch, invented):
-    state, _ = run_with(monkeypatch, invented, invented, question="What are prices like in CH1?", look_up=False)
+    state, _ = run_with(monkeypatch, invented, invented, question="What are prices like in CH1?")
     assert "250" not in state["briefing"].model_dump_json()
     assert "full postcode" in state["briefing"].clarification
 
@@ -185,7 +210,7 @@ def test_failed_look_up_means_no_figures(monkeypatch):
 # Honest answers with no look-up must not be blocked: numbers from the question, the error, or a postcode are fine.
 def test_honest_answers_without_evidence_pass(monkeypatch):
     honest = answer(summary="We have no forecast for 2030.", clarification="Give a full postcode, like CH1 2HU.")
-    state, shown = run_with(monkeypatch, honest, question="Prices in CH1 in 2030?", look_up=False)
+    state, shown = run_with(monkeypatch, honest, question="Prices in CH1 in 2030?")
     assert state["briefing"] == honest and len(shown) == 1
 
     log = ToolLog({"lookup_postcode": lambda postcode: ToolError(error="status 429")})
@@ -197,13 +222,13 @@ def test_honest_answers_without_evidence_pass(monkeypatch):
 # No look-up, no postcode, and the answer does not ask for one: the reader must still be told what we need.
 def test_missing_postcode_is_always_asked_for(monkeypatch):
     vague = answer(summary="No sale price data was retrieved.")
-    state, shown = run_with(monkeypatch, vague, vague, question="What are prices like in CH1?", look_up=False)
+    state, shown = run_with(monkeypatch, vague, vague, question="What are prices like in CH1?")
     assert "ask for a full postcode" in shown[1]
     assert "full postcode" in state["briefing"].clarification
 
     # A refusal needs no postcode, so it is left alone.
     refusal = answer(refused=True, refusal_reason="We do not have Ofsted ratings.")
-    state, shown = run_with(monkeypatch, refusal, question="Best schools in Chester?", look_up=False)
+    state, shown = run_with(monkeypatch, refusal, question="Best schools in Chester?")
     assert state["briefing"] == refusal and len(shown) == 1
 
 

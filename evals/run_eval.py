@@ -24,9 +24,10 @@ from areabrief.llm import MODEL, get_llm
 from areabrief.toollog import ToolLog
 
 # A system gets a new name whenever it changes, so two versions never share a results file.
-# baseline_b_2 is the same script with the clearer sale price note. agent_v1_2 has that and the new prompts.
+# baseline_b_2 is the same script with the clearer sale price note. agent_v1_2 had that and the new prompts.
+# agent_v1_3 is the same, but code looks up the postcodes before the LLM starts.
 SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b_2": baseline_b.build_graph,
-           "agent_v1_2": agent.build_graph}
+           "agent_v1_3": agent.build_graph}
 # A wait longer than this means the daily limit is used up, so stop and continue another day.
 LONGEST_WAIT_S = 120
 # Stop a run that has cost this much. A normal run of 40 questions costs a few cents.
