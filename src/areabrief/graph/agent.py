@@ -162,38 +162,9 @@ def route_after_check(state: AgentState) -> Literal["finalize", "block", "__end_
     return "finalize" if state["tries"] < MAX_TRIES else "block"
 
 
-# Wires the nodes together. The log holds the tools and keeps every result.
-def build_graph(llm: ChatOpenAI, log: ToolLog):
-    chooser = llm.bind_tools(list(log.tools.values()))
-
-    # Asks for every postcode in the question to be looked up. Code can spot a postcode by its shape,
-    # so this saves a slow LLM call. The request looks like one from the LLM, so the tools node can run it.
-    def read_postcodes(state: AgentState) -> dict[str, Any]:
-        requests = [{"name": "lookup_postcode", "args": {"postcode": postcode}, "id": f"postcode_{number}"}
-                    for number, postcode in enumerate(find_postcodes(state["question"]), 1)]
-        return {"messages": [HumanMessage(state["question"]),
-                             *([AIMessage("", tool_calls=requests)] if requests else [])]}
-
-    # The LLM looks at the chat and either asks for tools or says it is done.
-    def agent(state: AgentState) -> dict[str, Any]:
-        reply = chooser.invoke([SystemMessage(CHOOSE), *state["messages"]])
-        used = reply.usage_metadata or {}
-        return {
-            "messages": [reply],
-            "steps": state.get("steps", 0) + 1,
-            "usage": {"llm_calls": 1, "input_tokens": used.get("input_tokens", 0),
-                      "output_tokens": used.get("output_tokens", 0)},
-        }
-
-    # Runs every tool that was asked for and adds the results to the chat.
-    def tools(state: AgentState) -> dict[str, Any]:
-        results = []
-        for request in state["messages"][-1].tool_calls:
-            call = log.run(request["name"], request["args"])
-            text = call.model_dump_json(include={"call_id", "result"})
-            results.append(ToolMessage(text, tool_call_id=request["id"]))
-        return {"messages": results}
-
+# Adds the steps that write the answer, check it, and block it if it cannot be proven.
+# The checked fixed script uses these too, so the two differ only in how look-ups are chosen.
+def add_writer(graph: StateGraph, llm: ChatOpenAI, log: ToolLog) -> None:
     # Writes the final answer from the logged results, with the same writer the baselines use.
     def finalize(state: AgentState) -> dict[str, Any]:
         evidence = field_evidence(log, "No tools were run.")
@@ -234,13 +205,52 @@ def build_graph(llm: ChatOpenAI, log: ToolLog):
                             caveats=[], clarification=clarification)
         return {"briefing": briefing, "citations": [], "blocked": True}
 
+    graph.add_node("finalize", finalize)
+    graph.add_node("check_citations", check_citations)
+    graph.add_node("block", block)
+    # After the answer is written, check it. Then finish, write it once more, or block it.
+    graph.add_edge("finalize", "check_citations")
+    graph.add_conditional_edges("check_citations", route_after_check, ["finalize", "block", END])
+    graph.add_edge("block", END)
+
+
+# Wires the nodes together. The log holds the tools and keeps every result.
+def build_graph(llm: ChatOpenAI, log: ToolLog):
+    chooser = llm.bind_tools(list(log.tools.values()))
+
+    # Asks for every postcode in the question to be looked up. Code can spot a postcode by its shape,
+    # so this saves a slow LLM call. The request looks like one from the LLM, so the tools node can run it.
+    def read_postcodes(state: AgentState) -> dict[str, Any]:
+        requests = [{"name": "lookup_postcode", "args": {"postcode": postcode}, "id": f"postcode_{number}"}
+                    for number, postcode in enumerate(find_postcodes(state["question"]), 1)]
+        return {"messages": [HumanMessage(state["question"]),
+                             *([AIMessage("", tool_calls=requests)] if requests else [])]}
+
+    # The LLM looks at the chat and either asks for tools or says it is done.
+    def agent(state: AgentState) -> dict[str, Any]:
+        reply = chooser.invoke([SystemMessage(CHOOSE), *state["messages"]])
+        used = reply.usage_metadata or {}
+        return {
+            "messages": [reply],
+            "steps": state.get("steps", 0) + 1,
+            "usage": {"llm_calls": 1, "input_tokens": used.get("input_tokens", 0),
+                      "output_tokens": used.get("output_tokens", 0)},
+        }
+
+    # Runs every tool that was asked for and adds the results to the chat.
+    def tools(state: AgentState) -> dict[str, Any]:
+        results = []
+        for request in state["messages"][-1].tool_calls:
+            call = log.run(request["name"], request["args"])
+            text = call.model_dump_json(include={"call_id", "result"})
+            results.append(ToolMessage(text, tool_call_id=request["id"]))
+        return {"messages": results}
+
     graph = StateGraph(AgentState)
     graph.add_node("read_postcodes", read_postcodes)
     graph.add_node("agent", agent)
     graph.add_node("tools", tools)
-    graph.add_node("finalize", finalize)
-    graph.add_node("check_citations", check_citations)
-    graph.add_node("block", block)
+    add_writer(graph, llm, log)
 
     # Every run starts by looking up the postcodes. The agent then sees where each place is.
     graph.add_edge(START, "read_postcodes")
@@ -249,9 +259,4 @@ def build_graph(llm: ChatOpenAI, log: ToolLog):
     graph.add_conditional_edges("agent", route_after_agent, ["tools", "finalize"])
     # After tools run, go back to the agent so it can read the results.
     graph.add_edge("tools", "agent")
-    # After the answer is written, check it. Then finish, write it once more, or block it.
-    graph.add_edge("finalize", "check_citations")
-    graph.add_conditional_edges("check_citations", route_after_check, ["finalize", "block", END])
-    graph.add_edge("block", END)
-
     return graph.compile()

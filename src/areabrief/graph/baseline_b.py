@@ -29,24 +29,28 @@ def find_postcodes(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+# Run all six tools for each postcode. The log keeps the results.
+def run_all_tools(postcodes: list[str], log: ToolLog) -> None:
+    for postcode in postcodes:
+        place = log.run("lookup_postcode", {"postcode": postcode})
+        # The sector is the postcode without its last two letters: "CH1 2".
+        log.run("get_sale_prices", {"postcode_sector": postcode[:-2]})
+        # The other tools need coordinates, so skip them if the lookup failed.
+        if not place.ok:
+            continue
+        point = {"easting": place.result["easting"], "northing": place.result["northing"]}
+        log.run("get_crime", {"lat": place.result["lat"], "lon": place.result["lon"]})
+        log.run("get_collisions", point)
+        log.run("nearest_stations", point)
+        log.run("nearby_groceries", point)
+
+
 def build_graph(llm: ChatOpenAI, log: ToolLog):
     def find(state: State) -> State:
         return {"postcodes": find_postcodes(state["question"])}
 
-    # Run all six tools for each postcode. The log keeps the results.
     def run_tools(state: State) -> State:
-        for postcode in state["postcodes"]:
-            place = log.run("lookup_postcode", {"postcode": postcode})
-            # The sector is the postcode without its last two letters: "CH1 2".
-            log.run("get_sale_prices", {"postcode_sector": postcode[:-2]})
-            # The other tools need coordinates, so skip them if the lookup failed.
-            if not place.ok:
-                continue
-            point = {"easting": place.result["easting"], "northing": place.result["northing"]}
-            log.run("get_crime", {"lat": place.result["lat"], "lon": place.result["lon"]})
-            log.run("get_collisions", point)
-            log.run("nearest_stations", point)
-            log.run("nearby_groceries", point)
+        run_all_tools(state["postcodes"], log)
         return {}
 
     # Give the LLM every result and let it write the answer.

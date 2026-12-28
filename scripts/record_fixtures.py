@@ -33,7 +33,8 @@ def record(url: str) -> dict:
 
 def main() -> None:
     FIXTURES.mkdir(exist_ok=True)
-    tasks = [json.loads(line) for line in (EVALS / "tasks.jsonl").read_text().splitlines() if line]
+    tasks = [json.loads(line) for name in ("tasks.jsonl", "tasks_v2.jsonl")
+             for line in (EVALS / name).read_text().splitlines() if line]
     postcodes = sorted({code.replace(" ", "").upper() for task in tasks for code in task["postcodes"]})
 
     dates = record(f"{API}/crimes-street-dates")["body"]

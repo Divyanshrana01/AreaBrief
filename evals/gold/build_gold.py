@@ -41,7 +41,8 @@ def query(sql: str, values: dict) -> list:
 
 
 # Sale price figures per year for the postcode's sector (standard sales only).
-def prices(postcode: str, years: list[int]) -> dict:
+# kind: D detached, S semi, T terraced, F flat. None means all of them.
+def prices(postcode: str, years: list[int], kind: str | None = None) -> dict:
     rows = query(
         """SELECT extract(year FROM transfer_date)::int, count(*),
                   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY price))::int,
@@ -49,8 +50,9 @@ def prices(postcode: str, years: list[int]) -> dict:
            FROM price_paid
            WHERE postcode_sector = %(s)s AND ppd_category = 'A'
              AND extract(year FROM transfer_date) = ANY(%(y)s)
+             AND (%(k)s::text IS NULL OR property_type = %(k)s)
            GROUP BY 1 ORDER BY 1""",
-        {"s": sector(postcode), "y": years},
+        {"s": sector(postcode), "y": years, "k": kind},
     )
     return {str(y): {"sales": c, "median": m, "min": lo, "max": hi} for y, c, m, lo, hi in rows}
 

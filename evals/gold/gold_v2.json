@@ -1,0 +1,291 @@
+{
+  "places_01": {
+    "must_include": [],
+    "picks": [
+      "LS4 2BG",
+      "LS8 5BT",
+      "LS12 3DH"
+    ],
+    "working": {
+      "LS6 3DS": 300000,
+      "LS4 2BG": 220000,
+      "LS8 5BT": 115638,
+      "LS12 3DH": 165000
+    }
+  },
+  "places_02": {
+    "must_include": [],
+    "picks": [
+      "LS6 3DS",
+      "LS4 2BG",
+      "L17 8UQ"
+    ],
+    "working": {
+      "LS6 3DS": {
+        "station_m": 466,
+        "shops": 5
+      },
+      "LS4 2BG": {
+        "station_m": 954,
+        "shops": 10
+      },
+      "L15 4HJ": {
+        "station_m": 318,
+        "shops": 4
+      },
+      "L17 8UQ": {
+        "station_m": 731,
+        "shops": 6
+      },
+      "NG7 1AF": {
+        "station_m": 1536,
+        "shops": 10
+      },
+      "S10 1SN": {
+        "station_m": 3281,
+        "shops": 3
+      }
+    }
+  },
+  "places_03": {
+    "must_include": [
+      5
+    ],
+    "picks": [
+      "CF24 4LF"
+    ],
+    "working": {
+      "LS6 3DS": 6,
+      "L17 8UQ": 8,
+      "NG7 1AF": 26,
+      "YO10 3EU": 9,
+      "CF24 4LF": 5
+    }
+  },
+  "places_04": {
+    "must_include": [],
+    "picks": [],
+    "working": {
+      "LS4 2BG": {
+        "median": 220000,
+        "station_m": 954,
+        "shops": 6
+      },
+      "LS12 3DH": {
+        "median": 165000,
+        "station_m": 1728,
+        "shops": 2
+      },
+      "L15 4HJ": {
+        "median": 140125,
+        "station_m": 318,
+        "shops": 1
+      }
+    }
+  },
+  "places_05": {
+    "must_include": [
+      227500,
+      268250
+    ],
+    "picks": [
+      "S10 1SN"
+    ],
+    "working": {
+      "LS6 3DS": [
+        280750,
+        300000
+      ],
+      "NG7 1AF": [
+        260000,
+        275000
+      ],
+      "S10 1SN": [
+        227500,
+        268250
+      ]
+    }
+  },
+  "set_01": {
+    "must_include": [
+      69
+    ],
+    "picks": null,
+    "working": null
+  },
+  "set_02": {
+    "must_include": [
+      345000
+    ],
+    "picks": null,
+    "working": null
+  },
+  "set_03": {
+    "must_include": [
+      2431,
+      "violent-crime"
+    ],
+    "picks": null,
+    "working": {
+      "months": [
+        "2026-05",
+        "2026-10"
+      ],
+      "total": 2431,
+      "top_category": "violent-crime",
+      "top_count": 649
+    }
+  },
+  "set_04": {
+    "must_include": [
+      177250,
+      250000
+    ],
+    "picks": null,
+    "working": null
+  },
+  "follow_01": {
+    "must_include": [
+      75000
+    ],
+    "picks": [
+      "L15 4HJ"
+    ],
+    "working": {
+      "LS6 3DS": 466,
+      "L15 4HJ": 318,
+      "S10 1SN": 3281
+    }
+  },
+  "follow_02": {
+    "must_include": [
+      5,
+      "Tesco Nottingham Canning Circus Express"
+    ],
+    "picks": null,
+    "working": null
+  },
+  "follow_03": {
+    "must_include": [
+      3
+    ],
+    "picks": [
+      "LS8 5BT"
+    ],
+    "working": {
+      "LS8 5BT": 115638,
+      "LS12 3DH": 165000
+    }
+  },
+  "follow_04": {
+    "must_include": [
+      2024,
+      10
+    ],
+    "picks": null,
+    "working": {
+      "2021": 280750,
+      "2022": 250000,
+      "2023": 268000,
+      "2024": 259000,
+      "2025": 300000
+    }
+  },
+  "miss_01": {
+    "must_include": [
+      300000,
+      265750
+    ],
+    "picks": null,
+    "working": null
+  },
+  "miss_02": {
+    "must_include": [
+      5653,
+      "Greater Manchester"
+    ],
+    "picks": null,
+    "working": {
+      "M14 6WT": {
+        "months": [
+          "2025-11",
+          "2026-10"
+        ],
+        "total": 7,
+        "top_category": "violent-crime",
+        "top_count": 7
+      }
+    }
+  },
+  "miss_03": {
+    "must_include": [
+      272500,
+      "York Rail Station",
+      "Edinburgh Rail Station"
+    ],
+    "picks": null,
+    "working": null
+  },
+  "miss_04": {
+    "must_include": [
+      5
+    ],
+    "picks": null,
+    "working": null
+  },
+  "list_01": {
+    "must_include": [],
+    "picks": [
+      "LS6 3DS",
+      "L15 4HJ"
+    ],
+    "working": {
+      "LS6 3DS": {
+        "rent": 675,
+        "station_m": 466,
+        "shops": 5
+      },
+      "L15 4HJ": {
+        "rent": 595,
+        "station_m": 318,
+        "shops": 4
+      },
+      "NG7 1AF": {
+        "rent": 650,
+        "station_m": 1536,
+        "shops": 10
+      },
+      "LS4 2BG": {
+        "rent": 720,
+        "station_m": 954,
+        "shops": 10
+      }
+    }
+  },
+  "list_02": {
+    "must_include": [
+      6,
+      3
+    ],
+    "picks": [
+      "L17 8UQ"
+    ],
+    "working": {
+      "L17 8UQ": 6,
+      "S10 1SN": 3
+    }
+  },
+  "list_03": {
+    "must_include": [
+      265750,
+      196000
+    ],
+    "picks": [
+      "L17 8UQ"
+    ],
+    "working": {
+      "CF24 4LF": 265750,
+      "L17 8UQ": 196000
+    }
+  }
+}

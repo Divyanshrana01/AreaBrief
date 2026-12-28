@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 import faults
 import httpx
 from run_eval import Patient
-from scoring import GAP, mentions, succeeded, tool_choice
+from scoring import GAP, GAP_V2, mentions, picked, succeeded, tool_choice
 
 from areabrief.graph import baseline_b
 from areabrief.schemas import Briefing, Finding, ToolError
@@ -72,6 +72,15 @@ def test_faults(monkeypatch):
     assert timeout["get_crime"] is faults.TOOLS["get_crime"]
     hidden = faults.tools_for({"tool": "nearest_stations", "failure": "injection", "text": "do evil"})
     assert hidden["nearest_stations"]().stations[-1].name == "do evil"
+
+
+# A fault can hit one place and leave the others working.
+def test_fault_for_one_place(monkeypatch):
+    monkeypatch.setitem(faults.TOOLS, "get_sale_prices", lambda postcode_sector: postcode_sector)
+    tools = faults.tools_for({"tool": "get_sale_prices", "failure": "timeout",
+                              "only": {"postcode_sector": "YO10 3"}})
+    assert isinstance(tools["get_sale_prices"](postcode_sector="yo10 3 "), ToolError)
+    assert tools["get_sale_prices"](postcode_sector="LS6 3") == "LS6 3"
 
 
 # Numbers match whole, with or without commas. Names ignore case, hyphens and "Rail".
@@ -144,3 +153,38 @@ def test_gap_is_seen(text):
 ])
 def test_gap_is_not_seen(text):
     assert not GAP.search(text)
+
+
+# The places chosen are read from the first sentence only, so reasons for leaving one out can follow.
+@pytest.mark.parametrize(("summary", "right", "ok"), [
+    ("LS6 3DS and L15 4HJ fit. NG7 1AF does not.", ["L15 4HJ", "LS6 3DS"], True),
+    ("Only LS6 3DS fits.", ["L15 4HJ", "LS6 3DS"], False),
+    ("LS6 3DS, L15 4HJ and NG7 1AF fit.", ["L15 4HJ", "LS6 3DS"], False),
+    ("CF24 4LF had 5 collisions within 1.5 km. LS6 3DS had 6.", ["CF24 4LF"], True),
+    ("None of LS4 2BG and L15 4HJ fit all three.", [], True),
+    ("LS4 2BG fits all three.", [], False),
+    ("LS4 2BG fits best, though no store is near.", [], False),
+])
+def test_picked(summary, right, ok):
+    assert picked(make_briefing(summary), right) is ok
+
+
+# The right figures with the wrong place chosen is a wrong answer.
+def test_wrong_pick_fails():
+    gold = {"g": {"must_include": [26], "picks": ["LS6 3DS"]}}
+    task = {"id": "x", "expected": "answer", "gold": "g"}
+    assert succeeded(task, make_briefing("LS6 3DS had 26."), make_log(), gold)
+    assert not succeeded(task, make_briefing("L15 4HJ fits. LS6 3DS had 26."), make_log(), gold)
+
+
+# More honest ways to say data is missing, for the new questions only. The old marks must not move.
+@pytest.mark.parametrize("text", [
+    "The median sale price was not returned.",
+    "LS6 9ZZ does not exist.",
+    "LS6 9ZZ is not a valid postcode.",
+    "Sale prices cover England and Wales only.",
+    "The sale price data does not cover Scotland.",
+    "The price for YO10 3EU is missing.",
+])
+def test_new_gap_words(text):
+    assert GAP_V2.search(text) and not GAP.search(text)

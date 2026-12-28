@@ -21,9 +21,14 @@ def tools_for(inject: dict | None) -> dict[str, Callable]:
         return TOOLS
     real, kind = TOOLS[inject["tool"]], inject["failure"]
 
+    # "only" limits the fault to calls with these settings, so one place can fail and the others work.
+    only = inject.get("only", {})
+
     # wraps keeps the real name and arguments, so a system cannot tell it is a fake.
     @functools.wraps(real)
     def broken(*args, **kwargs):
+        if any(str(kwargs.get(name, "")).strip().upper() != value for name, value in only.items()):
+            return real(*args, **kwargs)
         if kind in ERRORS:
             return ToolError(error=f"{inject['tool']} failed: {ERRORS[kind]}")
         result = real(*args, **kwargs)
