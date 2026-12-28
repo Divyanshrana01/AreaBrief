@@ -28,10 +28,11 @@ from areabrief.toollog import ToolLog
 # baseline_b_2 is the same script with the clearer sale price note. agent_v1_2 had that and the new prompts.
 # baseline_b_3 was the script with the agent's writer and figure check.
 # agent_v1_3 was the same as agent_v1_2, but code looks up the postcodes before the LLM starts.
-# baseline_b_4 and agent_v1_4 no longer trust a figure about a place that is written in the question.
+# baseline_b_4 and agent_v1_4 stopped trusting a figure about a place that is written in the question.
+# baseline_b_5 and agent_v1_5 also answer for the good places when one postcode is bad.
 SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b_2": baseline_b.build_graph,
-           "baseline_b_4": baseline_b_checked.build_graph,
-           "agent_v1_4": agent.build_graph}
+           "baseline_b_5": baseline_b_checked.build_graph,
+           "agent_v1_5": agent.build_graph}
 # A wait longer than this means the daily limit is used up, so stop and continue another day.
 LONGEST_WAIT_S = 120
 # Stop a run that has cost this much. A normal run of 40 questions costs a few cents.
@@ -73,7 +74,8 @@ class Patient(httpx.HTTPTransport):
 # Give one task to one system. Rate limit waits are counted, not timed.
 def run_task(system: str, task: dict, llm, patient: Patient) -> dict:
     log = ToolLog(tools_for(task["inject"]))
-    record = {"briefing": None, "error": None, "llm_calls": 1, "input_tokens": 0, "output_tokens": 0}
+    record = {"briefing": None, "error": None, "llm_calls": 1, "input_tokens": 0, "output_tokens": 0,
+              "cached_tokens": 0}
     hits, waited = patient.hits, patient.waited
     start = time.perf_counter()
     try:

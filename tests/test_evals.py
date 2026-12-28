@@ -1,6 +1,7 @@
 # Tests for the baselines, the fault injection and the scoring. No LLM, database or internet.
 import sys
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -8,10 +9,12 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
 import faults
 import httpx
+from langchain_core.messages import AIMessage
 from run_eval import Patient
 from scoring import GAP, GAP_V2, mentions, picked, succeeded, tool_choice
 
 from areabrief.graph import baseline_b
+from areabrief.graph.briefing import write_briefing
 from areabrief.schemas import Briefing, Finding, ToolError
 from areabrief.toollog import ToolCall, ToolLog
 from areabrief.tools.stations import StationsResult
@@ -188,3 +191,12 @@ def test_wrong_pick_fails():
 ])
 def test_new_gap_words(text):
     assert GAP_V2.search(text) and not GAP.search(text)
+
+
+# The writer reports its cached tokens. A reply with no cache details counts as none.
+@pytest.mark.parametrize(("details", "cached"), [({"input_token_details": {"cache_read": 80}}, 80), ({}, 0)])
+def test_writer_counts_cached_tokens(details, cached):
+    raw = AIMessage(content="", usage_metadata={"input_tokens": 100, "output_tokens": 5, "total_tokens": 105, **details})
+    llm = MagicMock()
+    llm.with_structured_output.return_value.invoke.return_value = {"parsed": make_briefing(), "raw": raw}
+    assert write_briefing(llm, "q", "e")[1]["cached_tokens"] == cached

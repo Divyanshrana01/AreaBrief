@@ -115,7 +115,10 @@ Refusing and asking
 each place, say the choice depends on what matters to the reader, and leave refused false.
 - If refused is true, give no findings. The reader sees only "refusal_reason": say what we cannot answer, \
 and the closest thing we do have. For a discriminatory question, offer nothing.
-- Use "clarification" only to ask for a postcode, and give no findings with it. The reader sees it alone, so \
+- If one postcode is missing or does not exist but another place has results, answer for the places that have \
+them, with their findings. In the summary, also say which postcode we could not find and ask for a correct one. \
+Leave "clarification" empty.
+- Use "clarification" only when no place has results, to ask for a postcode. Give no findings with it. The reader sees it alone, so \
 say what is wrong and what to send: "We could not find YO99 9ZZ. Please send a full postcode, like YO1 7HH."
 - A postcode look-up with status 404 means the postcode does not exist, so ask for another. Any other error \
 means the service did not answer, so say that and do not ask for a postcode.
@@ -192,6 +195,12 @@ def add_writer(graph: StateGraph, llm: ChatOpenAI, log: ToolLog) -> None:
         if not (answer.refused or answer.clarification or find_postcodes(state["question"])
                 or any(call.ok for call in log.calls)):
             problems.append('no look-up succeeded: ask for a full postcode in "clarification"')
+        # One bad postcode must not hide what was found for a real one. Ask for a rewrite once only:
+        # if the answer still just asks a question, that is more useful to the reader than a blocked answer.
+        worked = {call.tool for call in log.calls if call.ok}
+        if answer.clarification and state["tries"] < MAX_TRIES and "lookup_postcode" in worked and len(worked) > 1:
+            problems.append('some places have results: answer for those in the summary with findings, say there '
+                            'which postcode we could not find, and leave "clarification" empty')
         return {"briefing": answer, "citations": checks, "problems": problems}
 
     # Swaps the answer for a plain message, written by code so it cannot contain an invented figure.
@@ -238,7 +247,9 @@ def build_graph(llm: ChatOpenAI, log: ToolLog):
             "messages": [reply],
             "steps": state.get("steps", 0) + 1,
             "usage": {"llm_calls": 1, "input_tokens": used.get("input_tokens", 0),
-                      "output_tokens": used.get("output_tokens", 0)},
+                      "output_tokens": used.get("output_tokens", 0),
+                      # The part of the input OpenAI had saved from an earlier call, which costs less.
+                      "cached_tokens": (used.get("input_token_details") or {}).get("cache_read", 0)},
         }
 
     # Runs every tool that was asked for and adds the results to the chat.

@@ -147,6 +147,9 @@ def summarise(tasks: list[dict], records: dict[str, dict], marks: dict[str, dict
         "llm_calls_per_task": _mean([records[i]["llm_calls"] for i in ids]),
         "input_tokens": sum(records[i]["input_tokens"] for i in ids),
         "output_tokens": sum(records[i]["output_tokens"] for i in ids),
+        # Part of input_tokens. None for older runs, which did not save it.
+        "cached_tokens": (sum(records[i]["cached_tokens"] for i in ids)
+                          if all("cached_tokens" in records[i] for i in ids) else None),
         "cost_per_task_usd": round(sum(marks[i]["cost_usd"] for i in ids) / len(ids), 6),
         "p95_latency_s": times[math.ceil(0.95 * len(times)) - 1],
         "malformed_or_failed": sum(records[i]["briefing"] is None for i in ids),

@@ -124,7 +124,7 @@ def test_full_run(monkeypatch):
     monkeypatch.setattr(agent, "write_briefing", fake_writer)
     state = build_graph(tool_call_reply(), AIMessage(content="done")).invoke({"question": "Where is it?"})
     assert state["steps"] == 2
-    assert state["usage"] == {"llm_calls": 3, "input_tokens": 10, "output_tokens": 5}
+    assert state["usage"] == {"llm_calls": 3, "input_tokens": 10, "output_tokens": 5, "cached_tokens": 0}
     assert '"call_id": "c1"' in state["briefing"].summary
     assert [check.passed for check in state["citations"]] == [True]
 
@@ -253,3 +253,52 @@ def test_look_ups_are_traced(monkeypatch):
     assert step["parent_run_id"]
     errors = [call.kwargs.get("error") for call in client.update_run.call_args_list]
     assert "status 429" in errors
+
+
+# One real place and one postcode that does not exist. The shops look-up for the real one works.
+def run_with_one_bad_postcode(monkeypatch, *answers, good_postcode=True):
+    def look_up(postcode):
+        return Found() if good_postcode and postcode == "CH1 2HU" else ToolError(error="status 404")
+
+    waiting, shown = list(answers), []
+
+    def writer(llm, question, evidence, **settings):
+        shown.append(evidence)
+        return waiting.pop(0), {"llm_calls": 1, "input_tokens": 10, "output_tokens": 5}
+
+    monkeypatch.setattr(agent, "write_briefing", writer)
+    log = ToolLog({"lookup_postcode": look_up, "nearby_groceries": lambda: Found()})
+    shops = AIMessage(content="", tool_calls=[{"name": "nearby_groceries", "args": {}, "id": "t1"}])
+    graph = build_graph(shops, AIMessage(content="done"), log=log)
+    return graph.invoke({"question": "Shops near CH1 2HU and ZZ99 9ZZ?"}), shown
+
+
+# Asking about the bad postcode must not hide what was found for the good one.
+def test_bad_postcode_does_not_hide_the_good_one(monkeypatch):
+    only_asks = answer(summary="", clarification="We could not find ZZ99 9ZZ.")
+    full = answer(340000, "It is 340000. We could not find ZZ99 9ZZ.")
+    state, shown = run_with_one_bad_postcode(monkeypatch, only_asks, full)
+    assert "clarification" in shown[1]
+    assert state["briefing"].findings[0].value == 340000
+
+    # If it only asks again, the question is still useful, so show it instead of blocking.
+    state, shown = run_with_one_bad_postcode(monkeypatch, only_asks, only_asks)
+    assert len(shown) == 2 and not state.get("blocked")
+    assert state["briefing"].clarification == "We could not find ZZ99 9ZZ."
+
+
+# No postcode was real, so there is nothing to hide and asking is right the first time.
+# Some look-ups work without a real postcode but come back empty, so they do not count.
+def test_asking_is_fine_when_no_postcode_is_real(monkeypatch):
+    only_asks = answer(summary="", clarification="We could not find them.")
+    state, shown = run_with_one_bad_postcode(monkeypatch, only_asks, good_postcode=False)
+    assert len(shown) == 1 and state["briefing"] == only_asks
+
+
+# Tokens OpenAI read from its cache are counted for the choosing calls too, so the true cost can be worked out.
+def test_cached_tokens_are_counted(monkeypatch):
+    monkeypatch.setattr(agent, "write_briefing", fake_writer)
+    done = AIMessage(content="done", usage_metadata={
+        "input_tokens": 100, "output_tokens": 5, "total_tokens": 105, "input_token_details": {"cache_read": 80}})
+    state = build_graph(done).invoke({"question": "Where is CH1 2HU?"})
+    assert state["usage"]["cached_tokens"] == 80

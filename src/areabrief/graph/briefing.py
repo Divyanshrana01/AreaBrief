@@ -50,4 +50,6 @@ def write_briefing(llm: ChatOpenAI, question: str, evidence: str, shape: type[Br
         "llm_calls": 1,
         "input_tokens": used["input_tokens"],
         "output_tokens": used["output_tokens"],
+        # The part of the input OpenAI had saved from an earlier call, which costs less.
+        "cached_tokens": (used.get("input_token_details") or {}).get("cache_read", 0),
     }
