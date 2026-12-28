@@ -2,6 +2,7 @@
 # Run: uv run --env-file .env python evals/run_eval.py --system baseline_b_2
 # Every answer is saved right away. Run it again to continue where it stopped;
 # if nothing is left to answer, it only marks the saved answers again, with no LLM calls.
+# Add --set v2 for the second, harder set of questions.
 import argparse
 import datetime
 import json
@@ -19,14 +20,16 @@ os.environ["REPLAY_DIR"] = str(EVALS / "fixtures")
 from faults import tools_for
 from scoring import INPUT_PRICE, OUTPUT_PRICE, score, summarise
 
-from areabrief.graph import agent, baseline_a, baseline_b
+from areabrief.graph import agent, baseline_a, baseline_b, baseline_b_checked
 from areabrief.llm import MODEL, get_llm
 from areabrief.toollog import ToolLog
 
 # A system gets a new name whenever it changes, so two versions never share a results file.
 # baseline_b_2 is the same script with the clearer sale price note. agent_v1_2 had that and the new prompts.
-# agent_v1_3 is the same, but code looks up the postcodes before the LLM starts.
+# baseline_b_3 is the script with the agent's writer and figure check.
+# agent_v1_3 is the same as agent_v1_2, but code looks up the postcodes before the LLM starts.
 SYSTEMS = {"baseline_a": baseline_a.build_graph, "baseline_b_2": baseline_b.build_graph,
+           "baseline_b_3": baseline_b_checked.build_graph,
            "agent_v1_3": agent.build_graph}
 # A wait longer than this means the daily limit is used up, so stop and continue another day.
 LONGEST_WAIT_S = 120
@@ -92,11 +95,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--system", choices=SYSTEMS, required=True)
     parser.add_argument("--run", type=int, default=1, help="use 2, 3... to repeat a full run")
+    parser.add_argument("--set", choices=["v1", "v2"], default="v1", help="which questions to ask")
     args = parser.parse_args()
 
-    tasks = [json.loads(line) for line in (EVALS / "tasks.jsonl").read_text().splitlines()]
-    gold = json.loads((EVALS / "gold" / "gold.json").read_text())
-    path = EVALS / "results" / f"{args.system}_{MODEL}_run{args.run}.json"
+    end = "" if args.set == "v1" else f"_{args.set}"
+    tasks = [json.loads(line) for line in (EVALS / f"tasks{end}.jsonl").read_text().splitlines()]
+    gold = json.loads((EVALS / "gold" / f"gold{end}.json").read_text())
+    # The set comes first in the name, so the test page never mixes the two sets.
+    path = EVALS / "results" / f"{end[1:] + '_' if end else ''}{args.system}_{MODEL}_run{args.run}.json"
 
     if path.exists():
         saved = json.loads(path.read_text())
