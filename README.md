@@ -111,15 +111,15 @@ homes, so the map colours every building within 50 metres of its point and does 
 Text in a listing is written by strangers and could hide instructions for an AI. So the scouts get only
 a postcode and your list of needs, and the chat tells you every change it makes to that list.
 
-**This part is new and has no test score yet.** The scores below are for the single agent that answers questions.
+The team has its own test, against one agent that does the whole job. It is the last one in the next part.
 
 ## Does it work?
 
-One good demo proves little, so the project has two fixed sets of questions. The right answers were worked out
+One good demo proves little, so the project has fixed sets of questions. The right answers were worked out
 beforehand by separate code. The agent has to beat simpler systems, and every system answers every question three times.
 
-To pass, the agent must get at least 4 more questions right than the fixed script, at no more than twice its cost.
-That was set before any agent scores were seen.
+In the first two tests, the agent must get at least 4 more questions right than the fixed script, at no more than twice
+its cost. That was set before any agent scores were seen.
 
 **20 harder questions, on the first try.** They need several places at once, a wider circle, or a second look-up that
 depends on the first.
@@ -142,10 +142,21 @@ trick the AI.
 
 **The agent did not pass this one.** It got 3.7 more right and needed 4. The script is also good at everyday questions.
 
+**The team against one agent.** 20 questions, each with up to six homes and up to six needs. An answer is right if its first
+sentence names exactly the homes that fit, and it says which homes it could not check.
+
+| System | Right answers, average | Cost per question | 95 of 100 answers are faster than |
+|---|---|---|---|
+| One agent | 18 of 20 | $0.0031 | 38 seconds |
+| **Team** | **19 of 20** | $0.0026 | 17 seconds |
+
+**The team passed, exactly on the line.** It had to give at most half as many wrong answers, and gave 1 against 2. Two of the
+single agent's six wrong marks could be argued about, and the questions suit a team. So this is promising, not proof.
+
 About these numbers:
 
 - The harder questions suit the agent on purpose. The script's fixed look-ups cannot reach the answer to 8 of the 20.
-- Both sets have since been used to find and fix faults. The same 20 questions now give the agent 19 and the script 9,
+- The first two sets have since been used to find and fix faults. The same 20 questions now give the agent 19 and the script 9,
   which shows that the fixes work, not how it does on new questions.
 - The agent is slower. On the first 40 it typically takes 5.9 seconds, and the script takes 3.2.
 - An earlier script without the figure check got 37.7 of the first 40 right, a little closer to the agent.
