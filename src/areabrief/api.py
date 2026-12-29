@@ -43,12 +43,13 @@ class Question(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
-# One chat message, with the hidden form so far, what we said last, and the last results in short.
+# One chat message, with the hidden form so far, what we said last, the last results in short, and the chat before that.
 class Message(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)]
     slots: Slots = Slots()
     asked: Annotated[str, StringConstraints(max_length=3000)] = ""
     seen: Annotated[str, StringConstraints(max_length=8000)] = ""
+    history: Annotated[str, StringConstraints(max_length=6000)] = ""
 
 
 # What the page sends to check the homes. The shapes check every part again.
@@ -200,7 +201,7 @@ def brief(body: Question) -> StreamingResponse:
 @app.post("/chat")
 def chat_turn(body: Message) -> dict:
     try:
-        turn = chat(get_llm(max_retries=1), body.slots, body.message, body.asked, body.seen)
+        turn = chat(get_llm(max_retries=1), body.slots, body.message, body.asked, body.seen, body.history)
     except openai.OpenAIError as error:
         raise HTTPException(503, what_went_wrong(error)) from None
     return {name: value for name, value in turn._asdict().items() if name != "usage"} | {"slots": turn.slots.model_dump()}

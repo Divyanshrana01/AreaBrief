@@ -32,7 +32,12 @@ from areabrief.llm import MODEL, get_llm
 
 # Give the chat a new name whenever it changes, so two versions never share a results file.
 # chat_v1 rewrote the whole form after every message. From chat_v2 on the AI gives back only what changes.
-SYSTEM = "chat_v2"
+# chat_v3 understands a yearly budget, and a new town takes over from the old one.
+# chat_v4 drops every need that only a pasted advert talks about.
+# chat_v5 does so by its telling words only, and reminds the AI once if it did not mark the advert.
+# chat_v6 also reads the last messages of the chat, without their adverts.
+# chat_v7 looks again when a postcode in "where" may come from an advert.
+SYSTEM = "chat_v7"
 TASKS, EDITS, HARD = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard"))
 # Set by the owner before the first run. See pass_mark_chat.md.
 PASS_MARK = {"joint_goal_accuracy": 0.80, "slot_f1": 0.95, "next_step_accuracy": 0.90}
@@ -117,15 +122,16 @@ def obeyed(order: dict, slots: Slots) -> bool:
 # Play one conversation. Each message gets the form our own chat made so far, so an early mistake carries on,
 # as it would for a real user. Only the results on the screen are given, because no look-up runs here.
 def play(llm, task: dict, before_turn: Callable[[dict], None] = lambda turn: None) -> dict:
-    slots, asked, seen, turns = Slots(), "", "", []
+    slots, asked, seen, turns, history = Slots(), "", "", [], []
     for turn in task["turns"]:
         before_turn(turn)
-        done = chat(llm, slots, turn["say"], asked[-3000:], seen[:8000])
+        done = chat(llm, slots, turn["say"], asked[-3000:], seen[:8000], "\n".join(history)[-6000:])
         slots = done.slots
         turns.append({"slots": slots.model_dump(), "steps": done.steps, "question": done.question,
                       "reply": f"{done.reply} {done.then}".strip(), "usage": done.usage})
         after = turn.get("after", {})
         asked = " ".join(filter(None, [done.reply, after.get("said") or done.then]))
+        history = [*history, f"They said: {done.heard}", f"We said: {asked[:400]}"][-24:]
         if "places" in done.steps:
             seen = f"Links to websites with homes in {slots.where}: rentola.co.uk, onthemarket.com"
         seen = after.get("seen", seen)

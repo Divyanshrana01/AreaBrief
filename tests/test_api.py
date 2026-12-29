@@ -208,14 +208,14 @@ CONFIRMED = {"listings": [LISTING], "rules": [RULE]}
 # One message goes in with the hidden form, and what to say and what to fetch comes back.
 def test_chat(monkeypatch):
     monkeypatch.setattr(api, "get_llm", lambda **kwargs: None)
-    monkeypatch.setattr(api, "chat", lambda llm, slots, message, asked, seen: Turn(
+    monkeypatch.setattr(api, "chat", lambda llm, slots, message, asked, seen, history: Turn(
         Slots(rules=[*slots.rules, Rule(**RULE)], listings=slots.listings), "Got it.", ["check"], {}))
     body = {"message": "Up to £700", "slots": {"listings": [LISTING]}}
     found = client.post("/chat", json=body).json()
     assert (found["reply"], found["steps"], found["question"], found["chips"]) == ("Got it.", ["check"], "", [])
     assert found["slots"]["rules"][0]["text"] == "Rent: at most £700 a month" and "usage" not in found
     # The form comes back from the browser, so its size and content are checked again.
-    for bad in ({"message": ""}, {"message": "a" * 6001}, {"seen": "a" * 8001}, {"slots": {"rules": [RULE] * 7}},
+    for bad in ({"message": ""}, {"message": "a" * 6001}, {"seen": "a" * 8001}, {"history": "a" * 6001}, {"slots": {"rules": [RULE] * 7}},
                 {"slots": {"listings": [LISTING] * 7}}, {"slots": {"about_you": ["a" * 101]}}):
         assert client.post("/chat", json=body | bad).status_code == 422
 

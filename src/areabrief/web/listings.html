@@ -142,6 +142,7 @@ const problem = error => error instanceof TypeError ? "Could not reach AreaBrief
 // What the chat knows so far. It is never shown as a form. It lives only in this page, and goes to the server with each message.
 let slots = {about_you: [], deal: "rent", where: "", rules: [], listings: [], cannot_check: [], ours: []};
 let asked = "", seen = "";  // what we said last, and the last results in short, so "the first one" makes sense
+let history = [];  // the last messages in short, so "my first budget" makes sense. Adverts are left out
 let busy = false;
 
 // Text, then buttons with ideas for the next message. Pressing one sends it.
@@ -179,7 +180,7 @@ async function send(message) {
   const spoken = [];
   let understood = false;
   try {
-    const found = await readJson(await post("/chat", {message, slots, asked: asked.slice(-3000), seen: seen.slice(0, 8000)}));
+    const found = await readJson(await post("/chat", {message, slots, asked: asked.slice(-3000), seen: seen.slice(0, 8000), history: history.join("\n").slice(-6000)}));
     understood = true;
     slots = found.slots;
     thinking.remove();
@@ -200,6 +201,7 @@ async function send(message) {
     say(turn, then, chips);
     if (then) spoken.push(then);
     asked = spoken.join(" ");
+    history = [...history, "They said: " + found.heard, "We said: " + asked.slice(0, 400)].slice(-24);
   } catch (error) {
     thinking.remove();
     say(turn, problem(error));
