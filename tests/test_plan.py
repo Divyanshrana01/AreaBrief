@@ -39,9 +39,10 @@ class FakeReader:
         return {"parsed": found, "raw": raw, "parsing_error": "bad shape"}
 
 
-def needs(*rules, about_you=(), where="", cannot_check=(), refused=False, question="", again=False):
+def needs(*rules, about_you=(), where="", cannot_check=(), refused=False, question="", again=False,
+          deal="rent"):
     return NeedsRead(about_you=list(about_you), where=where, rules=list(rules), cannot_check=list(cannot_check),
-                     refused=refused, question=question, again=again)
+                     refused=refused, question=question, again=again, deal=deal)
 
 
 def listings(*found, not_listings=()):
@@ -293,3 +294,38 @@ def test_small_talk_is_checked(bad):
     turn = plan.chat(llm, FULL, "tell me more", "", "LS6 3DS: rent 675")
     assert bad not in turn.reply or not bad.strip()
     assert turn.reply and len(llm.seen[Said]) == 2
+
+
+PRICE = Rule(about="price", measure="", compare="at most", limit=250_000, unit="£")
+HOUSE = Listing(postcode="LS6 3DS", rent=None, per="month", bedrooms=2, price=240_000)
+
+
+# Renting is the normal case. Buying is said out loud, and sets off a new search even when homes were pasted before.
+def test_from_renting_to_buying():
+    assert Slots().deal == "rent" and PRICE.text == "Price: at most £250,000"
+    turn = plan.chat(FakeLLM([needs(PRICE, where="Leeds", deal="buy")], [listings(FLAT)]), FULL, "I want to buy, up to £250k")
+    assert "looking to buy" in turn.reply and turn.steps == ["check", "places"]
+    # "250k" is the user's own number.
+    assert turn.slots.deal == "buy" and turn.slots.ours == []
+
+
+def test_the_budget_question_fits_the_deal():
+    turn = plan.chat(FakeLLM([needs(where="Leeds", deal="buy")]), Slots(), "I want to buy in Leeds")
+    assert "What is the most you can pay?" in turn.then and "rent" not in turn.then
+    turn = plan.chat(FakeLLM([needs(PRICE, where="Leeds", deal="buy")]), turn.slots, "250k", turn.then)
+    assert "most you can pay" not in turn.then
+
+
+# The AI may copy a price written as "£240k", but not invent one.
+def test_asking_prices_are_copied():
+    turn = plan.chat(FakeLLM([needs(PRICE, deal="buy")], [listings(HOUSE)]), Slots(), "up to 250k. 2 bed house LS6 3DS £240k")
+    assert turn.slots.listings == [HOUSE] and turn.steps == ["check"]
+    wrong = HOUSE.model_copy(update={"price": 199_000})
+    llm = FakeLLM([needs(PRICE, deal="buy")], [listings(wrong), listings(HOUSE)])
+    plan.chat(llm, Slots(), "up to 250k. 2 bed house LS6 3DS £240k")
+    assert "price 199000 is not in the text" in llm.seen[ListingsRead][1]
+
+
+def test_a_price_is_never_monthly():
+    with pytest.raises(ValidationError):
+        Rule(about="price", measure="", compare="at most", limit=900, unit="£ a month")

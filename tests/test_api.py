@@ -275,7 +275,7 @@ def test_check_rejects_bad_input():
 # The listings page has the same warning as the front page, and the front page links to it.
 def test_listings_page():
     page = client.get("/listings").text
-    assert "AI can make mistakes" in page and "Find and compare rental homes" in page
+    assert "AI can make mistakes" in page and "Find and compare homes" in page
     assert 'href="/listings"' in client.get("/").text
     assert 'rel = "noopener noreferrer"' in page
     # One box to type in, and no form to fill in.

@@ -35,6 +35,7 @@ NOT_A_START = re.compile(r"/blog\b|\bguide\b|[?&]page=\d", re.IGNORECASE)
 # Towns whose name starts with another town's name.
 OTHER_TOWN = re.compile(r"\w+[\s-]le[\s-]\w+|newcastle[\s-]under[\s-]lyme", re.IGNORECASE)
 # Words that a page with homes on it has in its name. Guides about a town do not.
+FOR_SALE = re.compile(r"\bfor[ -]sale\b|\bto[ -]buy\b", re.IGNORECASE)
 HAS_HOMES = re.compile(r"\b(to|for)[ -]rent\b|\bto[ -]let\b|\brooms\b|\baccommodation\b|\blettings\b", re.IGNORECASE)
 
 
@@ -54,9 +55,11 @@ class PlacesToLook(BaseModel):
 # The words to search for: the size, the town and the budget. Nothing else about the user is sent.
 def home_search(slots: Slots) -> str:
     beds = next((rule.limit for rule in slots.rules if rule.about == "bedrooms" and rule.limit >= 1), None)
-    rent = next((rule.limit for rule in slots.rules if rule.about == "rent" and rule.compare in ("at most", "under")), None)
-    return ((f"{beds:.0f} bedroom " if beds else "") + f"homes to rent in {slots.where}"
-            + (f" under £{rent:.0f} a month" if rent else ""))
+    buying = slots.deal == "buy"
+    budget = next((rule.limit for rule in slots.rules
+                   if rule.about == ("price" if buying else "rent") and rule.compare in ("at most", "under")), None)
+    return ((f"{beds:.0f} bedroom " if beds else "") + f"homes {'for sale' if buying else 'to rent'} in {slots.where}"
+            + (f" under £{budget:.0f}{'' if buying else ' a month'}" if budget else ""))
 
 
 # Send one search to Tavily, or raise an error in plain words. A failed search is not tried again by itself.
@@ -99,7 +102,7 @@ def short_title(title: str) -> str:
 
 
 # Turn search results into a short list of links: about the right town, and one for each website.
-def tidy(pages: list[dict], where: str, students: bool) -> list[Link]:
+def tidy(pages: list[dict], where: str, students: bool, buying: bool = False) -> list[Link]:
     # The words that name the town. Short ones like "on" are skipped, but not "M5".
     town = [word for word in re.findall(r"\w+", where) if len(word) > 2 or re.search(r"\d", word)] or [where]
     names_town = re.compile(r"\b(" + "|".join(map(re.escape, town)) + r")\b", re.IGNORECASE)
@@ -118,7 +121,7 @@ def tidy(pages: list[dict], where: str, students: bool) -> list[Link]:
         if NOT_A_START.search(f"{title} {url}"):
             continue
         # A full postcode in the title or the address means one home. That is fine for a student building.
-        if not students and (POSTCODE.search(f"{title} {url}".replace("-", " ").upper()) or not HAS_HOMES.search(name)):
+        if not students and (POSTCODE.search(f"{title} {url}".replace("-", " ").upper()) or not (FOR_SALE if buying else HAS_HOMES).search(name)):
             continue
         # The shortest address on a site is usually its page for the whole town.
         rank = (not in_name, len(url))
@@ -131,12 +134,12 @@ def tidy(pages: list[dict], where: str, students: bool) -> list[Link]:
 # Find links for the form. Raises RuntimeError with the reason if every search failed.
 def places_to_look(slots: Slots) -> PlacesToLook:
     searches = {"areas": {"query": home_search(slots), "exclude_domains": LEFT_OUT, "country": "united kingdom"}}
-    if is_student(slots):
+    if is_student(slots) and slots.deal == "rent":  # nobody buys a room in a student building
         searches = {"students": {"query": f"student accommodation in {slots.where}", "include_domains": STUDENT_SITES}} | searches
     found, failed = {"students": [], "areas": []}, None
     for name, body in searches.items():
         try:
-            found[name] = tidy(search(body), slots.where, name == "students")
+            found[name] = tidy(search(body), slots.where, name == "students", slots.deal == "buy")
         except RuntimeError as error:
             failed = error
     if failed and not any(found.values()):

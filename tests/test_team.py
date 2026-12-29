@@ -431,3 +431,12 @@ def test_next_step_without_a_simple_fix():
 def test_no_crime_idea_for_manchester():
     chips = next_step(run(FakeLLM(), [flat("M14 6WT")], [RENT])["places"], [RENT])[1]
     assert chips and "crime" not in " ".join(chips)
+
+
+# An asking price is in the listing itself, like a rent.
+def test_asking_price():
+    price = Rule(about="price", measure="", compare="at most", limit=250_000, unit="£")
+    for asked, result in ((240_000, "fits"), (260_000, "misses"), (None, "not sure")):
+        home = Listing(postcode="LS6 3DS", rent=None, per="month", bedrooms=2, price=asked)
+        place = run(FakeLLM(), [home], [price])["places"][0]
+        assert place.result == result

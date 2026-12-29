@@ -329,12 +329,13 @@ def judge(number: int, rule: Rule, proof: Proof) -> Fact:
     return Fact(rule=number, result="fits" if meets(proof.value, rule.limit) else "misses", **proof._asdict())
 
 
-# The rent and the bedrooms are in the listing itself, so no look-up is needed.
+# The rent, the price and the bedrooms are in the listing itself, so no look-up is needed.
 def from_listing(rule: Rule, listing: Listing) -> Proof:
-    value = listing.rent if rule.about == "rent" else listing.bedrooms
+    value, label = {"rent": (listing.rent, "Rent a month"), "price": (listing.price, "Asking price"),
+                    "bedrooms": (listing.bedrooms, "Bedrooms")}[rule.about]
     if value is None:
         return Proof("The listing does not say.")
-    return Proof("Rent a month" if rule.about == "rent" else "Bedrooms", value, "the listing")
+    return Proof(label, value, "the listing")
 
 
 # The looked-up figures worth measuring again: the ones that decide the result, closest to their limit first.

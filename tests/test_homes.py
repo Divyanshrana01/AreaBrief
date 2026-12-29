@@ -124,3 +124,15 @@ def test_guides_are_not_a_start(web):
 def test_town_with_a_longer_name(web):
     web.areas = [page("https://roof.co.uk/to-rent/chester-le-street", "Properties to rent in Chester-le-Street")]
     assert sites(places_to_look(Slots(where="Chester-le-Street")).areas) == ["roof.co.uk"]
+
+
+# A buyer gets homes for sale, with no student buildings and no pages of homes to rent.
+def test_homes_for_sale(monkeypatch):
+    sent = []
+    pages = [{"title": "Houses for sale in Leeds", "url": "https://a.co.uk/for-sale/leeds", "content": ""},
+             {"title": "Houses to rent in Leeds", "url": "https://b.co.uk/to-rent/leeds", "content": ""}]
+    monkeypatch.setattr(homes, "search", lambda body: sent.append(body) or pages)
+    price = Rule(about="price", measure="", compare="at most", limit=250_000, unit="£")
+    found = homes.places_to_look(Slots(where="Leeds", deal="buy", about_you=["Student"], rules=[price]))
+    assert [body["query"] for body in sent] == ["homes for sale in Leeds under £250000"]
+    assert [link.site for link in found.areas] == ["a.co.uk"] and found.students == []

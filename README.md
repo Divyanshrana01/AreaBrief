@@ -77,9 +77,9 @@ This proves that a listed figure came from the records. Code also checks that ev
 summary has something behind it. It cannot tell if two correct figures were swapped between places, so the page also asks
 readers to check important figures.
 
-## Find and compare rental homes
+## Find and compare homes
 
-The "Find a home" page is one chat. You say where you want to live, what you can pay and what you need nearby. Each
+The "Find a home" page is one chat, for renting or buying. You say where you want to live, what you can pay and what you need nearby. Each
 message can fetch results straight away, and they appear in the chat with a suggestion for what to do next:
 
 - **Say a town**, and it finds websites with homes there. Students see student buildings first. It uses

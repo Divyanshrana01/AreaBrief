@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Find and compare rental homes | AreaBrief</title>
+<title>Find and compare homes | AreaBrief</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400..700&display=swap">
 <!-- MapLibre draws the map. The integrity code makes the browser refuse the file if anyone changes it. -->
@@ -140,7 +140,7 @@ const RESULTS = {
 const problem = error => error instanceof TypeError ? "Could not reach AreaBrief. Check that the server is running." : error.message;
 
 // What the chat knows so far. It is never shown as a form. It lives only in this page, and goes to the server with each message.
-let slots = {about_you: [], where: "", rules: [], listings: [], cannot_check: [], ours: []};
+let slots = {about_you: [], deal: "rent", where: "", rules: [], listings: [], cannot_check: [], ours: []};
 let asked = "", seen = "";  // what we said last, and the last results in short, so "the first one" makes sense
 let busy = false;
 
@@ -225,7 +225,7 @@ $("message").addEventListener("keydown", event => {
 
 // The first thing on the page.
 const hello = el("section", null, "turn");
-hello.append(el("h1", "Find and compare rental homes"));
+hello.append(el("h1", "Find and compare homes"));
 say(hello, "Tell me where you want to live, what you can pay and what you need nearby. If you have found some homes, paste them here and I will check them.",
   ["I'm a student looking in Chester, up to £750 a month", "2 bed flat in Leeds under £1,000, near a station", "How much recorded crime is there near CH1 3DN?"]);
 $("log").append(hello);
@@ -253,7 +253,7 @@ async function findPlaces(box) {
   box.append(el("p", "Looking for homes in " + slots.where, "working"));
   const found = await readJson(await post("/places", slots));
   const groups = el("div", null, "groups");
-  for (const [name, links] of [["Student buildings", found.students], ["Websites with homes to rent", found.areas]]) {
+  for (const [name, links] of [["Student buildings", found.students], ["Websites with homes " + (slots.deal === "buy" ? "for sale" : "to rent"), found.areas]]) {
     if (!links.length) continue;
     const group = el("div"), list = el("ul", null, "list");
     for (const link of links) {
@@ -373,7 +373,7 @@ function show(box, answer, rules) {
   const mapped = el("div");
   box.replaceChildren(el("h2", answer.headline), answer.summary ? el("p", answer.summary) : "", mapped, wide,
     ...answer.places.filter(place => place.stopped).map(place => el("p", place.listing.postcode + ": " + place.stopped)),
-    el("p", "Distances are straight lines, not walking routes. Sale prices are for the postcode sector. Rents and bedrooms come from the listing and are not checked.", "soft"), more);
+    el("p", "Distances are straight lines, not walking routes. Past sale prices are for the postcode sector. Rents, asking prices and bedrooms come from the listing and are not checked.", "soft"), more);
   // The table must still show if the map cannot start, for example with graphics turned off.
   try { drawTown(mapped, answer.places); } catch (error) { mapped.remove(); console.error("Map failed to start:", error); }
 }
