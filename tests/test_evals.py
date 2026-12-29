@@ -1,4 +1,6 @@
 # Tests for the baselines, the fault injection and the scoring. No LLM, database or internet.
+import os
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -18,6 +20,16 @@ from areabrief.graph.briefing import write_briefing
 from areabrief.schemas import Briefing, Finding, ToolError
 from areabrief.toollog import ToolCall, ToolLog
 from areabrief.tools.stations import StationsResult
+
+
+# Scored runs make thousands of AI calls. They must not use up the free LangSmith traces, even when .env turns tracing on.
+# This needs a Python of its own, because the setup of these tests already turns tracing off.
+@pytest.mark.parametrize("script", ("run_eval", "run_chat", "run_adverts", "run_team"))
+def test_scored_runs_send_no_traces(script):
+    code = f"import {script}; from langsmith.utils import tracing_is_enabled; print(tracing_is_enabled())"
+    on = os.environ | {"LANGSMITH_TRACING": "true", "LANGSMITH_TRACING_V2": "true"}
+    evals = Path(__file__).parent.parent / "evals"
+    assert subprocess.check_output([sys.executable, "-c", code], cwd=evals, env=on, text=True) == "False\n"
 
 
 def make_briefing(summary="", findings=(), **extra) -> Briefing:

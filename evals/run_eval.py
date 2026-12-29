@@ -17,6 +17,9 @@ import openai
 EVALS = Path(__file__).parent
 # Set before any tool runs: use the recorded replies, never the live APIs.
 os.environ["REPLAY_DIR"] = str(EVALS / "fixtures")
+# Scored runs make thousands of AI calls. The results files hold every answer, so send nothing to LangSmith:
+# the free plan has 5,000 traces a month. This name wins over the ones in .env.
+os.environ["LANGSMITH_TRACING_V2"] = "false"
 
 from faults import tools_for
 from scoring import INPUT_PRICE, OUTPUT_PRICE, score, summarise
