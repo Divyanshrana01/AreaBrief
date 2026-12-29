@@ -102,6 +102,27 @@ function wall() {
   return pen.getImageData(0, 0, 64, 64);
 }
 
+// Drawings for the maps and for the switches on the front page. One drawing serves all, so they always match.
+// They become pictures, which cannot follow day and night, so each has a white edge that shows up on both.
+const INK = warm(5, 14), WHITE = warm(0, 100), GREY = warm(4, 48), RED = shades("red")(58, 42);
+const CAR = `<path d="M6.5 11.2 8 7.6q.4-.9 1.4-.9h5.2q1 0 1.4.9l1.5 3.6q1.2.3 1.2 1.5v3.5h-1.5v1.3h-2v-1.3H8.8v1.3h-2v-1.3H5.3v-3.5q0-1.2 1.2-1.5zM8.3 11h7.4l-1-2.6H9.3z" fill="${WHITE}" fill-rule="evenodd"/>`;
+const ICONS = {
+  store: `<circle cx="12" cy="12" r="10.8" fill="${WHITE}" stroke="${INK}" stroke-width="1.5"/>
+    <path d="M4.8 6.5h2.2l1.9 7.6h7.2l1.7-5.4H7.7" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.8" cy="17.2" r="1.4" fill="${INK}"/><circle cx="15.2" cy="17.2" r="1.4" fill="${INK}"/>`,
+  station: `<circle cx="12" cy="12" r="11" fill="${INK}" stroke="${WHITE}" stroke-width="1.5"/>
+    <path d="M9.8 5.5h4.4q2 0 2 2v5.7q0 1.8-1.8 1.8H9.6q-1.8 0-1.8-1.8V7.5q0-2 2-2z" fill="${WHITE}"/><path d="M9.2 8h5.6v2.7H9.2z" fill="${INK}"/>
+    <circle cx="10" cy="12.8" r=".9" fill="${INK}"/><circle cx="14" cy="12.8" r=".9" fill="${INK}"/>
+    <path d="M9.4 16l-1.5 2.3M14.6 16l1.5 2.3" stroke="${WHITE}" stroke-width="1.4" stroke-linecap="round"/>`,
+  hit: `<circle cx="12" cy="12" r="11" fill="${GREY}" stroke="${WHITE}" stroke-width="1.5"/>${CAR}`,
+  // A fatal collision has another shape as well as another colour, for people who cannot see red.
+  fatal: `<path d="M12 2.2 22.6 21H1.4z" fill="${RED}" stroke="${WHITE}" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M12 9v5.5" stroke="${WHITE}" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.3" fill="${WHITE}"/>`,
+};
+const svg = art => `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">${art}</svg>`;
+// "Chester Rail Station" is too long for a map.
+const stationName = name => name.replace(/ Rail Station$/, "");
+
 // Some people ask their device for less movement. For them the map jumps instead of flying.
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 

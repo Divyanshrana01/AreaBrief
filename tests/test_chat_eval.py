@@ -58,6 +58,9 @@ def test_one_wrong_slot():
     ("Recorded crimes in the latest 12 months", "", "crime: at most 9 in 12 months"),
     ("Fatal or serious road collisions within 500 metres in 2023 to 2025", "", "collisions: at most 9 serious within 500 in 2023 2025"),
     ("Number of pubs", "", "other: at most 9 Number of pubs"),
+    # The words of a university can come in any order.
+    ("Distance to the University of Chester", "metres", "university: at most 9 from University of Chester"),
+    ("Distance to Chester University", "metres", "university: at most 9 from University of Chester"),
 ])
 def test_needs_are_reduced(measure, unit, text):
     rule = Rule(about="place", measure=measure, compare="at most", limit=9, unit=unit)

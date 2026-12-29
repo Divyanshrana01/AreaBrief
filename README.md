@@ -88,10 +88,16 @@ message can fetch results straight away, and they appear in the chat with a sugg
 - **Say you are a student**, and it also opens five student housing sites, copies out the rooms, keeps those that fit and
   shows them on a map. The AI only copies. Code checks that each rent and postcode is on the page, and that a building
   found by name has the right name. A place that is not sure is marked "approximate" or left off the map.
+- **Name your university**, like "within 3 km of the University of Chester". Code measures the distance from each home to
+  its main address, which gets a pin of its own.
+- **Ask for a shop or a station nearby**, and the map also shows the nearest one, its name and how far it is.
 - **Ask what rents are like**, and it gives the official average for the council area, next to the average of the student
   adverts it can read. For a postcode, it uses the adverts within 1 to 3 km of it.
 - **Paste up to 6 homes**, and a small team of agents checks them against what you need.
 - **Ask about a place**, like "what are the shops like near the second one?", and the agent looks it up.
+
+If no room fits, you see the ones that come closest, and a button with the lowest rent on offer. If there are no rooms to
+show, the map shows the town or postcode you asked for.
 
 The AI turns each message into changes to a list of needs that the page keeps in the background. It gives back only the
 changes, so a message about the station cannot alter the rent. If it is not clear which need you mean, it asks. Plain
@@ -240,6 +246,7 @@ To run the tests, which never call the AI: `uv run --env-file .env pytest`
 
 - Northern Ireland is not covered. It uses a different map grid, which the look-ups cannot read yet.
 - Distances are straight lines, not walking or driving routes.
+- Each university has one address here, its main one. Its other campuses are not known.
 - Sale prices cover England and Wales, for 2021 to 2025. They describe a postcode sector such as CH1 2, not one street.
 - Crime data does not cover Scotland, and Greater Manchester Police does not publish its crimes in it.
 - It has no login or limit per visitor yet, so it is not ready to be put online for everyone.
@@ -249,8 +256,11 @@ To run the tests, which never call the AI: `uv run --env-file .env pytest`
 - Contains HM Land Registry data and Department for Transport road safety (STATS19) and station (NaPTAN) data,
   Crown copyright and database right, under the
   [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- University addresses in England from [Get Information about Schools](https://get-information-schools.service.gov.uk/),
+  Department for Education, under the same licence. In Wales and Scotland, from each university's own website.
 - Crime data from [data.police.uk](https://data.police.uk/). Postcode locations from [postcodes.io](https://postcodes.io/).
 - Contains GEOLYTIX Retail Points data, public sector information, Ordnance Survey, Royal Mail and National Statistics
   data, each with its own copyright and database right.
 - Map from [OpenFreeMap](https://openfreemap.org/), OpenMapTiles and
-  [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Places without a postcode are found with
+  [Photon](https://photon.komoot.io/), a search over OpenStreetMap.

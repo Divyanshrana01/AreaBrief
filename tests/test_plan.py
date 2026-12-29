@@ -133,6 +133,17 @@ def test_numbers_we_chose_are_marked():
     assert slots.ours == [2] and slots.rules == [STATION, shops, RENT]
 
 
+# "A mile" and "half a km" are numbers too, so they are the user's own.
+@pytest.mark.parametrize(("message", "metres"), [
+    ("within a mile of a station", 1609), ("one km from a station", 1000), ("half a kilometre from a station", 500),
+    # This is 804.5 metres, so it can be rounded either way.
+    ("Half a mile from a station", 804), ("Half a mile from a station", 805)])
+def test_a_distance_in_words_is_theirs(message, metres):
+    rule = STATION.model_copy(update={"limit": metres})
+    turn = plan.chat(FakeLLM([needs(rule)]), Slots(), message)
+    assert turn.slots.ours == [] and "I chose the number" not in turn.reply
+
+
 # A number we offered and the user said yes to is theirs, not one we chose.
 def test_an_accepted_offer_is_theirs():
     higher = RENT.model_copy(update={"limit": 725})
@@ -288,6 +299,55 @@ def test_steps():
     assert steps(FULL, needs(), remove=[1]) == []
     # A change and a question in one message set off both.
     assert steps(FULL, needs(cheaper, where="Leeds", question=ASKED)) == ["check", "ask"]
+
+
+UNI = Rule(about="place", measure="Distance to the University of Chester", compare="at most", limit=3000, unit="metres")
+
+
+# Homes they pasted earlier are still on the form. Someone who asks for a home now wants new ones, not another check of those.
+def test_asking_for_homes_is_a_search():
+    old = Slots(about_you=["Student"], where="Chester", rules=[RENT], listings=[FLAT])
+    cheaper = RENT.model_copy(update={"limit": 600})
+    message = "studying in chester uni want a rental home within 3 km rangeof the uni and budget is 600 a month"
+    turn = plan.chat(FakeLLM([needs((1, cheaper), UNI, look=True)], [listings()]), old, message)
+    assert turn.steps == ["places"] and turn.slots.listings == [FLAT]
+    assert "Got it: Distance to the University of Chester: at most 3,000 metres." in turn.reply
+    # "3 km" is their own number, so it is not marked as ours.
+    assert turn.slots.rules == [cheaper, UNI] and turn.slots.ours == []
+    # A home in the same message is what they want to know about.
+    turn = plan.chat(FakeLLM([needs(look=True)], [listings(STUDIO)]), old, "I want a studio like this: L15 4HJ £150 pw")
+    assert turn.steps == ["check"]
+
+
+# What they saw last decides what a change is about: the homes we found, or the homes they pasted.
+def test_a_change_is_about_the_last_results():
+    def steps(old, found, seen, message="ok", *homes):
+        return plan.chat(FakeLLM([found], [listings(*homes)]), old, message, "", seen).steps
+
+    rooms, links = plan.ROOMS_FOUND + "Leeds:\n1. {}", plan.LINKS_FOUND + "Leeds: a.co.uk"
+    cheaper, nearer = RENT.model_copy(update={"limit": 600}), STATION.model_copy(update={"limit": 500})
+    assert steps(FULL, needs((1, cheaper)), "") == ["check"]
+    assert steps(FULL, needs((1, cheaper)), rooms) == steps(FULL, needs((1, cheaper)), links) == ["places"]
+    assert steps(FULL, needs(again=True), rooms) == ["places"]
+    # The rooms were measured too, so a new distance needs a new look. Links to websites were not measured.
+    student = Slots(where="Leeds", about_you=["Student"], rules=[RENT, STATION])
+    assert (steps(student, needs((2, nearer)), rooms), steps(student, needs((2, nearer)), links)) == (["places"], [])
+    # A home they paste after a search is checked, also with a new budget in the same message.
+    assert steps(student, needs((1, cheaper)), rooms, PASTED, FLAT, STUDIO) == ["check"]
+
+
+# A university we do not know cannot be measured. The AI hears that once, with the names that come close.
+def test_an_unknown_university_is_sent_back_once():
+    short = UNI.model_copy(update={"measure": "Distance to Chester Uni"})
+    llm = FakeLLM([needs(short), needs(UNI)])
+    turn = plan.chat(llm, Slots(where="Chester"), "within 3 km of chester uni")
+    assert turn.slots.rules == [UNI] and "University of Chester" in llm.seen[NeedsRead][1]
+    llm = FakeLLM([needs(short), needs(short)])
+    assert plan.chat(llm, Slots(where="Chester"), "within 3 km of chester uni").slots.rules == [short]
+    # A short name shares no word with the real one, so the AI is only asked to write it in full.
+    llm = FakeLLM([needs(UNI.model_copy(update={"measure": "Distance to UCL"})), needs(UNI)])
+    plan.chat(llm, Slots(where="London"), "within 3 km of ucl")
+    assert 'no address for "UCL". Write the full name of that university. If' in llm.seen[NeedsRead][1]
 
 
 # Another type of home needs another search. Other facts about the user, or the same type in new words, do not.

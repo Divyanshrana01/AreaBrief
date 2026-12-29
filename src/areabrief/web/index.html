@@ -230,25 +230,6 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 /* ---------- Map ---------- */
 let map, marker, ready;
 
-// Drawings for the map and its switches. One drawing serves both, so they always match.
-// They become pictures, which cannot follow day and night, so each has a white edge that shows up on both.
-const INK = warm(5, 14), WHITE = warm(0, 100), GREY = warm(4, 48), RED = shades("red")(58, 42);
-const CAR = `<path d="M6.5 11.2 8 7.6q.4-.9 1.4-.9h5.2q1 0 1.4.9l1.5 3.6q1.2.3 1.2 1.5v3.5h-1.5v1.3h-2v-1.3H8.8v1.3h-2v-1.3H5.3v-3.5q0-1.2 1.2-1.5zM8.3 11h7.4l-1-2.6H9.3z" fill="${WHITE}" fill-rule="evenodd"/>`;
-const ICONS = {
-  store: `<circle cx="12" cy="12" r="10.8" fill="${WHITE}" stroke="${INK}" stroke-width="1.5"/>
-    <path d="M4.8 6.5h2.2l1.9 7.6h7.2l1.7-5.4H7.7" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="9.8" cy="17.2" r="1.4" fill="${INK}"/><circle cx="15.2" cy="17.2" r="1.4" fill="${INK}"/>`,
-  station: `<circle cx="12" cy="12" r="11" fill="${INK}" stroke="${WHITE}" stroke-width="1.5"/>
-    <path d="M9.8 5.5h4.4q2 0 2 2v5.7q0 1.8-1.8 1.8H9.6q-1.8 0-1.8-1.8V7.5q0-2 2-2z" fill="${WHITE}"/><path d="M9.2 8h5.6v2.7H9.2z" fill="${INK}"/>
-    <circle cx="10" cy="12.8" r=".9" fill="${INK}"/><circle cx="14" cy="12.8" r=".9" fill="${INK}"/>
-    <path d="M9.4 16l-1.5 2.3M14.6 16l1.5 2.3" stroke="${WHITE}" stroke-width="1.4" stroke-linecap="round"/>`,
-  hit: `<circle cx="12" cy="12" r="11" fill="${GREY}" stroke="${WHITE}" stroke-width="1.5"/>${CAR}`,
-  // A fatal collision has another shape as well as another colour, for people who cannot see red.
-  fatal: `<path d="M12 2.2 22.6 21H1.4z" fill="${RED}" stroke="${WHITE}" stroke-width="1.7" stroke-linejoin="round"/>
-    <path d="M12 9v5.5" stroke="${WHITE}" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.3" fill="${WHITE}"/>`,
-};
-const svg = art => `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">${art}</svg>`;
-
 // Which map layers each switch turns on and off, and which are off now.
 const KINDS = {hit: ["hits", "cars", "fatal"], store: ["stores"], station: ["stations"]};
 // Collisions start hidden, because hundreds of dots would cover the streets.
@@ -559,7 +540,9 @@ async function drawMap(data) {
   for (const [name, points] of Object.entries(data.points)) map.getSource(name).setData(dots(points));
   cutDisc();
   map.setLayoutProperty("outside", "visibility", "visible");
-  marker = new maplibregl.Marker({element: el("div", null, "here")}).setLngLat(data.centre).addTo(map);
+  const pin = el("div", null, "here");
+  pin.setAttribute("aria-hidden", "true");  // the label of the map already names the place
+  marker = new maplibregl.Marker({element: pin}).setLngLat(data.centre).addTo(map);
   await drawn();
   if (late()) return;
   raise();
@@ -748,8 +731,7 @@ function choose(index) {
   });
 }
 
-// Shorter names, which are easier to read.
-const stationName = p => p.station.name.replace(/ Rail Station$/, "");
+// A shorter name, which is easier to read.
 const council = p => p.local_authority.replace(/^(.+), City of$/, "City of $1");
 
 // How many of the collisions within 1 km were fatal. info is how serious it was, and 1 means fatal.
@@ -757,7 +739,7 @@ const fatal = p => count(p.points.collisions.filter(([, , info, away]) => info =
 
 // The facts for one place.
 const FACTS = [
-  ["station", p => metres(p.station.distance_m), p => "to " + stationName(p) + " station", "Nearest station"],
+  ["station", p => metres(p.station.distance_m), p => "to " + stationName(p.station.name) + " station", "Nearest station"],
   ["store", p => count(p.stores_1km), () => "grocery stores", "Grocery stores"],
   ["hit", p => count(p.collisions_1km), p => "road collisions, " + fatal(p) + " fatal", "Road collisions"],
 ];
@@ -837,7 +819,7 @@ function showSign() {
       line.append(first);
       for (const p of places) {
         const cell = el("td", value(p));
-        if (kind === "station") cell.append(el("small", stationName(p)));
+        if (kind === "station") cell.append(el("small", stationName(p.station.name)));
         if (kind === "hit") cell.append(el("small", fatal(p) + " fatal"));
         line.append(cell);
       }
@@ -919,7 +901,7 @@ const SAY = {
     r => r.years.length ? "Found " + pieces(r.years.reduce((sum, y) => sum + y.sales, 0), "sale") + " in " + r.sector : "Found no sales in " + r.sector],
   get_collisions: [() => "Counting road collisions", r => "Counted " + pieces(r.total, "road collision") + " within " + metres(r.radius_m)],
   get_crime: [() => "Reading police records", r => "Read " + pieces(r.total, "crime record") + " over " + pieces(r.months.length, "month")],
-  nearest_stations: [() => "Measuring distance to stations", r => "Nearest station is " + r.stations[0].name.replace(/ Rail Station$/, "") + ", " + metres(r.stations[0].distance_m)],
+  nearest_stations: [() => "Measuring distance to stations", r => "Nearest station is " + stationName(r.stations[0].name) + ", " + metres(r.stations[0].distance_m)],
   nearby_groceries: [() => "Counting grocery stores", r => "Counted " + pieces(r.total, "grocery store") + " within " + metres(r.radius_m)],
 };
 // One step while it runs, and the same step when it is done.

@@ -12,8 +12,8 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
-from areabrief.adverts import advert_rents, find_homes, in_short
-from areabrief.around import around
+from areabrief.adverts import MOST_HOMES, advert_rents, find_homes, in_short
+from areabrief.around import around, nearest
 from areabrief.graph.agent import build_graph, route_after_agent, route_after_postcodes
 from areabrief.graph.plan import (
     MAX_LISTINGS,
@@ -29,7 +29,7 @@ from areabrief.homes import PlacesToLook, places_to_look
 from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
-from areabrief.whereabouts import spot_of, town_of
+from areabrief.whereabouts import campuses, for_map, spot_of, town_of
 
 WEB = Path(__file__).parent / "web"
 # shortcut: read from the repo folder, so a hosted copy must include evals/ too.
@@ -184,6 +184,15 @@ def map_data(postcode: Annotated[str, Query(min_length=5, max_length=10)]) -> di
     return result
 
 
+# The nearest shop and station of up to 8 postcodes, for the map of the chat. Much smaller than the answer above.
+@app.get("/nearest")
+def nearest_spots(postcode: Annotated[list[Annotated[str, StringConstraints(max_length=10)]], Query(min_length=1, max_length=MOST_HOMES)]) -> dict:
+    result = nearest(postcode)
+    if isinstance(result, ToolError):
+        raise HTTPException(503, result.error)
+    return result
+
+
 # Plain words for an AI failure.
 def what_went_wrong(error: Exception) -> str:
     if isinstance(error, openai.RateLimitError):
@@ -261,7 +270,8 @@ def places(slots: Slots) -> PlacesToLook:
     if not slots.where:
         raise HTTPException(422, "Say which town or area you want to live in first.")
     try:
-        return places_to_look(slots)
+        # No website names your postcode, so search for its town.
+        return places_to_look(slots.model_copy(update={"where": town_of(slots.where) or slots.where}))
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from None
 
@@ -271,14 +281,16 @@ def places(slots: Slots) -> PlacesToLook:
 def homes(slots: Slots) -> dict:
     if not slots.where:
         raise HTTPException(422, "Say which town or area you want to live in first.")
+    # The place itself and the university they named, so the map has something to show without any homes too.
+    marks = {"place": for_map(slots.where), "campuses": campuses(rule.measure for rule in slots.rules)}
     # The sites we may read are for students only.
     if not is_student(slots) or slots.deal != "rent":
-        return {"homes": [], "read": False}
+        return {"homes": [], "read": False} | marks
     try:
         found = find_homes(get_llm(max_retries=1), slots)
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from None
-    return found.model_dump() | {"read": True, "seen": in_short(found)}
+    return found.model_dump() | marks | {"read": True, "seen": in_short(found, slots.where)}
 
 
 # The average rent in the adverts we can read, for someone who asks what rents are like in a place.
@@ -318,7 +330,8 @@ def team_events(confirmed: Confirmed) -> Iterator[dict]:
         return
     text, chips = next_step(state["places"], confirmed.rules)
     yield {"event": "answer", "headline": state["headline"], "summary": state["summary"], "next": text, "chips": chips,
-           "seen": table(state["places"], confirmed.rules), "places": [place.model_dump() for place in state["places"]]}
+           "seen": table(state["places"], confirmed.rules), "places": [place.model_dump() for place in state["places"]],
+           "campuses": campuses(rule.measure for rule in confirmed.rules)}
 
 
 @app.post("/check")

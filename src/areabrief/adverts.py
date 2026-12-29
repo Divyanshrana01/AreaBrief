@@ -4,6 +4,7 @@
 import hashlib
 import json
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import Literal, NamedTuple
@@ -14,19 +15,37 @@ from pydantic import BaseModel, computed_field
 
 from areabrief.cache import get_or_fetch
 from areabrief.graph.baseline_b import POSTCODE, find_postcodes
-from areabrief.graph.plan import Rule, Slots, ask, home_types, monthly
+from areabrief.graph.plan import (
+    ROOMS_FOUND,
+    Rule,
+    Slots,
+    ask,
+    home_types,
+    monthly,
+)
 from areabrief.graph.team import Fact, Proof, from_listing, judge
 from areabrief.homes import NOT_A_START, search, site_of
 from areabrief.tools.groceries import nearby_groceries
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
 from areabrief.tools.stations import nearest_stations
-from areabrief.whereabouts import MOST_KM, find_place, km_between, telling
+from areabrief.whereabouts import (
+    MOST_KM,
+    centre_of,
+    find_place,
+    km_between,
+    measured_to,
+    telling,
+    to_university,
+    town_of,
+)
 
 # Sites whose own terms do not forbid automated reading. Checked on 2026-12-29: read a site's terms before adding it.
 # For X1 and Hoots no website terms were found, so we show facts and a link only, never their text or pictures.
 READ_SITES = ["truestudent.com", "hellostudent.co.uk", "xeniastudents.com", "x1salesandlettings.com", "hoots.co.uk"]
 MOST_PAGES = 8
 MOST_HOMES = 8
+# How many homes to show when nothing fits.
+MOST_CLOSE = 3
 MOST_ROOMS = 6
 PAGE_CHARS = 12_000
 CACHE_TTL_SECONDS = 24 * 60 * 60
@@ -102,7 +121,8 @@ class Home(BaseModel):
 
 class HomesFound(BaseModel):
     homes: list[Home]
-    left_out: int  # rooms in this town that cost too much or are another type of home
+    fitting: int  # how many buildings fit, counting those that are not in the list
+    left_out: int  # the other rooms in this town, which cost too much or are another type of home
     cheapest: int | None  # the lowest rent among those
     sites: list[str]  # the websites we read
 
@@ -199,10 +219,12 @@ def nearest_station_m(at: PostcodeResult) -> int | None:
     return found.stations[0].distance_m if getattr(found, "stations", None) else None
 
 
-# Measure one need of the user at a place. Stations and shops only: the others can be asked about.
+# Measure one need of the user at a place. Universities, stations and shops only: the others can be asked about.
 def measure(rule: Rule, at: PostcodeResult | None) -> Proof:
     if at is None:
         return Proof("We could not find where this is")
+    if measured_to(rule.measure):
+        return Proof(*to_university(rule.measure, at.easting, at.northing))
     if "railway station" in rule.measure:
         metres = nearest_station_m(at)
         return Proof("No figure") if metres is None else Proof("Nearest railway station", metres, "NaPTAN")
@@ -307,51 +329,75 @@ def advert_rents(llm: ChatOpenAI, where: str, bedrooms: int | None = None, near:
 
 # Find homes for the form. Raises RuntimeError with the reason if nothing could be read.
 def find_homes(llm: ChatOpenAI, slots: Slots) -> HomesFound:
-    adverts, sites = read_adverts(llm, slots.where)
+    # An advert names its town, not your postcode. So for a postcode, search its town and keep only what is near.
+    town = town_of(slots.where) or slots.where
+    near = town != slots.where
+    adverts, sites = read_adverts(llm, town)
+    centre = centre_of(slots.where)
     wanted = home_types(slots)
     kinds = {"room": "rooms", "studio": "studio flats", "flat": "flats", "house": "houses"}
-    in_listing = [rule for rule in slots.rules if rule.about in ("rent", "bedrooms")]
-    buildings: dict[tuple, list[Advert]] = {}
-    too_much: list[int] = []
-    for one in adverts:
-        facts = SimpleNamespace(rent=one.room.rent, price=None, bedrooms=one.home.bedrooms)
-        misses = any(judge(1, rule, from_listing(rule, facts)).result == "misses" for rule in in_listing)
-        if misses or (wanted and kinds[one.home.kind] not in wanted):
-            too_much += [one.room.rent] if one.in_town else []
-        else:
-            buildings.setdefault(one.building, []).append(one)
 
-    centre = next(iter(find_postcodes(slots.where)), "")
-    centre = lookup_postcode(centre) if centre else find_place(slots.where)
-    centre = centre if isinstance(centre, PostcodeResult) else None
-    found = []
-    for (site, _), rooms in buildings.items():
-        home = rooms[0].home
-        at, exact = where_is(rooms[0].building, adverts, slots.where, centre)
-        # A building in another town. Without a place on the map, the page itself must name the town.
-        if at and centre and km_between(at, centre) > MOST_KM:
+    # The needs that the advert itself answers: the rent and the bedrooms.
+    def in_advert(one: Advert) -> list[Fact]:
+        listing = SimpleNamespace(rent=one.room.rent, price=None, bedrooms=one.home.bedrooms)
+        return [judge(number, rule, from_listing(rule, listing)) for number, rule in enumerate(slots.rules, 1) if rule.about in ("rent", "bedrooms")]
+
+    # Put the buildings on the map and measure the other needs.
+    def placed(buildings: dict[tuple, list[Advert]]) -> list[Home]:
+        found = []
+        for (site, _), rooms in buildings.items():
+            rooms = sorted(rooms, key=lambda one: one.room.rent)
+            at, exact = where_is(rooms[0].building, adverts, town, centre)
+            # A building in another town.
+            if at and centre and km_between(at, centre) > (NEAR_KM[-1] if near else MOST_KM):
+                continue
+            # Without a place on the map, the page itself must name the town. That does not show it is near a postcode.
+            if at is None and (near or not any(one.in_town for one in rooms)):
+                continue
+            # What fits needs no words, because the rent is already shown.
+            facts = [fact for fact in in_advert(rooms[0]) if fact.result != "fits"]
+            facts += [judge(number, rule, measure(rule, at)) for number, rule in enumerate(slots.rules, 1) if rule.about == "place"]
+            found.append(Home(name=rooms[0].home.building[:80], site=site, postcode=at.postcode if at else "", exact=exact, facts=facts,
+                              centre=[at.lon, at.lat] if at else None, rooms=[one.room for one in rooms[:MOST_ROOMS]]))
+        return in_order(found)
+
+    right: dict[tuple, list[Advert]] = {}
+    close: dict[tuple, list[Advert]] = {}  # the right type of home, but over the budget or with too few bedrooms
+    others: list[int] = []
+    for one in adverts:
+        is_type = not wanted or kinds[one.home.kind] in wanted
+        if is_type and all(fact.result != "misses" for fact in in_advert(one)):
+            right.setdefault(one.building, []).append(one)
             continue
-        if at is None and not any(one.in_town for one in rooms):
-            continue
-        facts = [judge(number, rule, measure(rule, at)) for number, rule in enumerate(slots.rules, 1) if rule.about == "place"]
-        found.append(Home(name=home.building[:80], site=site, postcode=at.postcode if at else "", exact=exact, facts=facts,
-                          centre=[at.lon, at.lat] if at else None, rooms=sorted((one.room for one in rooms), key=lambda room: room.rent)[:MOST_ROOMS]))
+        others += [one.room.rent] if one.in_town else []
+        if is_type:
+            close.setdefault(one.building, []).append(one)
+
+    found = placed(right)
+    if not found:
+        found = placed(close)[:MOST_CLOSE]
+        others = list((Counter(others) - Counter(room.rent for home in found for room in home.rooms)).elements())
+    return HomesFound(homes=found[:MOST_HOMES], fitting=sum(home.result == "fits" for home in found),
+                      left_out=len(others), cheapest=min(others, default=None), sites=sites)
+
+
+# Join the homes that are one building, and put the best first: those that fit, then the lowest rent.
+def in_order(found: list[Home]) -> list[Home]:
     # Some sites use two names for one building, like "true Salford" and "true Manchester". House numbers tell homes in
     # one street apart, so only names without a number are joined.
     joined: dict[tuple, Home] = {}
     for number, home in enumerate(found):
         same = joined.setdefault((home.site, home.postcode) if home.postcode and not re.search(r"\b\d+\b", home.name) else (number,), home)
         if same is not home:
+            same.facts = min(same, home, key=lambda one: one.rooms[0].rent).facts
             same.rooms = sorted([*same.rooms, *home.rooms], key=lambda room: room.rent)[:MOST_ROOMS]
-    found = list(joined.values())
     order = ["fits", "not sure", "misses"]
-    found.sort(key=lambda home: (order.index(home.result), home.rooms[0].rent))
-    return HomesFound(homes=found[:MOST_HOMES], left_out=len(too_much), cheapest=min(too_much, default=None),
-                      sites=sites)
+    return sorted(joined.values(), key=lambda home: (order.index(home.result), home.rooms[0].rent))
 
 
-# The homes in short, so the chat understands "the second one".
-def in_short(found: HomesFound) -> str:
-    return "\n".join(f"{number}. " + json.dumps({"name": home.name, "postcode": home.postcode or "not known", "fits": home.result,
-                                                "rooms": [f"{room.what} £{room.rent} a month" for room in home.rooms]})
-                     for number, home in enumerate(found.homes, 1))
+# The homes in short, so the chat understands "the second one". Empty if there are none.
+def in_short(found: HomesFound, where: str) -> str:
+    lines = [f"{number}. " + json.dumps({"name": home.name, "postcode": home.postcode or "not known", "fits": home.result,
+                                         "rooms": [f"{room.what} £{room.rent} a month" for room in home.rooms]})
+             for number, home in enumerate(found.homes, 1)]
+    return "\n".join([f"{ROOMS_FOUND}{where}:", *lines]) if lines else ""

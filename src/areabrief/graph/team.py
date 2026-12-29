@@ -25,6 +25,7 @@ from areabrief.schemas import ToolError
 from areabrief.toollog import ToolCall, ToolLog
 from areabrief.tools import TOOLS
 from areabrief.tools.sale_prices import OUTSIDE
+from areabrief.whereabouts import measured_to, to_university
 
 
 # The most one agent may use. Each agent has its own share, so they cannot overspend together.
@@ -361,9 +362,12 @@ def compare(fact: Fact, second: Proof | None) -> Fact:
 
 
 # Join names the way people write them: "A, B and C".
-def _names(places: list[Place]) -> str:
-    names = [place.listing.postcode for place in places]
+def _join(names: list[str]) -> str:
     return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+
+
+def _names(places: list[Place]) -> str:
+    return _join([place.listing.postcode for place in places])
 
 
 # The most important sentence is written by code, so it can never be wrong about which listings fit.
@@ -387,6 +391,18 @@ def next_step(places: list[Place], rules: list[Rule]) -> tuple[str, list[str]]:
         covered = " ".join(rule.measure for rule in rules) + (" crime" if home.get("local_authority") in NO_CRIME_DATA else "")
         return (f"Do you want to know more about {_names(fits)}? You can also change what you need, or paste another home.",
                 ideas(first.listing.postcode, covered) if home else [])
+
+    # A home sent without its rent or its size cannot be checked for that, so ask for it.
+    unknown = [(rules[fact.rule - 1].about, place.listing.postcode) for place in places if place.result == "not sure"
+               for fact in place.facts if fact.value is None and rules[fact.rule - 1].about != "place"]
+    if unknown:
+        about, first = unknown[0]
+        name, example = {"rent": ("rent", "is £600 a month"), "price": ("price", "is £250,000"),
+                         "bedrooms": ("number of bedrooms", "has 2 bedrooms")}[about]
+        codes = list(dict.fromkeys(code for missing, code in unknown if missing == about))
+        text = (f"I do not know the {name} of {_join(codes)}. Tell me, like \"{first} {example}\", and I will check again. "
+                "You can also ask me to look for new homes.")
+        return text, ["Look for new homes"]
 
     # The home that is closest to fitting: it misses one need only, by the smallest share of the limit.
     near = []
@@ -462,13 +478,18 @@ def build_team(llm: ChatOpenAI, tools: dict[str, Callable] = TOOLS, seconds: flo
             if not home.ok:
                 reason = (f"We could not find {code}." if "404" in home.result["error"]
                           else "The postcode look-up failed, so we have no figure.")
-            elif numbers:
-                jobs = [Job(rules[number - 1].measure, rules[number - 1].unit, code) for number in numbers]
-                found, usage, stopped = work(
-                    llm, log, jobs, {code: home.result}, SCOUT, deadline,
-                    lambda names: tell({"who": "scout", "postcode": code, "tools": names}))
-                # The scout counted only the looked-up rules, so turn its numbers back into rule numbers.
-                proofs |= {numbers[item - 1]: proof for item, proof in found.items()}
+            else:
+                # The address of a university is on our own list, so code measures that and no AI is asked.
+                proofs |= {number: Proof(*to_university(rules[number - 1].measure, home.result["easting"], home.result["northing"]))
+                           for number in numbers if measured_to(rules[number - 1].measure)}
+                numbers = [number for number in numbers if number not in proofs]
+                if numbers:
+                    jobs = [Job(rules[number - 1].measure, rules[number - 1].unit, code) for number in numbers]
+                    found, usage, stopped = work(
+                        llm, log, jobs, {code: home.result}, SCOUT, deadline,
+                        lambda names: tell({"who": "scout", "postcode": code, "tools": names}))
+                    # The scout counted only the looked-up rules, so turn its numbers back into rule numbers.
+                    proofs |= {numbers[item - 1]: proof for item, proof in found.items()}
         nothing = Proof(reason or stopped or "We could not prove a figure for this.")
         facts = [judge(number, rule, proofs.get(number, nothing)) for number, rule in enumerate(rules, 1)]
         place = Place(number=state["number"], listing=listing, facts=facts, calls=log.calls, stopped=stopped)

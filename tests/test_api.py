@@ -1,20 +1,22 @@
 # Tests for the web API, with a fake agent so nothing calls OpenAI.
 import json
+import os
 from contextlib import nullcontext
 from types import SimpleNamespace
 
 import httpx
 import openai
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
 from areabrief import api, around
 from areabrief.around import to_lon_lat
-from areabrief.graph.plan import Rule, Slots, Turn
+from areabrief.graph.plan import LINKS_FOUND, Rule, Slots, Turn
 from areabrief.homes import Link, PlacesToLook
 from areabrief.schemas import Briefing, ToolError
-from areabrief.tools import TOOLS
+from areabrief.tools import TOOLS, groceries, stations
 from areabrief.tools.postcode import PostcodeResult
 
 client = TestClient(api.app)
@@ -199,6 +201,60 @@ def test_around_facts(monkeypatch):
     assert "Northern Ireland" in around.around("BT1 5GS").error
 
 
+# The map of the chat shows the nearest shop and station. They must be the ones the look-ups give, or the map and the
+# words would not agree. The small tables below are temporary, and hide the real ones only for this connection.
+def test_nearest(monkeypatch):
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        pytest.skip("needs Postgres: run with uv run --env-file .env pytest")
+    town = SimpleNamespace(postcode="CH1 2HU", easting=340000, northing=366000, lat=53.19, lon=-2.89)
+    hills = SimpleNamespace(postcode="LL55 4UL", easting=340000, northing=380000, lat=53.32, lon=-2.89)
+    belfast = SimpleNamespace(postcode="BT1 5GS", easting=340000, northing=366000, lat=54.6, lon=-5.93)
+    places = {"ch1 2hu": town, "LL55 4UL": hills, "BT1 5GS": belfast}
+    monkeypatch.setitem(around.TOOLS, "lookup_postcode", lambda code: places.get(code, ToolError(error="not found")))
+    with psycopg.connect(url) as conn:
+        for module in (around, groceries, stations):
+            monkeypatch.setattr(module, "get_connection", lambda: nullcontext(conn))
+        conn.execute("CREATE TEMP TABLE grocery_stores (store_name text, easting int, northing int, retailer text DEFAULT 'x', fascia text, size_band text)")
+        conn.execute("CREATE TEMP TABLE rail_stations (name text, easting int, northing int, atco_code text DEFAULT 'x')")
+        # Two shops are 30 m away, so the first name counts.
+        conn.execute("INSERT INTO grocery_stores VALUES ('Tesco', 340030, 366000), ('Aldi', 340000, 366030), ('Lidl', 340900, 366000)")
+        conn.execute("INSERT INTO rail_stations VALUES ('Chester Rail Station', 340300, 366401), ('Bache Rail Station', 340000, 368000)")
+
+        found = around.nearest(["ch1 2hu", "LL55 4UL", "BT1 5GS", "ZZ99 9ZZ"])
+        assert list(found) == ["ch1 2hu", "LL55 4UL"]
+        near, far = found.values()
+        assert (near["postcode"], near["centre"]) == ("CH1 2HU", [-2.89, 53.19])
+        shop, station = near["spots"]
+        assert (shop["kind"], shop["name"], shop["metres"]) == ("store", "Aldi", 30)
+        assert (station["kind"], station["name"], station["metres"]) == ("station", "Chester Rail Station", 501)
+        assert station["centre"] == to_lon_lat(53.19, -2.89, 300, 401)
+        for place, spots in ((town, near["spots"]), (hills, far["spots"])):
+            shops = groceries.nearby_groceries(place.easting, place.northing, groceries.MAX_RADIUS_M).stores[:1]
+            trains = stations.nearest_stations(place.easting, place.northing, 1).stations
+            assert [(one["name"], one["metres"]) for one in spots] == [
+                *((one.store_name, one.distance_m) for one in shops), *((one.name, one.distance_m) for one in trains)]
+        # No shop within the distance that the look-up covers. A station always has a nearest one.
+        assert [one["kind"] for one in far["spots"]] == ["station"]
+
+
+# The page sends all postcodes of one answer at once. A database that is down is a clear message, not a crash.
+def test_nearest_address(monkeypatch):
+    monkeypatch.setattr(api, "nearest", lambda codes: {code: {"spots": []} for code in codes})
+    asked = {"postcode": ["CH1 2HU", "LS6 3DS"]}
+    assert client.get("/nearest", params=asked).json() == {"CH1 2HU": {"spots": []}, "LS6 3DS": {"spots": []}}
+    for bad in ([], ["CH1 2HU"] * 9, ["a" * 11]):
+        assert client.get("/nearest", params={"postcode": bad}).status_code == 422
+    monkeypatch.undo()
+
+    def broken():
+        raise psycopg.OperationalError("database is down")
+
+    monkeypatch.setattr(around, "get_connection", broken)
+    reply = client.get("/nearest", params=asked)
+    assert reply.status_code == 503 and "records database" in reply.json()["detail"]
+
+
 # What the listings page sends back once the user has confirmed the rules.
 LISTING = {"postcode": "LS6 3DS", "rent": 600, "per": "month", "bedrooms": 1}
 RULE = {"about": "rent", "measure": "Rent", "compare": "at most", "limit": 700, "unit": "£ a month"}
@@ -233,9 +289,13 @@ def test_chat_failure(monkeypatch):
 # The button that finds places to look needs a town, and says in plain words why it failed.
 def test_places(monkeypatch):
     link = Link(title="Flats to rent in Leeds", url="https://a.co.uk/leeds", site="a.co.uk")
-    monkeypatch.setattr(api, "places_to_look", lambda slots: PlacesToLook(students=[], areas=[link]))
-    assert client.post("/places", json={"where": "Leeds"}).json() == {"students": [], "areas": [link.model_dump()]}
+    monkeypatch.setattr(api, "places_to_look", lambda slots: PlacesToLook(where=slots.where, students=[], areas=[link]))
+    monkeypatch.setattr(api, "town_of", lambda place: {"CH1 3DN": "Chester", "ZZ1 1ZZ": ""}.get(place, place))
+    assert client.post("/places", json={"where": "Leeds"}).json() == {"where": "Leeds", "students": [], "areas": [link.model_dump()]}
     assert client.post("/places", json={"where": " "}).status_code == 422
+    # No website names your postcode, so the search is about its town. Without an answer about the town, it stays as it is.
+    assert client.post("/places", json={"where": "CH1 3DN"}).json()["where"] == "Chester"
+    assert client.post("/places", json={"where": "ZZ1 1ZZ"}).json()["where"] == "ZZ1 1ZZ"
 
     def fail(slots):
         raise RuntimeError("The web search did not answer. Try again.")
@@ -263,6 +323,7 @@ def test_check(monkeypatch):
     # What to say next, and the results in short, so the next message can be about them.
     assert "LS6 3DS" in answer["next"] and answer["chips"] and "£600" not in answer["seen"] and "600" in answer["seen"]
     assert answer["places"][0]["centre"] == [-1.5, 53.8]  # longitude first, as web maps want it
+    assert answer["campuses"] == []
 
 
 # The page sends the rules back, so they are checked again here. Bad ones never reach an agent.
@@ -278,6 +339,8 @@ def test_listings_page():
     assert "AI can make mistakes" in page and "Find and compare homes" in page
     assert 'href="/listings"' in client.get("/").text
     assert 'rel = "noopener noreferrer"' in page
+    # The server reads these words to know that a search was the last thing on the screen.
+    assert LINKS_FOUND in page
     # One box to type in, and no form to fill in.
     assert page.count("<textarea") == 1 and "Your search" not in page and "Get results" not in page
 
@@ -294,10 +357,17 @@ def test_map_file():
 def test_homes(monkeypatch):
     from areabrief.adverts import HomesFound
     monkeypatch.setattr(api, "get_llm", lambda **settings: None)
-    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=[], left_out=2, cheapest=780, sites=["hoots.co.uk"]))
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=[], fitting=0, left_out=2, cheapest=780, sites=["hoots.co.uk"]))
+    monkeypatch.setattr(api, "for_map", lambda where: {"name": where})
     student = {"where": "Leeds", "about_you": ["Student"]}
-    assert client.post("/homes", json=student).json()["read"] is True
-    assert client.post("/homes", json={"where": "Leeds"}).json() == {"homes": [], "read": False}
+    found = client.post("/homes", json=student).json()
+    # The map always gets the place they look in, so there is a map without any homes too.
+    assert found["read"] is True and found["place"] == {"name": "Leeds"}
+    # The map also shows the university they named.
+    monkeypatch.setattr(api, "campuses", lambda measures: [{"name": name} for name in measures])
+    uni = {"about": "place", "measure": "Distance to the University of Leeds", "compare": "at most", "limit": 2000, "unit": "metres"}
+    assert client.post("/homes", json=student | {"rules": [uni]}).json()["campuses"] == [{"name": uni["measure"]}]
+    assert client.post("/homes", json={"where": "Leeds"}).json() == {"homes": [], "read": False, "place": {"name": "Leeds"}, "campuses": []}
     assert client.post("/homes", json=student | {"deal": "buy"}).json()["read"] is False
     assert client.post("/homes", json={"about_you": ["Student"]}).status_code == 422
 

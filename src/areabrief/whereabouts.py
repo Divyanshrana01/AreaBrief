@@ -1,10 +1,14 @@
 # Finds where a town, a street or a named building is, when there is no postcode.
 # It uses Photon, a free search over OpenStreetMap. Photon always gives its best guess, even a wrong one,
 # so code only accepts a place whose name matches what was asked for.
+# Universities have a list of their own, because Photon often picks one of their smaller sites.
+import csv
 import re
 import threading
 import time
+from collections.abc import Iterable
 from math import cos, hypot, radians
+from pathlib import Path
 from urllib.parse import quote
 
 import httpx
@@ -27,6 +31,11 @@ SAME_STREET_KM = 1
 # Words that do not tell one place from another.
 FILLER = {"the", "at", "in", "of", "and", "flat", "apartment", "apartments", "student", "students", "accommodation", "house", "room", "rooms"}
 SHORT = {"st": "street", "rd": "road", "ave": "avenue", "ln": "lane"}
+# The first half of a postcode, like "M5" or "EC1A".
+DISTRICT = re.compile(r"[A-Z]{1,2}\d[A-Z\d]?", re.IGNORECASE)
+# Each university with the postcode of its main address. England comes from the government's register Get Information
+# about Schools (December 2026, Open Government Licence). Wales and Scotland: the address each university gives itself.
+LIST = Path(__file__).parent / "universities.csv"
 
 _turn = threading.Lock()
 _last = 0.0
@@ -36,6 +45,11 @@ _last = 0.0
 def telling(name: str) -> set[str]:
     words = re.findall(r"[a-z0-9]+", re.sub(r"['’]", "", name.lower()))
     return {SHORT.get(word, word) for word in words if not word.isdigit()} - FILLER
+
+
+# The postcode of each university, found by the telling words of its name, in any order.
+with LIST.open(newline="") as file:
+    UNIVERSITIES = {frozenset(telling(row["name"])): row for row in csv.DictReader(file)}
 
 
 def _ask(text: str) -> list[dict]:
@@ -66,30 +80,61 @@ def _closest(lon: float, lat: float) -> list[dict]:
         return []
 
 
-# The town a postcode is in, like "Chester" for "CH1 3DN". Anything else is already a name.
+# The postcode a text is about. For the first half of one, like "M5", it is the postcode closest to the middle of that part.
+# Empty for anything else, like the name of a town.
+def _code_of(place: str) -> str:
+    codes, half = find_postcodes(place), place.strip().upper()
+    if codes or not DISTRICT.fullmatch(half):
+        return codes[0] if codes else ""
+    try:
+        middle = get_or_fetch("district:" + half, CACHE_TTL_SECONDS,
+                              lambda: get_json(f"https://api.postcodes.io/outcodes/{half}"))["result"]
+        return _closest(middle["longitude"], middle["latitude"])[0]["postcode"]
+    except Exception:  # noqa: BLE001  it only looks like a postcode, or there was no answer
+        return ""
+
+
+# The town a postcode is in, like "Chester" for "CH1 3DN" or "CH1". Anything else is already a name.
 def town_of(place: str) -> str:
-    codes = find_postcodes(place)
-    if not codes:
+    code = _code_of(place)
+    if not code:
         return place
     try:
-        found = get_or_fetch("town:" + codes[0], CACHE_TTL_SECONDS,
-                             lambda: get_json(f"https://api.postcodes.io/postcodes/{quote(codes[0])}"))["result"]
+        found = get_or_fetch("town:" + code, CACHE_TTL_SECONDS,
+                             lambda: get_json(f"https://api.postcodes.io/postcodes/{quote(code)}"))["result"]
     except Exception:  # noqa: BLE001  the caller says that the town was not found
         return ""
     # "bua" is the built-up area. A village may have none, so its council area is used.
     return found.get("bua") or found.get("admin_district") or ""
 
 
-# The spot of a postcode, or None if the text names no postcode or it does not exist.
+# The spot of a postcode, or of the first half of one. None if the text names neither, or it does not exist.
 def spot_of(place: str) -> PostcodeResult | None:
-    codes = find_postcodes(place)
-    found = lookup_postcode(codes[0]) if codes else None
-    return found if isinstance(found, PostcodeResult) else None
+    code = _code_of(place)
+    found = lookup_postcode(code) if code else None
+    if not isinstance(found, PostcodeResult):
+        return None
+    # "M5" stays "M5", because nobody typed the postcode in the middle of it.
+    return found if find_postcodes(place) else found.model_copy(update={"postcode": place.strip().upper()})
 
 
 # How far apart two points are, in kilometres. Good enough within Great Britain.
 def km_between(one: PostcodeResult, other: PostcodeResult) -> float:
     return hypot((one.lon - other.lon) * 111.3 * cos(radians(one.lat)), (one.lat - other.lat) * 111.2)
+
+
+# The answers where someone can want to live, best first: a town, an area, a street or near a station.
+# Anything else is left out, because a shop can be called anything.
+# The middle of a council area can be far from the middle of its town: 4 km for Manchester.
+# So when the best answer is an area, the town of the same name inside it goes first.
+def _areas(answers: list[dict]) -> list[dict]:
+    answers = [one for one in answers if one.get("osm_key") in ("place", "boundary", "railway") or one.get("type") == "street"]
+    if not answers or not answers[0].get("extent"):
+        return answers
+    west, north, east, south = answers[0]["extent"]
+    towns = [one for one in answers[1:] if one.get("osm_key") == "place" and one.get("name") == answers[0].get("name")
+             and west <= one["at"][0] <= east and south <= one["at"][1] <= north]
+    return towns[:1] + answers
 
 
 # The place, as its nearest postcode, or None if nothing found has the right name.
@@ -99,9 +144,11 @@ def find_place(name: str, town: str = "", near: PostcodeResult | None = None) ->
     if not wanted:
         return None
     matches: list[PostcodeResult] = []
-    for found in _ask(f"{name}, {town}" if town else name):
+    for found in _ask(f"{name}, {town}") if town else _areas(_ask(name)):
         words = telling(" ".join(str(found.get(key) or "") for key in ("name", "street", "district", "city", "county")))
-        if not wanted <= words:
+        # An area must match by its own name: "north London" is not North Greenford in London.
+        own = telling(found.get("name") or "")
+        if not wanted <= words or not (town or wanted <= own or own <= wanted):
             continue
         lon, lat = found["at"]
         closest = _closest(lon, lat)
@@ -114,3 +161,44 @@ def find_place(name: str, town: str = "", near: PostcodeResult | None = None) ->
     if town and any(km_between(matches[0], other) > SAME_STREET_KM for other in matches[1:]):
         return None
     return matches[0] if matches else None
+
+
+# The place someone wants to live in, as one point: their postcode, or the middle of a town. None if we cannot find it.
+# Half a postcode is never searched by name, because the search would find a caravan called "M5" in another county.
+def centre_of(where: str) -> PostcodeResult | None:
+    return spot_of(where) or (None if DISTRICT.fullmatch(where.strip()) else find_place(where))
+
+
+# The same place for the map. "postcode" is empty when it is the middle of a larger area.
+def for_map(where: str) -> dict | None:
+    at, code = centre_of(where), next(iter(find_postcodes(where)), "")
+    return {"name": code or where, "postcode": code, "centre": [at.lon, at.lat]} if at else None
+
+
+# The place that a need is measured to, like "University of Chester". Empty for the nearest station or shop, and for other needs.
+def measured_to(measure: str) -> str:
+    found = re.match(r"distance to (?!(?:the )?nearest\b)(?:the )?(.+)", measure.strip(), re.IGNORECASE)
+    return found[1] if found else ""
+
+
+# The main address of a university. None if the name is not on our list, because a wrong address is worse than none.
+# shortcut: one address for each university. Add a line to the list for a campus in another town.
+def university(name: str) -> PostcodeResult | None:
+    row = UNIVERSITIES.get(frozenset(telling(name)))
+    return spot_of(row["postcode"]) if row else None
+
+
+# How far a point on the British map grid is from the university in a need, in a straight line: what was measured,
+# the metres and the source. With no answer there are only words, which say why.
+def to_university(measure: str, easting: int, northing: int) -> tuple:
+    name = measured_to(measure)
+    at = university(name)
+    if at is None:
+        return (f"We do not know where {name} is.",)
+    return f"{name}, {at.postcode}", round(hypot(easting - at.easting, northing - at.northing)), at.source
+
+
+# The universities in a list of needs, as places for the map.
+def campuses(measures: Iterable[str]) -> list[dict]:
+    names = dict.fromkeys(name for name in map(measured_to, measures) if name)
+    return [{"name": name, "postcode": at.postcode, "centre": [at.lon, at.lat]} for name in names if (at := university(name))]

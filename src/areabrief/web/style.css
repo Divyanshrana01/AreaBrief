@@ -18,7 +18,7 @@
   --good: hsl(var(--green) 58% 25%);
   --bad: hsl(var(--red) 58% 42%);
   --part: hsl(var(--warm) 100% 25%);
-  --here: hsl(var(--violet) 62% 46%);  /* the pin on your postcode, and nothing else, so it is easy to find */
+  --here: hsl(var(--violet) 62% 46%);  /* the pin on your own postcode or university, and nothing else, so it is easy to find */
   /* A shadow has the hue of the ground below it. Black would look dirty there. */
   --shadow: hsl(var(--warm) 35% 22% / .3);
 

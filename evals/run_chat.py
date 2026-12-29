@@ -29,6 +29,7 @@ from scoring import INPUT_PRICE, OUTPUT_PRICE
 from areabrief.graph.agent import add_usage
 from areabrief.graph.plan import Rule, Slots, chat, is_student
 from areabrief.llm import MODEL, get_llm
+from areabrief.whereabouts import UNIVERSITIES, measured_to, telling
 
 # Give the chat a new name whenever it changes, so two versions never share a results file.
 # chat_v1 rewrote the whole form after every message. From chat_v2 on the AI gives back only what changes.
@@ -39,7 +40,8 @@ from areabrief.llm import MODEL, get_llm
 # chat_v7 looks again when a postcode in "where" may come from an advert.
 # chat_v8 searches again for another type of home, answers what rents usually are, and takes the town from a university.
 # chat_v9 gives rents in fewer words. What the AI is told did not change.
-SYSTEM = "chat_v9"
+# chat_v10 measures the distance to a university, and looks for new homes when asked, also with old ones on the form.
+SYSTEM = "chat_v10"
 TASKS, EDITS, HARD = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard"))
 # Set by the owner before the first run. See pass_mark_chat.md.
 PASS_MARK = {"joint_goal_accuracy": 0.80, "slot_f1": 0.95, "next_step_accuracy": 0.90}
@@ -65,6 +67,8 @@ def need(rule: Rule) -> tuple[str, str]:
         return "shop distance", limit
     if "distance" in text and "station" in text:
         return "station", limit
+    if known := UNIVERSITIES.get(frozenset(telling(measured_to(rule.measure)))):
+        return "university", f"{limit} from {known['name']}"
     return "other", f"{limit} {rule.measure}"
 
 

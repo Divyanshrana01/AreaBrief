@@ -153,3 +153,12 @@ def test_words_not_only_colour():
     front = FILES["index.html"]
     assert "A triangle marks a fatal one" in front and "do not rely on it" in front
     assert "Does not fit" in FILES["listings.html"] and "Check before you pay" in FILES["listings.html"]
+
+
+# The map library makes every pin a button called "Map marker", which no key can reach. The label of the map says more,
+# so screen readers skip the pins.
+@pytest.mark.parametrize("name", ("index.html", "listings.html"))
+def test_pins_are_not_fake_buttons(name):
+    code = FILES[name]
+    before = [code[max(0, found.start() - 700):found.start()] for found in re.finditer(r"new maplibregl\.Marker\(", code)]
+    assert before and all('"aria-hidden", "true"' in text for text in before)

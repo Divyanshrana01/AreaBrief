@@ -8,6 +8,7 @@ import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 from pydantic import BaseModel
 
+from areabrief import whereabouts
 from areabrief.graph import team
 from areabrief.graph.plan import Listing, Rule
 from areabrief.graph.team import Comparison, build_team, next_step
@@ -440,3 +441,34 @@ def test_asking_price():
         home = Listing(postcode="LS6 3DS", rent=None, per="month", bedrooms=2, price=asked)
         place = run(FakeLLM(), [home], [price])["places"][0]
         assert place.result == result
+
+
+UNI = Rule(about="place", measure="Distance to the University of Chester", compare="at most", limit=5, unit="metres")
+
+
+# Code has the address of the university, so it measures the distance itself. No AI is asked, and nothing needs a second check.
+def test_distance_to_a_university(monkeypatch):
+    # 3 east and 4 north of the fake LS6 3DS.
+    spot = Home(postcode="CH1 4BJ", easting=4, northing=5, lat=4, lon=4, local_authority="Cheshire West and Chester")
+    monkeypatch.setattr(whereabouts, "university", lambda name: spot if name == "University of Chester" else None)
+    llm = FakeLLM()
+    fact = run(llm, [flat()], [UNI])["places"][0].facts[0]
+    assert (fact.value, fact.result, fact.label, fact.source) == (5, "fits", "University of Chester, CH1 4BJ", "postcodes.io")
+    assert llm.chats == []
+    # With another need beside it, the scout is asked about that one only, and each figure lands on its own need.
+    facts = run(FakeLLM(), [flat()], [UNI.model_copy(update={"limit": 4}), STORES])["places"][0].facts
+    assert [(fact.value, fact.result) for fact in facts] == [(5, "misses"), (6, "fits")]
+    lost = run(FakeLLM(), [flat()], [UNI.model_copy(update={"measure": "Distance to Hogwarts"})])["places"][0].facts[0]
+    assert (lost.result, lost.label) == ("no data", "We do not know where Hogwarts is.")
+
+
+# A home sent without its rent can never be shown to fit, so ask for the rent and offer to look for other homes.
+def test_next_step_asks_for_what_the_listing_left_out():
+    homes = [flat(rent=None), flat("L15 4HJ", None)]
+    text, chips = next_step(run(FakeLLM(), homes, [RENT])["places"], [RENT])
+    assert text.startswith("I do not know the rent of LS6 3DS and L15 4HJ.") and '"LS6 3DS is £600 a month"' in text
+    assert chips == ["Look for new homes"]
+    beds = Rule(about="bedrooms", measure="", compare="at least", limit=2, unit="")
+    home = Listing(postcode="LS6 3DS", rent=None, per="month", bedrooms=None)
+    text, _ = next_step(run(FakeLLM(), [home], [beds])["places"], [beds])
+    assert text.startswith("I do not know the number of bedrooms of LS6 3DS.") and '"LS6 3DS has 2 bedrooms"' in text

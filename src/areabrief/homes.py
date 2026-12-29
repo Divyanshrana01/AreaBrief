@@ -49,6 +49,7 @@ class Link(BaseModel):
 
 # What the page gets back.
 class PlacesToLook(BaseModel):
+    where: str  # the town we searched for
     students: list[Link]
     areas: list[Link]
 
@@ -62,7 +63,8 @@ def home_search(slots: Slots) -> str:
     kind = kinds.pop() if len(kinds) == 1 else "homes"
     budget = next((rule.limit for rule in slots.rules
                    if rule.about == ("price" if buying else "rent") and rule.compare in ("at most", "under")), None)
-    return ((f"{beds:.0f} bedroom " if beds else "") + f"{kind} {'for sale' if buying else 'to rent'} in {slots.where}"
+    # Without "UK", a search for Lincoln finds only homes in Nebraska.
+    return ((f"{beds:.0f} bedroom " if beds else "") + f"{kind} {'for sale' if buying else 'to rent'} in {slots.where}, UK"
             + (f" under £{budget:.0f}{'' if buying else ' a month'}" if budget else ""))
 
 
@@ -148,4 +150,4 @@ def places_to_look(slots: Slots) -> PlacesToLook:
             failed = error
     if failed and not any(found.values()):
         raise failed
-    return PlacesToLook(**found)
+    return PlacesToLook(where=slots.where, **found)

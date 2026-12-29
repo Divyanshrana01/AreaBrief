@@ -45,7 +45,7 @@ def test_what_is_searched(web):
     places_to_look(STUDENT)
     students, areas = web.asked
     assert "Chester" in students["query"] and "iqstudentaccommodation.com" in students["include_domains"]
-    assert areas["query"] == "2 bedroom homes to rent in Chester under £700 a month"
+    assert areas["query"] == "2 bedroom homes to rent in Chester, UK under £700 a month"
     assert {"rightmove.co.uk", "zoopla.co.uk", "openrent.co.uk"} <= set(areas["exclude_domains"])
     # What the user said about themselves stays here.
     assert "asthma" not in str(web.asked)
@@ -55,7 +55,7 @@ def test_what_is_searched(web):
 @pytest.mark.parametrize("about_you", [[], ["Nurse"], ["Not a student"], ["No longer a student"]])
 def test_only_students_get_student_housing(web, about_you):
     found = places_to_look(Slots(about_you=about_you, where="Leeds"))
-    assert len(web.asked) == 1 and web.asked[0]["query"] == "homes to rent in Leeds" and found.students == []
+    assert len(web.asked) == 1 and web.asked[0]["query"] == "homes to rent in Leeds, UK" and found.students == []
 
 
 # Several pages from one site become one link: the shortest address, which is the page for the whole town.
@@ -134,7 +134,7 @@ def test_homes_for_sale(monkeypatch):
     monkeypatch.setattr(homes, "search", lambda body: sent.append(body) or pages)
     price = Rule(about="price", measure="", compare="at most", limit=250_000, unit="£")
     found = homes.places_to_look(Slots(where="Leeds", deal="buy", about_you=["Student"], rules=[price]))
-    assert [body["query"] for body in sent] == ["homes for sale in Leeds under £250000"]
+    assert [body["query"] for body in sent] == ["homes for sale in Leeds, UK under £250000"]
     assert [link.site for link in found.areas] == ["a.co.uk"] and found.students == []
 
 
@@ -146,4 +146,4 @@ def test_homes_for_sale(monkeypatch):
     (["Wants a flat", "Wants a house"], "homes"), (["Does not want a flat"], "homes"), (["Lives in a flat now"], "homes"), ([], "homes"),
 ])
 def test_the_search_names_the_home_type(facts, words):
-    assert homes.home_search(Slots(where="Leeds", about_you=facts)) == f"{words} to rent in Leeds"
+    assert homes.home_search(Slots(where="Leeds", about_you=facts)) == f"{words} to rent in Leeds, UK"

@@ -2,9 +2,16 @@
 import pytest
 from langchain_core.messages import AIMessage
 
-from areabrief import adverts
-from areabrief.adverts import FoundHome, PageHomes, advert_rents, find_homes, is_on
-from areabrief.graph.plan import Rule, Slots
+from areabrief import adverts, whereabouts
+from areabrief.adverts import (
+    FoundHome,
+    PageHomes,
+    advert_rents,
+    find_homes,
+    in_short,
+    is_on,
+)
+from areabrief.graph.plan import ROOMS_FOUND, Rule, Slots
 from areabrief.schemas import ToolError
 from areabrief.tools.postcode import PostcodeResult
 
@@ -39,8 +46,16 @@ def web(monkeypatch):
     monkeypatch.setattr(adverts, "search", lambda body: fake.pages)
     monkeypatch.setattr(adverts, "lookup_postcode", place)
     monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M6 5JT") if name in ("Salford", "X1 Chapel Street") else None)
+    monkeypatch.setattr(adverts, "centre_of", lambda where: place("M6 5JT"))
+    monkeypatch.setattr(adverts, "town_of", lambda where: "Salford")
     monkeypatch.setattr(adverts, "nearest_station_m", lambda at: fake.metres)
     return fake
+
+
+# Adds buildings to the page: a house number and a rent a week for each.
+def add_houses(web, *houses):
+    web.pages[0] = web.pages[0] | {"raw_content": TEXT + "".join(f"\n{number} Lisbon Street\n£{rent} a week" for number, rent in houses)}
+    web.homes[URL] = [ROOM.model_copy(update={"building": f"{number} Lisbon Street", "rent": rent}) for number, rent in houses]
 
 
 def test_a_home_that_fits(web):
@@ -106,9 +121,69 @@ def test_rooms_are_filtered_and_joined(web):
     assert found.homes == [] and found.left_out == 2 and found.cheapest == 780
 
 
+# When nothing is within the budget, the cheapest homes are still shown. Each says that it does not fit, and why.
+def test_the_closest_homes_when_nothing_fits(web):
+    add_houses(web, (4, 260), (2, 200), (5, 280), (1, 180), (3, 240))
+    low = SALFORD.model_copy(update={"rules": [RENT.model_copy(update={"limit": 700}), STATION]})
+    found = find_homes(web, low)
+    assert [(home.name, home.result) for home in found.homes] == [(f"{n} Lisbon Street", "misses") for n in (1, 2, 3)]
+    assert [(fact.rule, fact.value, fact.result) for fact in found.homes[0].facts] == [(1, 780, "misses"), (2, 400, "fits")]
+    # Only the others are counted as left out.
+    assert (found.fitting, found.left_out, found.cheapest) == (0, 2, 1127)
+    # One home that fits is enough to leave out the rest.
+    found = find_homes(web, low.model_copy(update={"rules": [RENT.model_copy(update={"limit": 780}), STATION]}))
+    assert [home.name for home in found.homes] == ["1 Lisbon Street"] and (found.fitting, found.left_out) == (1, 4)
+    # A home of another type is not close to what they want.
+    assert find_homes(web, low.model_copy(update={"about_you": ["Student", "Wants a house"]})).homes == []
+
+
+# An advert that does not say how many bedrooms a home has cannot show that it fits.
+def test_unknown_bedrooms_are_not_sure(web):
+    web.homes[URL] = [ROOM.model_copy(update={"bedrooms": None})]
+    beds = Rule(about="bedrooms", measure="Bedrooms", compare="at least", limit=2, unit="")
+    home = find_homes(web, SALFORD.model_copy(update={"rules": [RENT, beds]})).homes[0]
+    assert (home.result, home.facts[0].rule, home.facts[0].value) == ("not sure", 2, None)
+
+
+# The list is cut after eight homes, but the number that fits counts all of them.
+def test_all_homes_that_fit_are_counted(web):
+    add_houses(web, *((number, 170 + number) for number in range(1, 11)))
+    found = find_homes(web, SALFORD)
+    assert len(found.homes) == 8 and found.fitting == 10
+
+
+# No advert names your own postcode. So the sites are searched by town, and only homes near the postcode count.
+def test_homes_near_a_postcode(web, monkeypatch):
+    asked = []
+    monkeypatch.setattr(adverts, "search", lambda body: asked.append(body["query"]) or web.pages)
+    near = SALFORD.model_copy(update={"where": "M5 4WT"})
+    assert [home.name for home in find_homes(web, near).homes] == ["true Salford"]
+    assert asked == ["student accommodation in Salford"]
+    # 0.05 of a degree north is about 5.5 km: fine for a town, too far for a postcode.
+    monkeypatch.setattr(adverts, "centre_of", lambda where: place("M6 5JT", 53.53))
+    assert len(find_homes(web, SALFORD).homes) == 1 and find_homes(web, near).homes == []
+
+
 def test_too_far_from_a_station_does_not_fit(web):
     web.metres = 2500
     assert find_homes(web, SALFORD).homes[0].result == "misses"
+
+
+# How far a room is from the university in the needs, measured by code.
+def test_too_far_from_the_university_does_not_fit(web, monkeypatch):
+    monkeypatch.setattr(whereabouts, "university", lambda name: place("M5 4WT").model_copy(update={"easting": 301, "northing": 401}))
+    near = Rule(about="place", measure="Distance to the University of Salford", compare="at most", limit=500, unit="metres")
+    home = find_homes(web, SALFORD.model_copy(update={"rules": [RENT, near]})).homes[0]
+    assert (home.result, home.facts[0].value, home.facts[0].label) == ("fits", 500, "University of Salford, M5 4WT")
+    closer = near.model_copy(update={"limit": 499})
+    assert find_homes(web, SALFORD.model_copy(update={"rules": [RENT, closer]})).homes[0].result == "misses"
+
+
+# The short version of the results says that they came from a search, so the next change is about that search.
+def test_the_results_in_short(web):
+    found = find_homes(web, SALFORD)
+    assert in_short(found, "Salford").startswith(ROOMS_FOUND + "Salford:\n1. ")
+    assert in_short(found.model_copy(update={"homes": []}), "Salford") == ""
 
 
 # A home far from the town is about another town.
@@ -167,5 +242,10 @@ def test_two_names_for_one_building(web):
     web.homes[URL] = [ROOM, ROOM.model_copy(update={"building": "true Manchester", "what": "Sky Studio"})]
     homes = find_homes(web, SALFORD).homes
     assert len(homes) == 1 and len(homes[0].rooms) == 2
+    # The rent that is over the budget is that of its cheapest room.
+    web.homes[URL][1].rent = 170
+    web.pages[0]["raw_content"] += "\n£170 a week"
+    home, = find_homes(web, SALFORD.model_copy(update={"rules": [RENT.model_copy(update={"limit": 700})]})).homes
+    assert (home.rooms[0].rent, home.facts[0].value) == (737, 737)
     web.homes[URL] = [ROOM.model_copy(update={"building": "5 Lisbon Street"}), ROOM.model_copy(update={"building": "9 Lisbon Street"})]
     assert len(find_homes(web, SALFORD).homes) == 2
