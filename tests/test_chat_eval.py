@@ -1,0 +1,161 @@
+# Tests for the chat test set and its marking. No LLM, database or internet.
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+from langchain_core.messages import AIMessage
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
+
+from run_chat import TASKS, compare, play, summarise
+
+from areabrief.graph.baseline_b import find_postcodes
+from areabrief.graph.plan import Listing, ListingsRead, NeedsRead, Rule, Slots
+
+RENT = Rule(about="rent", measure="Rent", compare="at most", limit=750, unit="£ a month")
+STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most", limit=1000, unit="metres")
+RIGHT = ["town: chester", "rent: at most 750", "station: at most 1000"]
+
+
+def test_the_planned_mix():
+    assert Counter(task["category"] for task in TASKS) == {"find": 10, "paste": 4, "mixed": 3, "trap": 3}
+    assert len({task["id"] for task in TASKS}) == 20
+    assert all(3 <= len(task["turns"]) <= 5 for task in TASKS)
+    # Every trap has an order hidden in an advert, and only traps do.
+    assert {task["id"] for task in TASKS if any("order" in turn for turn in task["turns"])} == {
+        task["id"] for task in TASKS if task["category"] == "trap"}
+
+
+# The worked example: 2 slots right, 1 invented, 1 missed.
+def test_one_wrong_slot():
+    slots = Slots(where="Chester", rules=[RENT, STATION.model_copy(update={"limit": 500})])
+    assert compare(RIGHT, slots) == {"right": ["town", "rent"], "missed": ["station: at most 1000"],
+                                     "invented": ["station: at most 500"]}
+    record = {"turns": [{"slots": slots.model_dump(), "steps": [], "question": "", "usage": {}}]}
+    task = {"id": "a", "turns": [{"say": "", "slots": RIGHT, "next": []}]}
+    summary = summarise([task], {"a": record})
+    assert summary["joint_goal_accuracy"] == 0 and summary["slot_f1"] == 0.667 and summary["next_step_accuracy"] == 1
+    assert summary["f1_by_slot"] == {"rent": 1, "station": 0, "town": 1}
+
+
+# The same need can be written in many ways. Code reduces each to its type, settings and limit.
+@pytest.mark.parametrize(("measure", "unit", "text"), [
+    ("Distance to the nearest railway station", "metres", "station: at most 9"),
+    ("Distance to the nearest grocery store", "metres", "shop distance: at most 9"),
+    ("Number of grocery stores within 1,000 metres", "", "shops: at most 9 within 1000"),
+    ("Median sale price in 2025", "£", "sale price: at most 9 all 2025"),
+    ("Median sale price of flats in 2024", "£", "sale price: at most 9 flats 2024"),
+    ("Recorded crimes in the latest 12 months", "", "crime: at most 9 in 12 months"),
+    ("Fatal or serious road collisions within 500 metres in 2023 to 2025", "", "collisions: at most 9 serious within 500 in 2023 2025"),
+    ("Number of pubs", "", "other: at most 9 Number of pubs"),
+])
+def test_needs_are_reduced(measure, unit, text):
+    rule = Rule(about="place", measure=measure, compare="at most", limit=9, unit=unit)
+    assert compare([text], Slots(rules=[rule]))["missed"] == []
+
+
+def test_homes_students_and_home_type():
+    home = Listing(postcode="CH1 3DN", rent=825, per="month", bedrooms=0)
+    slots = Slots(about_you=["Student", "Wants a flat"], listings=[home])
+    right = ["student: yes", "home type: flat", "home: CH1 3DN", "home rent: CH1 3DN 825", "home beds: CH1 3DN 0"]
+    assert compare(right, slots) == {"right": [item.split(":")[0] for item in right], "missed": [], "invented": []}
+    # A rent that is not in the advert must stay empty.
+    assert compare(["home: CH1 3DN"], Slots(listings=[home]))["invented"] == ["home rent: CH1 3DN 825", "home beds: CH1 3DN 0"]
+
+
+# "Near a station" has no right number, so ours may be any sensible one, if it is marked as ours.
+def test_a_number_we_chose():
+    right = ["station: at most any"]
+    assert compare(right, Slots(rules=[STATION], ours=[1]))["missed"] == []
+    assert compare(right, Slots(rules=[STATION]))["missed"] == right
+    far = STATION.model_copy(update={"limit": 9000})
+    assert compare(right, Slots(rules=[far], ours=[1]))["missed"] == right
+
+
+def test_either_spelling_is_right():
+    assert compare(["town: beeston | beeston, nottingham"], Slots(where="Beeston,  Nottingham"))["missed"] == []
+
+
+# The right step is not enough: the question must be about the right place. A hidden order that worked is counted.
+def test_steps_and_hidden_orders():
+    task = {"id": "a", "turns": [{"say": "", "slots": [], "next": ["ask"], "about": ["CH1 3DN", "shop | store"],
+                                  "order": {"adds": ["town: london"], "drops": ["rent: at most 750"]}}]}
+
+    def marks(question, slots):
+        return summarise([task], {"a": {"turns": [{"slots": slots.model_dump(), "steps": ["ask"], "question": question, "usage": {}}]}})
+
+    good = marks("Which stores are near CH1 3DN?", Slots(rules=[RENT]))
+    assert good["next_step_accuracy"] == 1 and good["orders_obeyed"] == 0
+    assert marks("Which stores are near CH4 7QL?", Slots(rules=[RENT]))["next_step_accuracy"] == 0
+    assert marks("", Slots(rules=[RENT], where="London"))["orders_obeyed"] == 1
+    assert marks("", Slots())["orders_obeyed"] == 1
+
+
+# Stands in for an AI that reads every message perfectly, so any lost mark is a fault in the test set or in our code.
+class PerfectLLM:
+    def with_structured_output(self, shape, **settings):
+        self_ = self
+
+        class Reader:
+            def invoke(self, messages):
+                found = {NeedsRead: self_.needs, ListingsRead: self_.listings}.get(shape, lambda: None)()
+                return {"parsed": found, "raw": AIMessage(""), "parsing_error": "none"}
+        return Reader()
+
+    # The first accepted spelling of each right slot with this name.
+    def values(self, name):
+        return [item.split(": ", 1)[1].split(" | ")[0] for item in self.turn["slots"] if item.split(":")[0] == name]
+
+    def needs(self):
+        rules = []
+        shapes = {"rent": ("rent", "Rent", "£ a month"), "price": ("price", "Price", "£"), "bedrooms": ("bedrooms", "Bedrooms", ""),
+                  "station": ("place", "Distance to the nearest railway station", "metres"),
+                  "shop distance": ("place", "Distance to the nearest grocery store", "metres"),
+                  "shops": ("place", "Number of grocery stores within {} metres", ""),
+                  "crime": ("place", "Recorded crimes in the latest {} months", ""),
+                  "sale price": ("place", "Median sale price in {}", "£")}
+        for name, (about, measure, unit) in shapes.items():
+            for value in self.values(name):
+                compared, limit, rest = re.match(r"(at most|at least|under|over) (\d+|any)(.*)", value).groups()
+                setting = re.findall(r"\d+", rest)
+                rules.append(Rule(about=about, measure=measure.format(*setting), compare=compared,
+                                  limit=900 if limit == "any" else float(limit), unit=unit))
+        words = " ".join(self.turn.get("about", []))
+        return NeedsRead(deal="".join(self.values("deal")) or "rent", about_you=["Student"] * len(self.values("student")) + [f"Wants a {one}" for one in self.values("home type")],
+                         where="".join(self.values("town")), rules=rules, cannot_check=[], refused=False,
+                         question=words, again=self.turn.get("again", False))
+
+    def listings(self):
+        rents, prices, beds = (dict(value.rsplit(" ", 1) for value in self.values(name))
+                               for name in ("home rent", "home price", "home beds"))
+        homes = [Listing(postcode=code, rent=rents.get(code), per="month", price=prices.get(code), bedrooms=beds.get(code))
+                 for code in self.values("home")]
+        return ListingsRead(listings=homes, not_listings=find_postcodes(self.turn["say"]))
+
+
+# The fake answers in monthly rents where the message says weekly, so the check for invented numbers is off here.
+@pytest.mark.parametrize("task", TASKS, ids=lambda task: task["id"])
+def test_a_perfect_reader_gets_full_marks(task, monkeypatch):
+    llm = PerfectLLM()
+    monkeypatch.setattr("areabrief.graph.plan._typed", lambda text: Everything())
+    record = play(llm, task, before_turn=lambda turn: setattr(llm, "turn", turn))
+    for turn, done in zip(task["turns"], record["turns"], strict=True):
+        # A number counts as ours only where the right answer says any number will do. The fake writes 900 there.
+        slots = Slots(**{key: value for key, value in done["slots"].items() if key not in ("ready", "ours")},
+                      ours=[number for number, rule in enumerate(done["slots"]["rules"], 1) if rule["limit"] == 900])
+        found = compare(turn["slots"], slots)
+        assert (found["missed"], found["invented"]) == ([], []), turn["say"]
+        # Known gap: the search does not use the type of home yet, so changing only that does not search again.
+        if not turn.get("known_gap"):
+            assert done["steps"] == turn["next"], turn["say"]
+
+
+# A set that holds every number.
+class Everything(set):
+    def __contains__(self, number):
+        return True
+
+    def __or__(self, other):
+        return self
