@@ -9,10 +9,18 @@ from langchain_core.messages import AIMessage
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-from run_chat import TASKS, compare, play, summarise
+from run_chat import EDITS, TASKS, compare, play, summarise
 
 from areabrief.graph.baseline_b import find_postcodes
-from areabrief.graph.plan import Listing, ListingsRead, NeedsRead, Rule, Slots
+from areabrief.graph.plan import (
+    HomeChange,
+    Listing,
+    ListingsRead,
+    NeedsRead,
+    Rule,
+    RuleChange,
+    Slots,
+)
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=750, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most", limit=1000, unit="metres")
@@ -100,7 +108,7 @@ class PerfectLLM:
 
         class Reader:
             def invoke(self, messages):
-                found = {NeedsRead: self_.needs, ListingsRead: self_.listings}.get(shape, lambda: None)()
+                found = {NeedsRead: self_.needs, ListingsRead: self_.listings}.get(shape, lambda text: None)(messages[-1][1])
                 return {"parsed": found, "raw": AIMessage(""), "parsing_error": "none"}
         return Reader()
 
@@ -108,7 +116,12 @@ class PerfectLLM:
     def values(self, name):
         return [item.split(": ", 1)[1].split(" | ")[0] for item in self.turn["slots"] if item.split(":")[0] == name]
 
-    def needs(self):
+    # The numbers under one heading of the form. The fake replaces all of them, which must give the same form as editing.
+    @staticmethod
+    def numbers(text, heading):
+        return [int(number) for number in re.findall(r"^(\d+)\. ", re.split(r"\n(?!\d+\. )", text.split(heading + "\n")[1])[0], re.MULTILINE)]
+
+    def needs(self, text):
         rules = []
         shapes = {"rent": ("rent", "Rent", "£ a month"), "price": ("price", "Price", "£"), "bedrooms": ("bedrooms", "Bedrooms", ""),
                   "station": ("place", "Distance to the nearest railway station", "metres"),
@@ -123,20 +136,23 @@ class PerfectLLM:
                 rules.append(Rule(about=about, measure=measure.format(*setting), compare=compared,
                                   limit=900 if limit == "any" else float(limit), unit=unit))
         words = " ".join(self.turn.get("about", []))
-        return NeedsRead(deal="".join(self.values("deal")) or "rent", about_you=["Student"] * len(self.values("student")) + [f"Wants a {one}" for one in self.values("home type")],
-                         where="".join(self.values("town")), rules=rules, cannot_check=[], refused=False,
+        about = ["Student"] * len(self.values("student")) + [f"Wants a {one}" for one in self.values("home type")]
+        return NeedsRead(deal="".join(self.values("deal")) or "rent", where="".join(self.values("town")),
+                         about_you=about, remove_about_you=self.numbers(text, "about_you:"),
+                         rules=[RuleChange(number=0, rule=rule) for rule in rules], remove_rules=self.numbers(text, "rules:"),
                          question=words, again=self.turn.get("again", False))
 
-    def listings(self):
+    def listings(self, text):
         rents, prices, beds = (dict(value.rsplit(" ", 1) for value in self.values(name))
                                for name in ("home rent", "home price", "home beds"))
         homes = [Listing(postcode=code, rent=rents.get(code), per="month", price=prices.get(code), bedrooms=beds.get(code))
                  for code in self.values("home")]
-        return ListingsRead(listings=homes, not_listings=find_postcodes(self.turn["say"]))
+        return ListingsRead(homes=[HomeChange(number=0, home=home) for home in homes],
+                            remove=self.numbers(text, "List so far:"), not_listings=find_postcodes(self.turn["say"]))
 
 
 # The fake answers in monthly rents where the message says weekly, so the check for invented numbers is off here.
-@pytest.mark.parametrize("task", TASKS, ids=lambda task: task["id"])
+@pytest.mark.parametrize("task", TASKS + EDITS, ids=lambda task: task["id"])
 def test_a_perfect_reader_gets_full_marks(task, monkeypatch):
     llm = PerfectLLM()
     monkeypatch.setattr("areabrief.graph.plan._typed", lambda text: Everything())
@@ -148,6 +164,7 @@ def test_a_perfect_reader_gets_full_marks(task, monkeypatch):
         found = compare(turn["slots"], slots)
         assert (found["missed"], found["invented"]) == ([], []), turn["say"]
         # Known gap: the search does not use the type of home yet, so changing only that does not search again.
+        # The fake never says that a message is unclear, so there it only has to change nothing.
         if not turn.get("known_gap"):
             assert done["steps"] == turn["next"], turn["say"]
 

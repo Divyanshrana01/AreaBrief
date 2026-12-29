@@ -89,8 +89,9 @@ message can fetch results straight away, and they appear in the chat with a sugg
 - **Paste up to 6 homes**, and a small team of agents checks them against what you need.
 - **Ask about a place**, like "what are the shops like near the second one?", and the agent looks it up.
 
-The AI turns each message into a list of needs that the page keeps in the background. Plain code then decides what to
-fetch. The team that checks homes:
+The AI turns each message into changes to a list of needs that the page keeps in the background. It gives back only the
+changes, so a message about the station cannot alter the rent. If it is not clear which need you mean, it asks. Plain
+code then decides what to fetch. The team that checks homes:
 
 | Who | Job |
 |---|---|

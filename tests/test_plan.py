@@ -4,7 +4,16 @@ from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
 from areabrief.graph import plan
-from areabrief.graph.plan import Listing, ListingsRead, NeedsRead, Rule, Said, Slots
+from areabrief.graph.plan import (
+    HomeChange,
+    Listing,
+    ListingsRead,
+    NeedsRead,
+    Rule,
+    RuleChange,
+    Said,
+    Slots,
+)
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=700, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most",
@@ -39,14 +48,17 @@ class FakeReader:
         return {"parsed": found, "raw": raw, "parsing_error": "bad shape"}
 
 
-def needs(*rules, about_you=(), where="", cannot_check=(), refused=False, question="", again=False,
-          deal="rent"):
-    return NeedsRead(about_you=list(about_you), where=where, rules=list(rules), cannot_check=list(cannot_check),
-                     refused=refused, question=question, again=again, deal=deal)
+# What the AI gives back: only changes. A rule is new, or comes with the number of the rule it changes.
+def needs(*rules, unclear=(), **changes):
+    def numbered(given):
+        return [RuleChange(number=one[0], rule=one[1]) if isinstance(one, tuple) else RuleChange(number=0, rule=one)
+                for one in given]
+    return NeedsRead(rules=numbered(rules), unclear=numbered(unclear), **changes)
 
 
-def listings(*found, not_listings=()):
-    return ListingsRead(listings=list(found), not_listings=list(not_listings))
+def listings(*found, remove=(), not_listings=()):
+    return ListingsRead(homes=[HomeChange(number=one[0], home=one[1]) if isinstance(one, tuple) else HomeChange(number=0, home=one)
+                               for one in found], remove=list(remove), not_listings=list(not_listings))
 
 
 # One turn, as the form, everything we say, and the tokens used.
@@ -91,11 +103,11 @@ def test_ai_sees_the_form_and_the_last_question():
 # The user can change their mind. Every change to the form is said out loud, so none can slip in unseen.
 def test_changes_are_said_out_loud():
     cheaper = RENT.model_copy(update={"limit": 600})
-    slots, reply, _ = chat(FakeLLM([needs(cheaper)], [listings()]), Slots(rules=[RENT, STATION], listings=[FLAT]),
-                           "make it 600, forget the station and that flat")
+    slots, reply, _ = chat(FakeLLM([needs((1, cheaper), remove_rules=[2])], [listings(remove=[1])]),
+                           Slots(rules=[RENT, STATION], listings=[FLAT]), "make it 600, forget the station and that flat")
     assert slots.rules == [cheaper] and slots.listings == []
-    assert "Got it: Rent: at most £600 a month." in reply
-    assert "Removed: Rent: at most £700 a month; Distance to the nearest railway station" in reply and "LS6 3DS" in reply
+    assert "Changed: Rent: at most £600 a month (was at most £700 a month)." in reply
+    assert "Removed: Distance to the nearest railway station" in reply and "LS6 3DS" in reply
 
 
 # A weekly budget is turned into a monthly one too, so rents and budgets can be compared.
@@ -112,7 +124,8 @@ def test_numbers_we_chose_are_marked():
     # The form is not on the screen, so a number we chose has to be said.
     assert slots.ours == [2] and "I chose the number for: Number of grocery stores within 800 metres: at least 3" in reply
     slots, _, _ = chat(FakeLLM([needs(RENT, STATION, shops)]), slots, "up to £700")
-    assert slots.ours == [3]
+    # The new rule goes to the end, so the marked one is still the second.
+    assert slots.ours == [2] and slots.rules == [STATION, shops, RENT]
 
 
 # A number we offered and the user said yes to is theirs, not one we chose.
@@ -209,7 +222,7 @@ def test_mark_survives_an_unrelated_number():
 # "Forget the terrace" only works if the form remembers which listing is the terrace.
 def test_form_remembers_what_a_listing_is():
     terrace = FLAT.model_copy(update={"what": "2 bed terrace"})
-    llm = FakeLLM([needs(RENT)], [listings()])
+    llm = FakeLLM([needs()], [listings(remove=[1])])
     chat(llm, Slots(rules=[RENT], listings=[terrace]), "forget the terrace")
     assert "2 bed terrace" in llm.seen[ListingsRead][0]
     assert len(Listing(postcode="LS6 3DS", what="a" * 90, rent=1, per="month", bedrooms=1).what) == 60
@@ -256,8 +269,8 @@ def test_question_about_a_home_already_shown():
 
 # What each kind of message sets off.
 def test_steps():
-    def steps(old, found, homes=(FLAT,)):
-        return plan.chat(FakeLLM([found], [listings(*homes)]), old, "ok").steps
+    def steps(old, found, remove=()):
+        return plan.chat(FakeLLM([found], [listings(remove=remove)]), old, "ok").steps
 
     cheaper = RENT.model_copy(update={"limit": 600})
     assert steps(FULL, needs(cheaper, where="Leeds")) == ["check"]
@@ -267,7 +280,7 @@ def test_steps():
     # The homes were checked already, so a new town only needs a new search.
     assert steps(FULL, needs(RENT, where="York", again=True)) == ["places"]
     # Dropping a home is no reason to search the web again.
-    assert steps(FULL, needs(RENT, where="Leeds"), homes=()) == []
+    assert steps(FULL, needs(), remove=[1]) == []
     # A change and a question in one message set off both.
     assert steps(FULL, needs(cheaper, where="Leeds", question=ASKED)) == ["check", "ask"]
 
@@ -305,6 +318,8 @@ def test_from_renting_to_buying():
     assert Slots().deal == "rent" and PRICE.text == "Price: at most £250,000"
     turn = plan.chat(FakeLLM([needs(PRICE, where="Leeds", deal="buy")], [listings(FLAT)]), FULL, "I want to buy, up to £250k")
     assert "looking to buy" in turn.reply and turn.steps == ["check", "places"]
+    # The rent budget goes with it, because it means nothing for a home to buy.
+    assert turn.slots.rules == [PRICE]
     # "250k" is the user's own number.
     assert turn.slots.deal == "buy" and turn.slots.ours == []
 
@@ -329,3 +344,84 @@ def test_asking_prices_are_copied():
 def test_a_price_is_never_monthly():
     with pytest.raises(ValidationError):
         Rule(about="price", measure="", compare="at most", limit=900, unit="£ a month")
+
+
+SHOPS = Rule(about="place", measure="Number of grocery stores within 1000 metres", compare="at least", limit=3, unit="")
+FAR = STATION.model_copy(update={"limit": 5000})
+MANY = Slots(about_you=["Student", "Wants a house"], where="Salford", rules=[RENT, STATION, SHOPS], ours=[3],
+             listings=[FLAT, STUDIO.model_copy(update={"rent": 650, "per": "month"})], cannot_check=["Furnished"])
+
+
+# The promise of the chat: a change to one slot leaves every other slot exactly as it was.
+def test_only_the_named_slot_changes():
+    turn = plan.chat(FakeLLM([needs((2, FAR))], [listings()]), MANY, "no, I want the station within 5 km")
+    assert turn.slots == MANY.model_copy(update={"rules": [RENT, FAR, SHOPS]})
+    assert "Changed: Distance to the nearest railway station: at most 5,000 metres (was at most 1,000 metres)." in turn.reply
+    assert "Got it" not in turn.reply and "Removed" not in turn.reply and "I chose" not in turn.reply
+
+    # An empty answer from the AI changes nothing at all.
+    assert plan.chat(FakeLLM([needs()], [listings()]), MANY, "ok").slots == MANY
+    assert plan.chat(FakeLLM([needs(where="Eccles")], [listings()]), MANY, "Eccles").slots == MANY.model_copy(update={"where": "Eccles"})
+    assert plan.chat(FakeLLM([needs(remove_cannot_check=[1])], [listings()]), MANY, "any").slots == MANY.model_copy(update={"cannot_check": []})
+    house = needs(about_you=["Wants a flat"], remove_about_you=[2])
+    assert plan.chat(FakeLLM([house], [listings()]), MANY, "a flat").slots.about_you == ["Student", "Wants a flat"]
+
+
+# A new rule that measures the same thing takes the place of the old one, even if the AI forgot its number.
+def test_the_same_need_is_never_there_twice():
+    turn = plan.chat(FakeLLM([needs(FAR)], [listings()]), MANY, "station within 5 km")
+    assert turn.slots.rules == [RENT, FAR, SHOPS]
+
+
+# "Within 5 km" could be the station or the shops. We ask, and change nothing until we know.
+def test_an_unclear_change_is_asked_about():
+    wide = SHOPS.model_copy(update={"measure": "Number of grocery stores within 5000 metres"})
+    turn = plan.chat(FakeLLM([needs(unclear=[(2, FAR), (3, wide)])], [listings()]), MANY, "no, within 5 km")
+    assert turn.slots == MANY and turn.steps == []
+    assert "Which one" in turn.reply and "railway station" in turn.reply and "grocery stores" in turn.reply
+    assert turn.chips == ["Change it to: Distance to the nearest railway station at most 5,000 metres",
+                          "Change it to: Number of grocery stores within 5000 metres at least 3"]
+    # The answer "the station" has no number in it, but the 5 km is still the user's own.
+    turn = plan.chat(FakeLLM([needs((2, FAR))], [listings()]), MANY, "the station", turn.reply)
+    assert turn.slots.ours == [3] and "I chose" not in turn.reply
+
+
+# With only one possible change there is nothing to ask, so it is made.
+def test_one_possible_change_is_not_unclear():
+    assert plan.chat(FakeLLM([needs(unclear=[(2, FAR)])], [listings()]), MANY, "5 km").slots.rules == [RENT, FAR, SHOPS]
+
+
+# A number that is not on the form is sent back to the AI, not guessed at.
+def test_a_wrong_number_is_sent_back():
+    llm = FakeLLM([needs(remove_rules=[9]), needs(remove_rules=[2])], [listings(remove=[7]), listings()])
+    turn = plan.chat(llm, MANY, "forget the station")
+    assert turn.slots.rules == [RENT, SHOPS] and turn.slots.listings == MANY.listings
+    assert "no number 9" in llm.seen[NeedsRead][1] and "no number 7" in llm.seen[ListingsRead][1]
+
+
+# The rent of one home changes. Its other details and the other homes stay, even if the AI leaves them out.
+def test_only_the_named_home_changes():
+    told = Listing(postcode="LS6 3DS", rent=640, per="month", bedrooms=None)
+    turn = plan.chat(FakeLLM([needs()], [listings((1, told))]), MANY, "the first one is £640 now")
+    assert turn.slots.listings == [FLAT.model_copy(update={"rent": 640}), MANY.listings[1]]
+    assert turn.slots.rules == MANY.rules
+    turn = plan.chat(FakeLLM([needs()], [listings(remove=[2])]), MANY, "take off the last one")
+    assert turn.slots == MANY.model_copy(update={"listings": [FLAT]})
+
+
+# Every change is said, also the small ones, because the form is not on the screen.
+def test_no_change_is_silent():
+    told = Listing(postcode="LS6 3DS", rent=640, per="month", bedrooms=None)
+    reply = plan.chat(FakeLLM([needs()], [listings((1, told))]), MANY, "the first one is £640 now").reply
+    assert reply == "Changed: the home at LS6 3DS: rent 640 (was 675)."
+    found = needs(about_you=["Wants a flat"], remove_about_you=[2], remove_cannot_check=[1])
+    reply = plan.chat(FakeLLM([found], [listings()]), MANY, "a flat, and it need not be furnished").reply
+    assert "Got it: Wants a flat." in reply and "Removed: Wants a house; Furnished." in reply
+
+
+# "A flat, not a house" is what they want, not what a pasted home is. A home changes only if the message names it.
+def test_a_wish_does_not_change_a_home():
+    terrace = MANY.model_copy(update={"listings": [FLAT.model_copy(update={"what": "2 bed terrace"})]})
+    wrong = FLAT.model_copy(update={"what": "flat", "rent": None, "bedrooms": None})
+    turn = plan.chat(FakeLLM([needs()], [listings((1, wrong))]), terrace, "actually a flat, not a house")
+    assert turn.slots == terrace and turn.steps == []

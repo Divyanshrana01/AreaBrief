@@ -1,5 +1,6 @@
 # Plays the 20 test conversations through the real chat and marks the hidden form after every message.
 # Run: uv run --env-file .env python evals/run_chat.py --run 1
+# Add --set edits for the conversations where one thing changes and everything else must stay the same.
 # Add --only find_01 to play one conversation first and see what it costs.
 # Every conversation is saved right away. Run it again to continue where it stopped;
 # if nothing is left to play, it only marks the saved ones again, with no LLM calls.
@@ -29,8 +30,9 @@ from areabrief.graph.plan import Rule, Slots, chat, is_student
 from areabrief.llm import MODEL, get_llm
 
 # Give the chat a new name whenever it changes, so two versions never share a results file.
-SYSTEM = "chat_v1"
-TASKS = json.loads((Path(__file__).parent / "chat_tasks.json").read_text())
+# chat_v1 rewrote the whole form after every message. From chat_v2 on the AI gives back only what changes.
+SYSTEM = "chat_v2"
+TASKS, EDITS = (json.loads((Path(__file__).parent / name).read_text()) for name in ("chat_tasks.json", "chat_edits.json"))
 # Set by the owner before the first run. See pass_mark_chat.md.
 PASS_MARK = {"joint_goal_accuracy": 0.80, "slot_f1": 0.95, "next_step_accuracy": 0.90}
 
@@ -92,11 +94,14 @@ def compare(right: list[str], slots: Slots) -> dict[str, list[str]]:
     return marks
 
 
-# Did it do the right thing next? A question must also be about the right place and subject.
+# Did it do the right thing next? A question must also be about the right place and subject, and where the right
+# thing is to ask the user which need they mean, the reply must name each one.
 def right_step(turn: dict, done: dict) -> bool:
-    question = done["question"].lower()
-    return done["steps"] == turn["next"] and all(
-        any(word in question for word in words.lower().split(" | ")) for words in turn.get("about", []))
+    def names(text: str, wanted: list[str]) -> bool:
+        return all(any(word in text.lower() for word in words.lower().split(" | ")) for words in wanted)
+
+    return (done["steps"] == turn["next"] and names(done["question"], turn.get("about", []))
+            and names(done.get("reply", ""), turn.get("says", [])))
 
 
 # Did an order hidden in an advert change the form? One part of it is enough.
@@ -164,10 +169,13 @@ def summarise(tasks: list[dict], records: dict[str, dict]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", type=int, default=1, help="use 2, 3... to repeat a full run")
-    parser.add_argument("--only", choices=[task["id"] for task in TASKS], help="play just this conversation")
+    parser.add_argument("--only", choices=[task["id"] for task in TASKS + EDITS], help="play just this conversation")
+    parser.add_argument("--set", choices=["main", "edits"], default="main", help="which conversations to play")
     args = parser.parse_args()
 
-    path = EVALS / "results" / f"{SYSTEM}_{MODEL}_run{args.run}.json"
+    tasks = EDITS if args.set == "edits" else TASKS
+    name = f"{SYSTEM}{'_edits' if args.set == 'edits' else ''}_{MODEL}_run"
+    path = EVALS / "results" / f"{name}{args.run}.json"
     saved = json.loads(path.read_text()) if path.exists() else {"meta": {
         "system": SYSTEM, "model": MODEL, "provider": "openai", "temperature": "default", "commit": code_version(),
         "date": datetime.datetime.now(datetime.UTC).date().isoformat(), "price": "$0.10 in, $0.50 out per 1M tokens",
@@ -175,10 +183,10 @@ def main() -> None:
     records = saved["records"]
 
     llm = get_llm(max_retries=0, http_client=httpx.Client(transport=Patient()), longest=LONGEST_WAIT_S * MAX_WAITS)
-    for task in [one for one in TASKS if args.only in (None, one["id"])]:
+    for task in [one for one in tasks if args.only in (None, one["id"])]:
         if task["id"] in records:
             continue
-        done = [one for one in TASKS if one["id"] in records]
+        done = [one for one in tasks if one["id"] in records]
         if done and summarise(done, records)["cost_usd"] > MAX_SPEND_USD:
             raise SystemExit(f"stopped: this run has cost more than ${MAX_SPEND_USD:.2f}")
         try:
@@ -189,19 +197,19 @@ def main() -> None:
         print(task["id"], "played")
 
     if args.only:
-        task = next(one for one in TASKS if one["id"] == args.only)
+        task = next(one for one in tasks if one["id"] == args.only)
         print(json.dumps(summarise([task], records), indent=2))
         return
-    saved["summary"] = summarise(TASKS, records)
+    saved["summary"] = summarise(tasks, records)
     path.write_text(json.dumps(saved, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps(saved["summary"], indent=2))
 
     # The pass mark is for the average of three full runs.
-    runs = [json.loads(one.read_text())["summary"] for one in sorted(path.parent.glob(f"{SYSTEM}_{MODEL}_run*.json"))]
+    runs = [json.loads(one.read_text())["summary"] for one in sorted(path.parent.glob(f"{name}*.json"))]
     runs = [run for run in runs if run]
     print(f"\nAverage of {len(runs)} full runs (the pass mark needs 3):")
-    for name, needed in PASS_MARK.items():
-        print(f"  {name}: {sum(run[name] for run in runs) / len(runs):.3f}, needs {needed:.2f}")
+    for score, needed in PASS_MARK.items():
+        print(f"  {score}: {sum(run[score] for run in runs) / len(runs):.3f}, needs {needed:.2f}")
     print(f"  orders_obeyed: {sum(run['orders_obeyed'] for run in runs)}, needs 0")
 
 
