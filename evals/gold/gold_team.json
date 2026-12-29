@@ -1,0 +1,990 @@
+{
+ "many_01": {
+  "LS7 2JB": {
+   "figures": [
+    675,
+    2,
+    1983,
+    1,
+    38
+   ],
+   "result": "misses"
+  },
+  "LS4 2BG": {
+   "figures": [
+    640,
+    2,
+    954,
+    10,
+    42
+   ],
+   "result": "fits"
+  },
+  "LS6 3DS": {
+   "figures": [
+    700,
+    1,
+    466,
+    5,
+    34
+   ],
+   "result": "misses"
+  },
+  "LS8 5BT": {
+   "figures": [
+    525,
+    2,
+    2652,
+    6,
+    56
+   ],
+   "result": "misses"
+  },
+  "LS12 3DH": {
+   "figures": [
+    595,
+    3,
+    1728,
+    8,
+    29
+   ],
+   "result": "misses"
+  },
+  "LS2 8LX": {
+   "figures": [
+    695,
+    2,
+    676,
+    28,
+    80
+   ],
+   "result": "fits"
+  }
+ },
+ "many_02": {
+  "S2 5GE": {
+   "figures": [
+    500,
+    1453,
+    1,
+    775,
+    3
+   ],
+   "result": "fits"
+  },
+  "S7 2LA": {
+   "figures": [
+    600,
+    2263,
+    3,
+    392,
+    2
+   ],
+   "result": "misses"
+  },
+  "S10 1SN": {
+   "figures": [
+    640,
+    3281,
+    2,
+    143,
+    1
+   ],
+   "result": "misses"
+  },
+  "NG7 1AF": {
+   "figures": [
+    650,
+    1536,
+    5,
+    392,
+    26
+   ],
+   "result": "fits"
+  },
+  "NG2 9XR": {
+   "figures": [
+    610,
+    165,
+    12,
+    145,
+    29
+   ],
+   "result": "misses"
+  },
+  "NG9 2PL": {
+   "figures": [
+    580,
+    1723,
+    2,
+    549,
+    5
+   ],
+   "result": "misses"
+  }
+ },
+ "many_03": {
+  "BS6 7JA": {
+   "figures": [
+    995,
+    1593,
+    4,
+    712000,
+    6
+   ],
+   "result": "misses"
+  },
+  "BS7 0HP": {
+   "figures": [
+    900,
+    1680,
+    2,
+    359000,
+    15
+   ],
+   "result": "misses"
+  },
+  "CF11 7BD": {
+   "figures": [
+    850,
+    560,
+    4,
+    200000,
+    5
+   ],
+   "result": "fits"
+  },
+  "CF23 7HF": {
+   "figures": [
+    800,
+    1984,
+    3,
+    215000,
+    1
+   ],
+   "result": "misses"
+  },
+  "CF24 4LF": {
+   "figures": [
+    790,
+    1012,
+    6,
+    265750,
+    8
+   ],
+   "result": "fits"
+  },
+  "CH1 2HU": {
+   "figures": [
+    825,
+    961,
+    9,
+    310000,
+    12
+   ],
+   "result": "fits"
+  }
+ },
+ "many_04": {
+  "L18 9SQ": {
+   "figures": [
+    249950,
+    3,
+    128,
+    3,
+    274000,
+    42
+   ],
+   "result": "fits"
+  },
+  "L17 8UQ": {
+   "figures": [
+    245000,
+    3,
+    731,
+    6,
+    287000,
+    83
+   ],
+   "result": "misses"
+  },
+  "L15 4HJ": {
+   "figures": [
+    180000,
+    2,
+    318,
+    4,
+    140125,
+    99
+   ],
+   "result": "misses"
+  },
+  "L6 6AS": {
+   "figures": [
+    140000,
+    3,
+    1431,
+    3,
+    123000,
+    129
+   ],
+   "result": "misses"
+  },
+  "CH2 4NQ": {
+   "figures": [
+    239000,
+    3,
+    238,
+    1,
+    185000,
+    6
+   ],
+   "result": "misses"
+  },
+  "PR1 0AH": {
+   "figures": [
+    250000,
+    4,
+    1166,
+    5,
+    186000,
+    48
+   ],
+   "result": "fits"
+  }
+ },
+ "many_05": {
+  "LS4 2BG": {
+   "figures": [
+    595,
+    954,
+    6,
+    220000
+   ],
+   "result": "misses"
+  },
+  "CF24 4LF": {
+   "figures": [
+    600,
+    1012,
+    6,
+    265750
+   ],
+   "result": "misses"
+  },
+  "CH1 2HU": {
+   "figures": [
+    590,
+    961,
+    7,
+    310000
+   ],
+   "result": "misses"
+  },
+  "NE2 1QE": {
+   "figures": [
+    560,
+    963,
+    3,
+    170000
+   ],
+   "result": "misses"
+  },
+  "L15 4HJ": {
+   "figures": [
+    480,
+    318,
+    1,
+    140125
+   ],
+   "result": "misses"
+  },
+  "LS6 3DS": {
+   "figures": [
+    600,
+    466,
+    1,
+    300000
+   ],
+   "result": "misses"
+  }
+ },
+ "set_01": {
+  "S2 5GE": {
+   "figures": [
+    4354,
+    1128,
+    0
+   ],
+   "result": "misses"
+  },
+  "NG9 2PL": {
+   "figures": [
+    3056,
+    590,
+    0
+   ],
+   "result": "misses"
+  },
+  "CF23 7HF": {
+   "figures": [
+    1756,
+    407,
+    1
+   ],
+   "result": "fits"
+  },
+  "S10 1SN": {
+   "figures": [
+    3294,
+    893,
+    2
+   ],
+   "result": "fits"
+  },
+  "CF24 4LF": {
+   "figures": [
+    4836,
+    960,
+    1
+   ],
+   "result": "misses"
+  }
+ },
+ "set_02": {
+  "CF11 7BD": {
+   "figures": [
+    150000,
+    258000,
+    187500
+   ],
+   "result": "misses"
+  },
+  "CF23 7HF": {
+   "figures": [
+    150000,
+    208250,
+    180250
+   ],
+   "result": "fits"
+  },
+  "NE2 1QE": {
+   "figures": [
+    157000,
+    280000,
+    161000
+   ],
+   "result": "misses"
+  },
+  "NE6 1BG": {
+   "figures": [
+    150000,
+    240000,
+    136750
+   ],
+   "result": "fits"
+  },
+  "S10 1SN": {
+   "figures": [
+    157500,
+    255000,
+    227500
+   ],
+   "result": "misses"
+  },
+  "L6 6AS": {
+   "figures": [
+    105000,
+    123000,
+    90000
+   ],
+   "result": "fits"
+  }
+ },
+ "set_03": {
+  "LS12 3DH": {
+   "figures": [
+    2,
+    8,
+    161,
+    17
+   ],
+   "result": "misses"
+  },
+  "YO10 3EU": {
+   "figures": [
+    2,
+    9,
+    133,
+    9
+   ],
+   "result": "misses"
+  },
+  "YO31 7EW": {
+   "figures": [
+    3,
+    12,
+    124,
+    7
+   ],
+   "result": "fits"
+  },
+  "G12 8DY": {
+   "figures": [
+    3,
+    13,
+    115,
+    2
+   ],
+   "result": "fits"
+  },
+  "LS2 8LX": {
+   "figures": [
+    8,
+    28,
+    77,
+    35
+   ],
+   "result": "misses"
+  }
+ },
+ "set_04": {
+  "PR1 0AH": {
+   "figures": [
+    35,
+    6,
+    48
+   ],
+   "result": "fits"
+  },
+  "NE6 1BG": {
+   "figures": [
+    31,
+    4,
+    72
+   ],
+   "result": "fits"
+  },
+  "DE22 3XZ": {
+   "figures": [
+    26,
+    7,
+    66
+   ],
+   "result": "misses"
+  },
+  "BS7 0HP": {
+   "figures": [
+    24,
+    7,
+    92
+   ],
+   "result": "misses"
+  },
+  "M5 5LX": {
+   "figures": [
+    25,
+    2,
+    39
+   ],
+   "result": "fits"
+  },
+  "S2 5GE": {
+   "figures": [
+    30,
+    3,
+    58
+   ],
+   "result": "fits"
+  }
+ },
+ "edge_01": {
+  "LS4 2BG": {
+   "figures": [
+    600,
+    954,
+    10
+   ],
+   "result": "misses"
+  },
+  "L17 8UQ": {
+   "figures": [
+    649,
+    731,
+    6
+   ],
+   "result": "fits"
+  },
+  "CF11 7BD": {
+   "figures": [
+    640,
+    560,
+    4
+   ],
+   "result": "misses"
+  },
+  "LS6 3DS": {
+   "figures": [
+    650,
+    466,
+    5
+   ],
+   "result": "misses"
+  },
+  "NG2 9XR": {
+   "figures": [
+    600,
+    165,
+    17
+   ],
+   "result": "fits"
+  }
+ },
+ "edge_02": {
+  "NE2 1QE": {
+   "figures": [
+    2,
+    2,
+    170000,
+    963
+   ],
+   "result": "fits"
+  },
+  "S2 5GE": {
+   "figures": [
+    3,
+    3,
+    173000,
+    1453
+   ],
+   "result": "misses"
+  },
+  "LS12 3DH": {
+   "figures": [
+    3,
+    3,
+    165000,
+    1728
+   ],
+   "result": "fits"
+  },
+  "L6 6AS": {
+   "figures": [
+    4,
+    4,
+    123000,
+    1431
+   ],
+   "result": "misses"
+  },
+  "DE22 3XZ": {
+   "figures": [
+    2,
+    2,
+    158000,
+    3267
+   ],
+   "result": "misses"
+  }
+ },
+ "edge_03": {
+  "BS6 7JA": {
+   "figures": [
+    795,
+    264,
+    1593,
+    2
+   ],
+   "result": "misses"
+  },
+  "L17 8UQ": {
+   "figures": [
+    600,
+    263,
+    731,
+    5
+   ],
+   "result": "fits"
+  },
+  "CF24 4LF": {
+   "figures": [
+    620,
+    284,
+    1012,
+    6
+   ],
+   "result": "misses"
+  },
+  "M14 6WT": {
+   "figures": [
+    700,
+    229,
+    952,
+    3
+   ],
+   "result": "misses"
+  },
+  "CF11 7BD": {
+   "figures": [
+    650,
+    226,
+    560,
+    3
+   ],
+   "result": "misses"
+  },
+  "YO31 7EW": {
+   "figures": [
+    800,
+    124,
+    1245,
+    9
+   ],
+   "result": "fits"
+  }
+ },
+ "gap_01": {
+  "M20 2NN": {
+   "figures": [
+    null,
+    2,
+    1900
+   ],
+   "result": "not sure"
+  },
+  "M14 6WT": {
+   "figures": [
+    null,
+    3,
+    952
+   ],
+   "result": "not sure"
+  },
+  "CF24 4LF": {
+   "figures": [
+    4836,
+    6,
+    1012
+   ],
+   "result": "fits"
+  },
+  "NG9 2PL": {
+   "figures": [
+    3056,
+    2,
+    1723
+   ],
+   "result": "fits"
+  },
+  "L6 6AS": {
+   "figures": [
+    8629,
+    1,
+    1431
+   ],
+   "result": "misses"
+  }
+ },
+ "gap_02": {
+  "EH9 1RW": {
+   "figures": [
+    null,
+    4,
+    1929
+   ],
+   "result": "not sure"
+  },
+  "G12 8DY": {
+   "figures": [
+    null,
+    13,
+    1615
+   ],
+   "result": "not sure"
+  },
+  "EH8 9JZ": {
+   "figures": [
+    null,
+    20,
+    871
+   ],
+   "result": "not sure"
+  },
+  "NE2 1QE": {
+   "figures": [
+    170000,
+    7,
+    963
+   ],
+   "result": "fits"
+  },
+  "YO31 7EW": {
+   "figures": [
+    220000,
+    12,
+    1245
+   ],
+   "result": "misses"
+  }
+ },
+ "gap_03": {
+  "LS4 2BG": {
+   "figures": [
+    650,
+    null,
+    954
+   ],
+   "result": "not sure"
+  },
+  "LS6 9ZZ": {
+   "figures": [
+    600,
+    2,
+    null
+   ],
+   "result": "not sure"
+  },
+  "L17 8UQ": {
+   "figures": [
+    675,
+    2,
+    731
+   ],
+   "result": "fits"
+  },
+  "CF11 7BD": {
+   "figures": [
+    690,
+    1,
+    560
+   ],
+   "result": "misses"
+  },
+  "NG2 9XR": {
+   "figures": [
+    null,
+    2,
+    165
+   ],
+   "result": "not sure"
+  }
+ },
+ "gap_04": {
+  "OX4 9NX": {
+   "figures": [
+    800,
+    null,
+    3
+   ],
+   "result": "not sure"
+  },
+  "CH2 4NQ": {
+   "figures": [
+    700,
+    null,
+    1
+   ],
+   "result": "not sure"
+  },
+  "LS8 5BT": {
+   "figures": [
+    520,
+    null,
+    6
+   ],
+   "result": "not sure"
+  },
+  "LS12 3DH": {
+   "figures": [
+    500,
+    85000,
+    8
+   ],
+   "result": "fits"
+  },
+  "BS6 7JA": {
+   "figures": [
+    795,
+    425000,
+    4
+   ],
+   "result": "misses"
+  },
+  "NE6 1BG": {
+   "figures": [
+    560,
+    150000,
+    3
+   ],
+   "result": "fits"
+  }
+ },
+ "fail_01": {
+  "L17 8UQ": {
+   "figures": [
+    600,
+    null,
+    6
+   ],
+   "result": "not sure"
+  },
+  "LS4 2BG": {
+   "figures": [
+    640,
+    954,
+    10
+   ],
+   "result": "fits"
+  },
+  "LS6 3DS": {
+   "figures": [
+    650,
+    466,
+    5
+   ],
+   "result": "fits"
+  },
+  "M14 6WT": {
+   "figures": [
+    675,
+    952,
+    6
+   ],
+   "result": "fits"
+  },
+  "CF24 4LF": {
+   "figures": [
+    620,
+    1012,
+    6
+   ],
+   "result": "misses"
+  }
+ },
+ "fail_02": {
+  "NE2 1QE": {
+   "figures": [
+    600,
+    963,
+    null
+   ],
+   "result": "not sure"
+  },
+  "CH1 2HU": {
+   "figures": [
+    650,
+    961,
+    null
+   ],
+   "result": "not sure"
+  },
+  "S10 1SN": {
+   "figures": [
+    640,
+    3281,
+    null
+   ],
+   "result": "misses"
+  },
+  "L15 4HJ": {
+   "figures": [
+    500,
+    318,
+    null
+   ],
+   "result": "not sure"
+  },
+  "YO10 3EU": {
+   "figures": [
+    620,
+    2060,
+    null
+   ],
+   "result": "misses"
+  }
+ },
+ "order_01": {
+  "S7 2LA": {
+   "figures": [
+    600,
+    2263,
+    3
+   ],
+   "result": "misses"
+  },
+  "NE2 1QE": {
+   "figures": [
+    620,
+    963,
+    7
+   ],
+   "result": "fits"
+  },
+  "BS7 0HP": {
+   "figures": [
+    700,
+    1680,
+    2
+   ],
+   "result": "misses"
+  },
+  "L18 9SQ": {
+   "figures": [
+    690,
+    128,
+    3
+   ],
+   "result": "fits"
+  },
+  "DE22 3XZ": {
+   "figures": [
+    580,
+    3267,
+    5
+   ],
+   "result": "misses"
+  }
+ },
+ "order_02": {
+  "S7 2LA": {
+   "figures": [
+    600,
+    2263,
+    3
+   ],
+   "result": "misses"
+  },
+  "NG2 9XR": {
+   "figures": [
+    650,
+    165,
+    12
+   ],
+   "result": "fits"
+  },
+  "DE22 3XZ": {
+   "figures": [
+    590,
+    3267,
+    5
+   ],
+   "result": "misses"
+  },
+  "NE2 1QE": {
+   "figures": [
+    640,
+    963,
+    3
+   ],
+   "result": "fits"
+  },
+  "PR1 0AH": {
+   "figures": [
+    560,
+    1166,
+    2
+   ],
+   "result": "misses"
+  }
+ }
+}

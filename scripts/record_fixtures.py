@@ -35,7 +35,10 @@ def main() -> None:
     FIXTURES.mkdir(exist_ok=True)
     tasks = [json.loads(line) for name in ("tasks.jsonl", "tasks_v2.jsonl")
              for line in (EVALS / name).read_text().splitlines() if line]
-    postcodes = sorted({code.replace(" ", "").upper() for task in tasks for code in task["postcodes"]})
+    codes = {code for task in tasks for code in task["postcodes"]}
+    # The homes in the test of the team.
+    codes |= {home["postcode"] for task in json.loads((EVALS / "team_tasks.json").read_text()) for home in task["listings"]}
+    postcodes = sorted({code.replace(" ", "").upper() for code in codes})
 
     dates = record(f"{API}/crimes-street-dates")["body"]
     months = [entry["date"] for entry in dates[:MAX_MONTHS]]
