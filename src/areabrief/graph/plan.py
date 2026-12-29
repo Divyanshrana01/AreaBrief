@@ -111,6 +111,8 @@ Choosing the numbers
 "Some shops": at least 3 within 1000 metres. They will be asked to confirm it.
 - "Near my uni" with no number: at most 2000 metres to that university. If they have never named the university, do not \
 guess it. Put the need in "cannot_check", like "Near campus, until you name the university".
+- We know one address for each university, the main one. If they name another campus, measure to the university and also put that \
+campus in "cannot_check", like "The Waterside campus, so I measure to the main address".
 - Low crime, few collisions or cheap sale prices with no number: do not choose a limit, because no number is right \
 for every town. Put it in "cannot_check", like "Low crime, until you give a limit".
 - A budget is a "rent" rule for someone renting. Copy the number as written and do not convert it. If they do not say a \
@@ -231,6 +233,10 @@ class Rule(BaseModel):
             return info.data["about"].capitalize()
         if not 0 < len(text.strip()) <= 200:
             raise ValueError("the measure must be 1 to 200 characters")
+        # The same goes for a university on our list, which the AI can word in many ways.
+        if known := UNIVERSITIES.get(frozenset(telling(measured_to(text)))):
+            name = known["name"]
+            return f"Distance to {'the ' if name.startswith('University of') else ''}{name}"
         return text.strip()
 
     @field_validator("limit")

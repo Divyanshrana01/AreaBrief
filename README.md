@@ -246,7 +246,8 @@ To run the tests, which never call the AI: `uv run --env-file .env pytest`
 
 - Northern Ireland is not covered. It uses a different map grid, which the look-ups cannot read yet.
 - Distances are straight lines, not walking or driving routes.
-- Each university has one address here, its main one. Its other campuses are not known.
+- Each university has one address here, its main one. If you name another campus, the chat measures to the main address and
+  says so.
 - Sale prices cover England and Wales, for 2021 to 2025. They describe a postcode sector such as CH1 2, not one street.
 - Crime data does not cover Scotland, and Greater Manchester Police does not publish its crimes in it.
 - It has no login or limit per visitor yet, so it is not ready to be put online for everyone.

@@ -336,6 +336,19 @@ def test_a_change_is_about_the_last_results():
     assert steps(student, needs((1, cheaper)), rooms, PASTED, FLAT, STUDIO) == ["check"]
 
 
+# The AI words the name of a university in many ways. Code writes the one name on our list, so no odd name reaches the
+# screen, and two wordings are never two needs.
+@pytest.mark.parametrize(("written", "right"), [
+    ("Distance to the University of Liverpool John Moores University", "Distance to Liverpool John Moores University"),
+    ("distance to Chester University", "Distance to the University of Chester"),
+    ("Distance to the University College London", "Distance to University College London"),
+    ("Distance to Hogwarts", "Distance to Hogwarts"),
+    ("Distance to the nearest railway station", "Distance to the nearest railway station"),
+])
+def test_a_university_has_one_name(written, right):
+    assert Rule(about="place", measure=written, compare="at most", limit=3000, unit="metres").measure == right
+
+
 # A university we do not know cannot be measured. The AI hears that once, with the names that come close.
 def test_an_unknown_university_is_sent_back_once():
     short = UNI.model_copy(update={"measure": "Distance to Chester Uni"})

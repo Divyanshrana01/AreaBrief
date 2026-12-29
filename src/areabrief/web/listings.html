@@ -281,8 +281,9 @@ $("ask").addEventListener("submit", event => {
   send(message);
 });
 // Enter sends the message, Shift and Enter starts a new line.
+// With a Chinese or Japanese keyboard, Enter also accepts a word. Safari shows that only by the key number 229.
 $("message").addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); $("ask").requestSubmit(); }
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); $("ask").requestSubmit(); }
 });
 
 // The first thing on the page.
@@ -399,7 +400,7 @@ function rooms(box, found, rules, near, marks, lines) {
   });
   const more = found.left_out ? found.left_out + " more " + (found.left_out === 1 ? "room costs" : "rooms cost") + " too much or are another type. The cheapest of them is £" + number(found.cheapest) + " a month." : "";
   const warning = el("p", null, "small");
-  warning.append(el("b", "Check before you pay."), " A room may be gone, and the rent may be for each person. These were copied from the adverts today, with weekly rents shown for a month.");
+  warning.append(el("b", "Check before you pay."), " A room may be gone, and the rent may be for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.");
   box.append(...(found.read ? [el("h2", title)] : []), ...(fitting > homes.length ? [el("p", "Here are the " + homes.length + " cheapest.")] : []),
     ...lines, mapped, ...(homes.length ? [list] : []), ...(more ? [el("p", more)] : []), ...(homes.length ? [warning] : []));
   if (marks.length || homes.some(home => home.centre))

@@ -41,7 +41,8 @@ from areabrief.whereabouts import UNIVERSITIES, measured_to, telling
 # chat_v8 searches again for another type of home, answers what rents usually are, and takes the town from a university.
 # chat_v9 gives rents in fewer words. What the AI is told did not change.
 # chat_v10 measures the distance to a university, and looks for new homes when asked, also with old ones on the form.
-SYSTEM = "chat_v10"
+# chat_v11 says so when it measures to the main address instead of the campus they named, and gives a university one name.
+SYSTEM = "chat_v11"
 TASKS, EDITS, HARD = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard"))
 # Set by the owner before the first run. See pass_mark_chat.md.
 PASS_MARK = {"joint_goal_accuracy": 0.80, "slot_f1": 0.95, "next_step_accuracy": 0.90}

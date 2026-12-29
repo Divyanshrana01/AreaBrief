@@ -6,7 +6,7 @@ from itertools import pairwise
 import pytest
 from fastapi.testclient import TestClient
 
-from areabrief import api
+from areabrief import adverts, api
 
 client = TestClient(api.app)
 PAGES = ("/", "/listings", "/tested")
@@ -153,6 +153,20 @@ def test_words_not_only_colour():
     front = FILES["index.html"]
     assert "A triangle marks a fatal one" in front and "do not rely on it" in front
     assert "Does not fit" in FILES["listings.html"] and "Check before you pay" in FILES["listings.html"]
+
+
+# Adverts are kept for a day, so "today" could be yesterday. The words on the page must fit the time we keep them.
+def test_age_of_the_adverts():
+    assert adverts.CACHE_TTL_SECONDS == 24 * 60 * 60
+    assert "in the last 24 hours" in FILES["listings.html"] and "today" not in FILES["listings.html"]
+
+
+# With a Chinese or Japanese keyboard, Enter also accepts the word someone is typing. That must not send the message.
+# Safari does not say that a word is being typed. It only gives the key another number, 229.
+def test_enter_can_belong_to_the_keyboard():
+    senders = [line for text in FILES.values() for line in text.splitlines() if 'event.key === "Enter"' in line]
+    assert len(senders) == 2
+    assert all("!event.isComposing" in line and "event.keyCode !== 229" in line for line in senders)
 
 
 # The map library makes every pin a button called "Map marker", which no key can reach. The label of the map says more,
