@@ -1,0 +1,566 @@
+{
+ "meta": {
+  "system": "adverts_v1",
+  "model": "gpt-6-luna",
+  "provider": "openai",
+  "temperature": "default",
+  "commit": "ead19b6",
+  "date": "2026-12-29",
+  "price": "$0.10 in, $0.50 out per 1M tokens",
+  "answers_sha256": "b8a8d83f4e8d2cb38aca5c54557a0693df79ec62bdcf6520e4ac95e834235789"
+ },
+ "summary": {
+  "pages": 10,
+  "rooms": 30,
+  "rooms_found": 1.0,
+  "rooms_true": 1.0,
+  "details_right": 1.0,
+  "rooms_on_pages_without_rents": 0,
+  "pages_all_right": 10,
+  "stopped_by_code": 0,
+  "llm_calls": 10,
+  "cost_usd": 0.00416,
+  "not_seen_before": {
+   "pages": 8,
+   "rooms": 11,
+   "rooms_found": 1.0,
+   "rooms_true": 1.0,
+   "details_right": 1.0,
+   "rooms_on_pages_without_rents": 0,
+   "pages_all_right": 8,
+   "stopped_by_code": 0,
+   "llm_calls": 8,
+   "cost_usd": 0.00268
+  }
+ },
+ "records": {
+  "1": {
+   "homes": [
+    {
+     "building": "true Sheffield",
+     "street": "",
+     "postcode": "",
+     "what": "true studio",
+     "kind": "studio",
+     "rent": 185.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.truestudent.com/sheffield/true-studios/true-studio"
+    },
+    {
+     "building": "true Sheffield",
+     "street": "",
+     "postcode": "",
+     "what": "true Studio Plus",
+     "kind": "studio",
+     "rent": 211.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.truestudent.com/sheffield/true-studios/true-studio-plus"
+    },
+    {
+     "building": "true Sheffield",
+     "street": "",
+     "postcode": "",
+     "what": "true Sky Studio",
+     "kind": "studio",
+     "rent": 242.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.truestudent.com/sheffield/true-studios/true-sky-studio"
+    },
+    {
+     "building": "true Sheffield",
+     "street": "",
+     "postcode": "",
+     "what": "true Sky Studio Plus",
+     "kind": "studio",
+     "rent": 247.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.truestudent.com/sheffield/true-studios/true-sky-studio-plus"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 1197,
+    "output_tokens": 343,
+    "llm_calls": 1,
+    "cached_tokens": 0
+   },
+   "marks": {
+    "found": 4,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "2": {
+   "homes": [
+    {
+     "building": "true Nottingham",
+     "street": "",
+     "postcode": "",
+     "what": "Sky Studio",
+     "kind": "studio",
+     "rent": 225.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.truestudent.com/nottingham/true-studios/true-sky-studio"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 1948,
+    "output_tokens": 122,
+    "llm_calls": 1,
+    "cached_tokens": 0
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "3": {
+   "homes": [
+    {
+     "building": "Maid Marian House",
+     "street": "Hounds Gate",
+     "postcode": "NG1 6BB",
+     "what": "Classic Studio, Single Bed (with sealed windows)",
+     "kind": "studio",
+     "rent": 128.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Be quick, almost gone",
+     "link": "https://www.xeniastudents.com/accommodation/nottingham/maid-marian"
+    },
+    {
+     "building": "Maid Marian House",
+     "street": "Hounds Gate",
+     "postcode": "NG1 6BB",
+     "what": "Classic Studio, Single Bed",
+     "kind": "studio",
+     "rent": 138.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Be quick, almost gone",
+     "link": "https://www.xeniastudents.com/accommodation/nottingham/maid-marian"
+    },
+    {
+     "building": "Maid Marian House",
+     "street": "Hounds Gate",
+     "postcode": "NG1 6BB",
+     "what": "Premium Studio, Double Bed",
+     "kind": "studio",
+     "rent": 158.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Be quick, almost gone",
+     "link": "https://www.xeniastudents.com/accommodation/nottingham/maid-marian"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 2447,
+    "output_tokens": 431,
+    "llm_calls": 1,
+    "cached_tokens": 0
+   },
+   "marks": {
+    "found": 3,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "4": {
+   "homes": [
+    {
+     "building": "Avalon Court",
+     "street": "Glasshouse Street",
+     "postcode": "NG1 3LP",
+     "what": "Premium Studio",
+     "kind": "studio",
+     "rent": 155.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": ""
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 2662,
+    "output_tokens": 291,
+    "llm_calls": 1,
+    "cached_tokens": 0
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "5": {
+   "homes": [
+    {
+     "building": "Burgess House",
+     "street": "",
+     "postcode": "",
+     "what": "",
+     "kind": "studio",
+     "rent": 158.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "BOOKINGS NOW OPEN FOR 2026/27!",
+     "link": "https://www.xeniastudents.com/accommodation/newcastle/burgess-house/"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 2623,
+    "output_tokens": 329,
+    "llm_calls": 1,
+    "cached_tokens": 0
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "6": {
+   "homes": [],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 1835,
+    "output_tokens": 83,
+    "llm_calls": 1,
+    "cached_tokens": 0
+   },
+   "marks": {
+    "found": 0,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "7": {
+   "homes": [],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 2367,
+    "output_tokens": 168,
+    "llm_calls": 1,
+    "cached_tokens": 0
+   },
+   "marks": {
+    "found": 0,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "8": {
+   "homes": [
+    {
+     "building": "Atlas Court",
+     "street": "",
+     "postcode": "",
+     "what": "Studio Flat",
+     "kind": "studio",
+     "rent": 248.4,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Move-in 09/09/2026",
+     "link": "https://www.x1salesandlettings.com/property/student/to-let/manchester/atlas-court-1-bed-flat"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 1652,
+    "output_tokens": 247,
+    "llm_calls": 1,
+    "cached_tokens": 0
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "9": {
+   "homes": [
+    {
+     "building": "40 Gladstone Road",
+     "street": "Gladstone Road",
+     "postcode": "",
+     "what": "6 bed student house",
+     "kind": "house",
+     "rent": 145.0,
+     "per": "week",
+     "bedrooms": 6,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/40-gladstone-road-student-housing-accommodation-chester/?portfolioCats=11"
+    },
+    {
+     "building": "20 Salisbury Street",
+     "street": "Salisbury Street",
+     "postcode": "",
+     "what": "6 bed student house",
+     "kind": "house",
+     "rent": 130.0,
+     "per": "week",
+     "bedrooms": 6,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/20-salisbury-street-chester-student-accommodation/?portfolioCats=11"
+    },
+    {
+     "building": "24 Bouverie Street",
+     "street": "Bouverie Street",
+     "postcode": "",
+     "what": "6 bed student house",
+     "kind": "house",
+     "rent": 145.0,
+     "per": "week",
+     "bedrooms": 6,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/24-bouverie-street-student-accommodation-chester/?portfolioCats=11"
+    },
+    {
+     "building": "34 Cheyney Road",
+     "street": "Cheyney Road",
+     "postcode": "",
+     "what": "6 bed student house",
+     "kind": "house",
+     "rent": 145.0,
+     "per": "week",
+     "bedrooms": 6,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/34-cheyney-road-student-accommodation-in-chester/?portfolioCats=11"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 1753,
+    "output_tokens": 448,
+    "llm_calls": 1,
+    "cached_tokens": 1750
+   },
+   "marks": {
+    "found": 4,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "10": {
+   "homes": [
+    {
+     "building": "15 Raymond St",
+     "street": "Raymond St",
+     "postcode": "",
+     "what": "Flat 3, 1 bed",
+     "kind": "flat",
+     "rent": 280.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/15-raymond-street-1-bed-flat-to-rent-in-chester/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "6 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 6, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/flat-6-6-brook-lane/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "6 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 5, studio",
+     "kind": "studio",
+     "rent": 255.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/flat-5-6-brook-lane/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "6 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 4, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/6-brook-lane-flat-4-1-bed-student-flat-to-rent-in-chester/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "6 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 3, studio",
+     "kind": "studio",
+     "rent": 255.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/flat-3-6-brook-lane/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "6 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 2, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/flat-2-6-brook-lane/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "6 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 1, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/flat-1-6-brook-lane/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "4 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 6, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/4-brook-lane-flat-6-1-bed-student-flat-to-let-in-chester-cloned/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "4 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 5, studio",
+     "kind": "studio",
+     "rent": 255.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/4-brook-lane-flat-5-1-bed-student-studio-flat-to-rent-in-chester/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "4 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 4, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/4-brook-lane-flat-4-1-bed-student-flat-to-rent-in-chester-cloned/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "4 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 3, studio",
+     "kind": "studio",
+     "rent": 255.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/4-brook-lane-flat-3-1-bed-student-studio-flat-to-rent-in-chester/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "4 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 2, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/4-brook-lane-flat-2-1-bed-student-flat-to-rent-in-chester/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "4 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 1, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/4-brook-lane-flat-1-1-bed-student-flat-to-rent-in-chester/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "3 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 6, 1 bed",
+     "kind": "flat",
+     "rent": 275.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Available for 27/28",
+     "link": "https://hoots.co.uk/properties/3-brook-lane-flat-6-1-bed-student-flat-to-let-in-chester/?portfolioCats=22%2C6"
+    },
+    {
+     "building": "3 Brook Lane",
+     "street": "Brook Lane",
+     "postcode": "",
+     "what": "Flat 5, studio",
+     "kind": "studio",
+     "rent": 255.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Available from June 27",
+     "link": "https://hoots.co.uk/properties/3-brook-lane-flat-3-1-bed-student-studio-flat-to-rent-in-chester/?portfolioCats=22%2C6"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 2515,
+    "output_tokens": 1657,
+    "llm_calls": 1,
+    "cached_tokens": 2512
+   },
+   "marks": {
+    "found": 15,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  }
+ }
+}
