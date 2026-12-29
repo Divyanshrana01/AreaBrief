@@ -77,14 +77,24 @@ This proves that a listed figure came from the records. Code also checks that ev
 summary has something behind it. It cannot tell if two correct figures were swapped between places, so the page also asks
 readers to check important figures.
 
-## Compare rental listings
+## Find and compare rental homes
 
-On the "Compare listings" page you chat about what you need and paste up to 6 listings. A form fills in as you
-talk, and nothing is looked up until you press Get results. Then a small team of agents checks them:
+The "Find a home" page is one chat. You say where you want to live, what you can pay and what you need nearby. Each
+message can fetch results straight away, and they appear in the chat with a suggestion for what to do next:
+
+- **Say a town**, and it finds websites with homes there. Students see student buildings first. It uses
+  [Tavily](https://tavily.com), a web search service, and no AI. It shows links only, because adverts found this way
+  were often already let. It leaves out Rightmove, Zoopla and OpenRent, whose terms do not allow automated tools. Only
+  the town, the number of bedrooms and the budget are sent, plus a search for student housing if you are a student.
+- **Paste up to 6 homes**, and a small team of agents checks them against what you need.
+- **Ask about a place**, like "what are the shops like near the second one?", and the agent looks it up.
+
+The AI turns each message into a list of needs that the page keeps in the background. Plain code then decides what to
+fetch. The team that checks homes:
 
 | Who | Job |
 |---|---|
-| Planner | Fills in the form from your messages. Code checks it, says what changed and asks for what is missing |
+| Planner | Turns your messages into a list of needs. Code checks it, says what changed and asks for what is missing |
 | Scouts | One for each listing, all at the same time. Each can only look up its own place |
 | Challenger | Measures the deciding figures again, without being told what the scouts found |
 | Writer | Explains the difference in words, using only checked figures |
@@ -94,7 +104,7 @@ The result also shows every listing on a map, with a pin in the colour of its ve
 homes, so the map colours every building within 50 metres of its point and does not claim to know the exact door.
 
 Text in a listing is written by strangers and could hide instructions for an AI. So the scouts get only
-a postcode and the rules on your form, and every change to the form is shown to you before the search.
+a postcode and your list of needs, and the chat tells you every change it makes to that list.
 
 **This part is new and has no test score yet.** The scores below are for the single agent that answers questions.
 
@@ -174,6 +184,8 @@ OPENAI_API_KEY=your-key
 POSTGRES_PASSWORD=areabrief
 DATABASE_URL=postgresql://areabrief:areabrief@localhost:5433/areabrief
 REDIS_URL=redis://localhost:6380
+# Optional, to find websites with homes in a town:
+TAVILY_API_KEY=your-key
 ```
 
 **3. Start the databases and load the data.** This downloads about 1 GB, once.

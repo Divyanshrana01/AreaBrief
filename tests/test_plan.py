@@ -3,7 +3,8 @@ import pytest
 from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
-from areabrief.graph.plan import Listing, ListingsRead, NeedsRead, Rule, Slots, chat
+from areabrief.graph import plan
+from areabrief.graph.plan import Listing, ListingsRead, NeedsRead, Rule, Said, Slots
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=700, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most",
@@ -15,9 +16,9 @@ PASTED = "1. 1 bed flat, LS6 3DS, £675 pcm\n2. Studio, L15 4HJ, £150 pw"
 
 # Stands in for the LLM. It has prepared replies for each shape it can be asked for.
 class FakeLLM:
-    def __init__(self, needs=(), listings=()):
-        self.replies = {NeedsRead: list(needs), ListingsRead: list(listings)}
-        self.seen = {NeedsRead: [], ListingsRead: []}
+    def __init__(self, needs=(), listings=(), said=()):
+        self.replies = {NeedsRead: list(needs), ListingsRead: list(listings), Said: list(said)}
+        self.seen = {NeedsRead: [], ListingsRead: [], Said: []}
 
     def with_structured_output(self, shape, **settings):
         return FakeReader(self, shape)
@@ -29,7 +30,8 @@ class FakeReader:
 
     def invoke(self, messages):
         self.llm.seen[self.shape].append(messages[-1][1])
-        found = self.llm.replies[self.shape].pop(0)
+        # With no words prepared for the chat, it fails, and code asks its own question instead.
+        found = None if self.shape is Said and not self.llm.replies[Said] else self.llm.replies[self.shape].pop(0)
         # The real client raises when a reply breaks one of our checks.
         if found == "broken":
             Rule(**{**STATION.model_dump(), "measure": ""})
@@ -37,33 +39,43 @@ class FakeReader:
         return {"parsed": found, "raw": raw, "parsing_error": "bad shape"}
 
 
-def needs(*rules, about_you=(), cannot_check=(), refused=False):
-    return NeedsRead(about_you=list(about_you), rules=list(rules), cannot_check=list(cannot_check), refused=refused)
+def needs(*rules, about_you=(), where="", cannot_check=(), refused=False, question="", again=False):
+    return NeedsRead(about_you=list(about_you), where=where, rules=list(rules), cannot_check=list(cannot_check),
+                     refused=refused, question=question, again=again)
 
 
-def listings(*found):
-    return ListingsRead(listings=list(found))
+def listings(*found, not_listings=()):
+    return ListingsRead(listings=list(found), not_listings=list(not_listings))
 
 
-# A whole conversation: each message fills more of the form, and code asks for what is still empty.
-def test_conversation_fills_the_form():
-    llm = FakeLLM([needs(about_you=["Student"])])
-    slots, reply, usage = chat(llm, Slots(), "Hi, I am a student")
-    assert slots.about_you == ["Student"] and "rent" in reply and not slots.ready
-    # With no postcode anywhere there are no listings to read, so that AI call is saved.
-    assert usage["llm_calls"] == 1
+# One turn, as the form, everything we say, and the tokens used.
+def chat(*given):
+    turn = plan.chat(*given)
+    return turn.slots, f"{turn.reply} {turn.then}".strip(), turn.usage
 
-    slots, reply, _ = chat(FakeLLM([needs(RENT, about_you=["Student"])]), slots, "700 a month", reply)
-    assert "Rent: at most £700 a month" in reply and "station" in reply
 
-    both = needs(RENT, STATION, about_you=["Student"])
-    slots, reply, _ = chat(FakeLLM([both]), slots, "a station within 1 km", reply)
-    assert "Paste" in reply and not slots.ready and slots.ours == []
+# A whole conversation: each message fills more of the hidden form, and results are fetched as soon as they can be.
+def test_conversation():
+    turn = plan.chat(FakeLLM([needs(about_you=["Student"])]), Slots(), "Hi, I am a student")
+    assert turn.slots.about_you == ["Student"] and "Where" in turn.reply and turn.steps == []
 
-    slots, reply, _ = chat(FakeLLM([both], [listings(FLAT, STUDIO)]), slots, PASTED, reply)
-    assert slots.ready and "Get results" in reply and "LS6 3DS" in reply
+    # A town is enough to look for homes, so nobody has to press anything.
+    turn = plan.chat(FakeLLM([needs(about_you=["Student"], where="Leeds")]), turn.slots, "Leeds", turn.reply)
+    assert turn.steps == ["places"] and "looking in Leeds" in turn.reply and "rent" in turn.then
+
+    budget = needs(RENT, about_you=["Student"], where="Leeds")
+    turn = plan.chat(FakeLLM([budget]), turn.slots, "700 a month", turn.then)
+    assert turn.steps == ["places"] and "Rent: at most £700 a month" in turn.reply and "station" in turn.then
+
+    # A station does not change the web search, so the same links are not shown twice.
+    both = needs(RENT, STATION, about_you=["Student"], where="Leeds")
+    turn = plan.chat(FakeLLM([both]), turn.slots, "a station within 1 km", turn.then)
+    assert turn.steps == [] and "Paste" in turn.reply and turn.slots.ours == []
+
+    turn = plan.chat(FakeLLM([both], [listings(FLAT, STUDIO)]), turn.slots, PASTED, turn.reply)
+    assert turn.steps == ["check"] and "LS6 3DS" in turn.reply
     # A weekly rent becomes a monthly one by code, not by the LLM.
-    assert [(one.rent, one.per) for one in slots.listings] == [(675, "month"), (650, "month")]
+    assert [(one.rent, one.per) for one in turn.slots.listings] == [(675, "month"), (650, "month")]
 
 
 # The AI needs the form so far and our last question, or "make it 600" and "500" would mean nothing.
@@ -81,7 +93,7 @@ def test_changes_are_said_out_loud():
     slots, reply, _ = chat(FakeLLM([needs(cheaper)], [listings()]), Slots(rules=[RENT, STATION], listings=[FLAT]),
                            "make it 600, forget the station and that flat")
     assert slots.rules == [cheaper] and slots.listings == []
-    assert "Added: Rent: at most £600 a month" in reply
+    assert "Got it: Rent: at most £600 a month." in reply
     assert "Removed: Rent: at most £700 a month; Distance to the nearest railway station" in reply and "LS6 3DS" in reply
 
 
@@ -95,10 +107,19 @@ def test_weekly_budget():
 # Numbers the user did not type are marked, and stay marked or unmarked in later turns.
 def test_numbers_we_chose_are_marked():
     shops = Rule(about="place", measure="Number of grocery stores within 800 metres", compare="at least", limit=3, unit="")
-    slots, _, _ = chat(FakeLLM([needs(STATION, shops)]), Slots(), "a station within 1 km and some shops")
-    assert slots.ours == [2]
+    slots, reply, _ = chat(FakeLLM([needs(STATION, shops)]), Slots(), "a station within 1 km and some shops")
+    # The form is not on the screen, so a number we chose has to be said.
+    assert slots.ours == [2] and "I chose the number for: Number of grocery stores within 800 metres: at least 3" in reply
     slots, _, _ = chat(FakeLLM([needs(RENT, STATION, shops)]), slots, "up to £700")
     assert slots.ours == [3]
+
+
+# A number we offered and the user said yes to is theirs, not one we chose.
+def test_an_accepted_offer_is_theirs():
+    higher = RENT.model_copy(update={"limit": 725})
+    asked = "LS6 3DS is the closest. Do you want to change it to at most £725 a month?"
+    turn = plan.chat(FakeLLM([needs(higher, where="Leeds")], [listings(FLAT)]), FULL, "yes", asked)
+    assert turn.slots.ours == [] and "I chose" not in turn.reply and turn.steps == ["check"]
 
 
 # Too many listings are refused by code before any AI call, and the form is left as it was.
@@ -144,8 +165,8 @@ def test_needs_we_cannot_check():
 @pytest.mark.parametrize("bad", [None, "broken"])
 def test_wrong_shape_gets_one_more_try(bad):
     llm = FakeLLM([bad, needs(RENT)])
-    slots, _, usage = chat(llm, Slots(), "£700")
-    assert slots.rules == [RENT] and usage["llm_calls"] == 2
+    slots, _, _ = chat(llm, Slots(), "£700")
+    assert slots.rules == [RENT] and len(llm.seen[NeedsRead]) == 2
     assert "wrong shape" in llm.seen[NeedsRead][1]
 
     slots, reply, _ = chat(FakeLLM([bad, bad]), Slots(rules=[STATION]), "£700")
@@ -191,3 +212,84 @@ def test_form_remembers_what_a_listing_is():
     chat(llm, Slots(rules=[RENT], listings=[terrace]), "forget the terrace")
     assert "2 bed terrace" in llm.seen[ListingsRead][0]
     assert len(Listing(postcode="LS6 3DS", what="a" * 90, rent=1, per="month", bedrooms=1).what) == 60
+
+
+# Someone who already has listings does not need to say where to look.
+def test_where_is_not_asked_once_there_are_listings():
+    _, reply, _ = chat(FakeLLM([needs()], [listings(FLAT)]), Slots(), "LS6 3DS, £675 pcm")
+    assert "Where" not in reply and "rent" in reply
+
+
+# The place goes to a web search, so it stays short and on one line, wherever it came from.
+def test_where_is_short_and_plain():
+    assert Slots(where="  Leeds\n LS6 ").where == "Leeds LS6"
+    with pytest.raises(ValidationError):
+        Slots(where="a" * 61)
+    slots, _, _ = chat(FakeLLM([needs(where="a" * 200)]), Slots(), "somewhere long")
+    assert len(slots.where) == 60
+
+
+FULL = Slots(where="Leeds", rules=[RENT], listings=[FLAT])
+ASKED = "What is the recorded crime near LS6 3DS?"
+
+
+# A question about a place goes to the agent that answers questions. The postcode in it is not a new listing.
+def test_question_about_a_place():
+    crime = ASKED.replace("LS6 3DS", "CH1 3DN")
+    llm = FakeLLM([needs(question=crime)], [listings(not_listings=["CH1 3DN"])])
+    turn = plan.chat(llm, Slots(), "whats crime like near CH1 3DN")
+    assert (turn.steps, turn.question, turn.slots.listings) == (["ask"], crime, [])
+    assert len(llm.seen[ListingsRead]) == 1 and "could not read" not in turn.reply
+    # The next ideas are about the same place, and not about crime again.
+    assert turn.chips and all("CH1 3DN" in chip and "crime" not in chip for chip in turn.chips)
+
+
+# "The first one" only works if the AI sees the homes and the results. It may not bring in another postcode.
+def test_question_about_a_home_already_shown():
+    llm = FakeLLM([needs(RENT, where="Leeds", question=ASKED)], [listings(FLAT)])
+    turn = plan.chat(llm, FULL, "and crime there?", "", "RESULTS SO FAR")
+    assert turn.steps == ["ask"] and "LS6 3DS" in llm.seen[NeedsRead][0] and "RESULTS SO FAR" in llm.seen[NeedsRead][0]
+    llm = FakeLLM([needs(RENT, where="Leeds", question="Crime near SW1A 1AA?")], [listings(FLAT)])
+    assert plan.chat(llm, FULL, "and crime there?").steps == []
+
+
+# What each kind of message sets off.
+def test_steps():
+    def steps(old, found, homes=(FLAT,)):
+        return plan.chat(FakeLLM([found], [listings(*homes)]), old, "ok").steps
+
+    cheaper = RENT.model_copy(update={"limit": 600})
+    assert steps(FULL, needs(cheaper, where="Leeds")) == ["check"]
+    assert steps(FULL, needs(RENT, where="York")) == ["places"]
+    assert steps(FULL, needs(RENT, where="Leeds")) == []
+    assert steps(FULL, needs(RENT, where="Leeds", again=True)) == ["check"]
+    # The homes were checked already, so a new town only needs a new search.
+    assert steps(FULL, needs(RENT, where="York", again=True)) == ["places"]
+    # Dropping a home is no reason to search the web again.
+    assert steps(FULL, needs(RENT, where="Leeds"), homes=()) == []
+    # A change and a question in one message set off both.
+    assert steps(FULL, needs(cheaper, where="Leeds", question=ASKED)) == ["check", "ask"]
+
+
+# With nothing missing, the search for homes ends with one suggestion, not two.
+def test_one_suggestion_after_a_search():
+    turn = plan.chat(FakeLLM([needs(RENT, where="York")], [listings(FLAT)]), FULL, "look in York")
+    assert turn.then == "Found a home you like? Paste its text here with the full postcode, and I will check it."
+
+
+# With nothing to fetch the AI answers in its own words, from what is already on the screen.
+def test_small_talk():
+    same, seen = needs(RENT, where="Leeds"), "LS6 3DS: rent 675"
+    llm = FakeLLM([same], [listings(FLAT)], [Said(reply="LS6 3DS costs £675. Do you want to paste another home?")])
+    turn = plan.chat(llm, FULL, "how much was it again?", "", seen)
+    assert turn.reply == "LS6 3DS costs £675. Do you want to paste another home?" and turn.steps == []
+    assert seen in llm.seen[Said][0]
+
+
+# Its words are checked too. After two bad tries, code asks its own question.
+@pytest.mark.parametrize("bad", ["LS6 3DS costs £500.", "Try SW1A 1AA.", "It is a safe area.", "See www.example.com", " "])
+def test_small_talk_is_checked(bad):
+    llm = FakeLLM([needs(RENT, where="Leeds")], [listings(FLAT)], [Said(reply=bad), Said(reply=bad)])
+    turn = plan.chat(llm, FULL, "tell me more", "", "LS6 3DS: rent 675")
+    assert bad not in turn.reply or not bad.strip()
+    assert turn.reply and len(llm.seen[Said]) == 2

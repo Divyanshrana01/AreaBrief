@@ -14,7 +14,8 @@ from pydantic import BaseModel, Field, StringConstraints
 from areabrief.around import around
 from areabrief.graph.agent import build_graph, route_after_agent, route_after_postcodes
 from areabrief.graph.plan import MAX_LISTINGS, MAX_RULES, Listing, Rule, Slots, chat
-from areabrief.graph.team import build_team
+from areabrief.graph.team import build_team, next_step, table
+from areabrief.homes import PlacesToLook, places_to_look
 from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
@@ -42,14 +43,15 @@ class Question(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
-# One chat message from the listings page, with the form so far and what we said last.
+# One chat message, with the hidden form so far, what we said last, and the last results in short.
 class Message(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)]
     slots: Slots = Slots()
     asked: Annotated[str, StringConstraints(max_length=3000)] = ""
+    seen: Annotated[str, StringConstraints(max_length=8000)] = ""
 
 
-# What it sends when the user presses the search button. The shapes check every part again.
+# What the page sends to check the homes. The shapes check every part again.
 class Confirmed(BaseModel):
     listings: Annotated[list[Listing], Field(min_length=1, max_length=MAX_LISTINGS)]
     rules: Annotated[list[Rule], Field(min_length=1, max_length=MAX_RULES)]
@@ -66,7 +68,7 @@ def tested_page() -> FileResponse:
     return FileResponse(WEB / "results.html")
 
 
-# The page where a renter pastes listings to compare.
+# The chat for finding and comparing homes.
 @app.get("/listings")
 def listings_page() -> FileResponse:
     return FileResponse(WEB / "listings.html")
@@ -194,14 +196,25 @@ def brief(body: Question) -> StreamingResponse:
     return StreamingResponse(lines, media_type="application/x-ndjson")
 
 
-# One turn of the chat that fills in the form. Nothing is looked up here.
+# One turn of the chat. Nothing is looked up here: "steps" tells the page what to fetch next.
 @app.post("/chat")
 def chat_turn(body: Message) -> dict:
     try:
-        slots, reply, _ = chat(get_llm(max_retries=1), body.slots, body.message, body.asked)
+        turn = chat(get_llm(max_retries=1), body.slots, body.message, body.asked, body.seen)
     except openai.OpenAIError as error:
         raise HTTPException(503, what_went_wrong(error)) from None
-    return {"slots": slots.model_dump(), "reply": reply}
+    return {name: value for name, value in turn._asdict().items() if name != "usage"} | {"slots": turn.slots.model_dump()}
+
+
+# Links to websites with homes in the town on the form. This uses up to 2 web searches and no AI.
+@app.post("/places")
+def places(slots: Slots) -> PlacesToLook:
+    if not slots.where:
+        raise HTTPException(422, "Say which town or area you want to live in first.")
+    try:
+        return places_to_look(slots)
+    except RuntimeError as error:
+        raise HTTPException(503, str(error)) from None
 
 
 # Run the team once. Each scout's steps and each finished listing are reported as they happen.
@@ -222,8 +235,9 @@ def team_events(confirmed: Confirmed) -> Iterator[dict]:
     except openai.OpenAIError as error:
         yield {"event": "error", "message": what_went_wrong(error)}
         return
-    yield {"event": "answer", "headline": state["headline"], "summary": state["summary"],
-           "places": [place.model_dump() for place in state["places"]]}
+    text, chips = next_step(state["places"], confirmed.rules)
+    yield {"event": "answer", "headline": state["headline"], "summary": state["summary"], "next": text, "chips": chips,
+           "seen": table(state["places"], confirmed.rules), "places": [place.model_dump() for place in state["places"]]}
 
 
 @app.post("/check")

@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from areabrief.graph import team
 from areabrief.graph.plan import Listing, Rule
-from areabrief.graph.team import Comparison, build_team
+from areabrief.graph.team import Comparison, build_team, next_step
 from areabrief.schemas import ToolError
 
 # Where each fake place is, and how many shops it has.
@@ -398,3 +398,36 @@ def test_places_have_a_point_for_the_map():
     assert [place.centre for place in state["places"]] == [(2.0, 2.0), None]
     # A failed look-up does not change a verdict that never needed it.
     assert results(state) == ["fits", "fits"]
+
+
+# After the results we suggest what to do next. With a fit, that is to learn more about it.
+def test_next_step_with_a_fit():
+    text, chips = next_step(run(FakeLLM(), [flat(rent=900), flat("L15 4HJ")], [RENT])["places"], [RENT])
+    assert "L15 4HJ" in text and chips and all("L15 4HJ" in chip for chip in chips)
+
+
+# With no fit, the suggestion is the smallest change that would make one fit.
+def test_next_step_with_a_near_miss():
+    places = run(FakeLLM(), [flat(rent=900), flat("L15 4HJ", rent=725)], [RENT])["places"]
+    text, chips = next_step(places, [RENT])
+    assert "L15 4HJ" in text and "£725" in text and chips == ["Change it to: Rent at most £725 a month"]
+    # The question names the new limit, so a plain "yes" is enough to make the change.
+    assert text.endswith("Do you want to change it to at most £725 a month?")
+    # "Under £725" would still leave it out, so the limit itself is allowed.
+    under = RENT.model_copy(update={"compare": "under", "limit": 725})
+    places = run(FakeLLM(), [flat(rent=725)], [under])["places"]
+    assert next_step(places, [under])[1] == ["Change it to: Rent at most £725 a month"]
+
+
+# A home that misses two needs, or has no data, has no simple fix, so we only ask.
+def test_next_step_without_a_simple_fix():
+    beds = Rule(about="bedrooms", measure="Bedrooms", compare="at least", limit=3, unit="")
+    for home in (flat(rent=900), flat(rent=None)):
+        text, chips = next_step(run(FakeLLM(), [home], [RENT, beds])["places"], [RENT, beds])
+        assert text.endswith("?") and chips == []
+
+
+# Manchester has no crime figures, so we do not suggest asking for them.
+def test_no_crime_idea_for_manchester():
+    chips = next_step(run(FakeLLM(), [flat("M14 6WT")], [RENT])["places"], [RENT])[1]
+    assert chips and "crime" not in " ".join(chips)

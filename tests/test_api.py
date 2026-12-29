@@ -11,7 +11,8 @@ from langchain_core.messages import AIMessage
 
 from areabrief import api, around
 from areabrief.around import to_lon_lat
-from areabrief.graph.plan import Rule, Slots
+from areabrief.graph.plan import Rule, Slots, Turn
+from areabrief.homes import Link, PlacesToLook
 from areabrief.schemas import Briefing, ToolError
 from areabrief.tools import TOOLS
 from areabrief.tools.postcode import PostcodeResult
@@ -204,17 +205,17 @@ RULE = {"about": "rent", "measure": "Rent", "compare": "at most", "limit": 700, 
 CONFIRMED = {"listings": [LISTING], "rules": [RULE]}
 
 
-# One message goes in with the form so far, and the filled-in form and a reply come back.
+# One message goes in with the hidden form, and what to say and what to fetch comes back.
 def test_chat(monkeypatch):
     monkeypatch.setattr(api, "get_llm", lambda **kwargs: None)
-    monkeypatch.setattr(api, "chat", lambda llm, slots, message, asked: (
-        Slots(rules=[*slots.rules, Rule(**RULE)], listings=slots.listings), "Got it.", {}))
+    monkeypatch.setattr(api, "chat", lambda llm, slots, message, asked, seen: Turn(
+        Slots(rules=[*slots.rules, Rule(**RULE)], listings=slots.listings), "Got it.", ["check"], {}))
     body = {"message": "Up to £700", "slots": {"listings": [LISTING]}}
     found = client.post("/chat", json=body).json()
-    assert found["reply"] == "Got it." and found["slots"]["ready"]
-    assert found["slots"]["rules"][0]["text"] == "Rent: at most £700 a month"
+    assert (found["reply"], found["steps"], found["question"], found["chips"]) == ("Got it.", ["check"], "", [])
+    assert found["slots"]["rules"][0]["text"] == "Rent: at most £700 a month" and "usage" not in found
     # The form comes back from the browser, so its size and content are checked again.
-    for bad in ({"message": ""}, {"message": "a" * 6001}, {"slots": {"rules": [RULE] * 7}},
+    for bad in ({"message": ""}, {"message": "a" * 6001}, {"seen": "a" * 8001}, {"slots": {"rules": [RULE] * 7}},
                 {"slots": {"listings": [LISTING] * 7}}, {"slots": {"about_you": ["a" * 101]}}):
         assert client.post("/chat", json=body | bad).status_code == 422
 
@@ -227,6 +228,21 @@ def test_chat_failure(monkeypatch):
     monkeypatch.setattr(api, "get_llm", fail)
     reply = client.post("/chat", json={"message": "Up to £700"})
     assert reply.status_code == 503 and "OPENAI_API_KEY" in reply.json()["detail"]
+
+
+# The button that finds places to look needs a town, and says in plain words why it failed.
+def test_places(monkeypatch):
+    link = Link(title="Flats to rent in Leeds", url="https://a.co.uk/leeds", site="a.co.uk")
+    monkeypatch.setattr(api, "places_to_look", lambda slots: PlacesToLook(students=[], areas=[link]))
+    assert client.post("/places", json={"where": "Leeds"}).json() == {"students": [], "areas": [link.model_dump()]}
+    assert client.post("/places", json={"where": " "}).status_code == 422
+
+    def fail(slots):
+        raise RuntimeError("The web search did not answer. Try again.")
+
+    monkeypatch.setattr(api, "places_to_look", fail)
+    reply = client.post("/places", json={"where": "Leeds"})
+    assert reply.status_code == 503 and "did not answer" in reply.json()["detail"]
 
 
 # The real team, with a rule that needs no AI. Each finished listing is sent at once, and the answer comes last.
@@ -244,6 +260,8 @@ def test_check(monkeypatch):
     assert writing == {"event": "writing"}
     assert answer["event"] == "answer" and answer["headline"].startswith("1 of 1")
     assert answer["places"][0]["facts"][0]["value"] == 600 and answer["summary"] is None
+    # What to say next, and the results in short, so the next message can be about them.
+    assert "LS6 3DS" in answer["next"] and answer["chips"] and "£600" not in answer["seen"] and "600" in answer["seen"]
     assert answer["places"][0]["centre"] == [-1.5, 53.8]  # longitude first, as web maps want it
 
 
@@ -257,8 +275,11 @@ def test_check_rejects_bad_input():
 # The listings page has the same warning as the front page, and the front page links to it.
 def test_listings_page():
     page = client.get("/listings").text
-    assert "AI can make mistakes" in page and "Compare rental listings" in page
+    assert "AI can make mistakes" in page and "Find and compare rental homes" in page
     assert 'href="/listings"' in client.get("/").text
+    assert 'rel = "noopener noreferrer"' in page
+    # One box to type in, and no form to fill in.
+    assert page.count("<textarea") == 1 and "Your search" not in page and "Get results" not in page
 
 
 # Both pages draw their map with the same shared file.
