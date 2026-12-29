@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare rental listings | AreaBrief</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400..700&display=swap">
+<!-- MapLibre draws the map. The integrity code makes the browser refuse the file if anyone changes it. -->
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" crossorigin="anonymous"
+      integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK">
+<script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" crossorigin="anonymous"
+        integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"></script>
+<script>
+  // Use the same day or night view as the main page. This runs before the page is drawn, so it does not flash.
+  let mode;
+  try { mode = localStorage.getItem("mode"); } catch {}  // a browser that blocks cookies blocks this too
+  document.documentElement.dataset.mode = mode || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+</script>
+<style>
+  /* The same colours as the main page */
+  :root { --accent: #1c6b52; --page: #f4f6f5; --paper: #ffffff; --ink: #20292b; --soft: #5b686b; --line: #dbe1df; --fatal: #b3362f; --part: #8a5a00; }
+  :root[data-mode=night] { color-scheme: dark; --accent: #6fcfa6; --page: #111927; --paper: #1a2433; --ink: #eef1f5; --soft: #a0adbf; --line: #2c394d; --fatal: #ff8a80; --part: #ffc163; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0 auto; max-width: 1080px; padding: 32px clamp(20px, 4.5vw, 72px) 64px; color: var(--ink); background: var(--page);
+         font: 400 17px/1.5 Cabin, "Gill Sans", "Trebuchet MS", sans-serif; font-variant-numeric: tabular-nums; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button, summary { cursor: pointer; }
+  a { color: var(--accent); text-underline-offset: 4px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .brand { font-weight: 700; font-size: 20px; line-height: 1; margin: 0 0 56px; }
+  .brand a { color: inherit; text-decoration: none; }
+  h1 { font-size: clamp(34px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin: 0 0 14px; }
+  h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
+  p { max-width: 68ch; margin: 0 0 16px; }
+  section { margin-top: 48px; }
+  .soft { color: var(--soft); }
+
+  .go { background: var(--accent); color: var(--page); border: 0; border-radius: 7px; padding: 11px 18px; font-weight: 600; line-height: 1.2; }
+  .go:hover { background: var(--ink); }
+  .go:disabled { background: var(--line); color: var(--soft); cursor: not-allowed; }
+  .plain { background: none; border: 0; padding: 4px 0; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
+  .plain:hover { color: var(--ink); }
+
+  /* The chat on the left, the form it fills in on the right */
+  .talk { display: grid; grid-template-columns: 6fr 5fr; gap: 48px; margin-top: 32px; align-items: start; }
+  #log { max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 18px; }
+  #log p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #log .you { align-self: flex-end; max-width: 85%; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; }
+  .ask { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 12px 12px 16px; display: grid; gap: 6px; }
+  .ask:focus-within { border-color: var(--accent); }
+  .ask textarea { width: 100%; border: 0; outline: 0; resize: none; padding: 0; background: none; field-sizing: content; min-height: 50px; max-height: 200px; line-height: 1.45; }
+  textarea::placeholder { color: var(--soft); }
+  .ask .go { justify-self: end; }
+  #form h2 { margin: 0; }
+  #form h3 { font-size: 16px; font-weight: 600; margin: 18px 0 0; }
+  #form p { margin: 2px 0 0; }
+  #form .go { margin-top: 24px; }
+  .list { list-style: none; margin: 6px 0 0; padding: 0; max-width: 760px; }
+  .list li { border-top: 1px solid var(--line); padding: 9px 0; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+  .list .what { flex: 1 1 170px; line-height: 1.35; }
+  .list input { width: 92px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; text-align: right; }
+  .limit { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+  .list small { flex-basis: 100%; font-size: 15px; color: var(--part); }
+
+  /* The map of the listings */
+  .stops { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 10px; }
+  .stops button { background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font-weight: 600; line-height: 1.2; }
+  .stops button:hover, .stops [aria-pressed=true] { border-color: var(--accent); }
+  .stops [aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--accent); }
+  .town { height: 460px; border-radius: 10px; overflow: hidden; background: var(--line); margin-bottom: 10px; }
+  .town .maplibregl-ctrl-group { background: var(--paper); box-shadow: none; border: 1px solid var(--line); }
+  [data-mode=night] .town .maplibregl-ctrl-icon { filter: invert(1); }
+  .pin { cursor: pointer; background: var(--paper); border: 2px solid currentColor; border-radius: 8px; padding: 4px 10px; font: 600 14px/1.25 Cabin, sans-serif; text-align: center; white-space: nowrap; }
+  .pin b { display: block; font-size: 16px; color: var(--ink); }
+  .pin::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 16px; background: currentColor; }
+
+  /* Result */
+  .wide { overflow-x: auto; margin: 24px 0 8px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; border-top: 1px solid var(--line); min-width: 118px; }
+  thead td { border-top: 0; }
+  thead th { border-top: 0; font-size: 18px; white-space: nowrap; }
+  tbody th { font-weight: 400; min-width: 190px; line-height: 1.35; }
+  td b { display: block; font-size: 20px; line-height: 1.2; font-weight: 600; }
+  td span, thead span { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; }
+  td small { display: block; font-size: 14px; line-height: 1.35; color: var(--soft); }
+  .fits { color: var(--accent); }
+  .misses { color: var(--fatal); }
+  .unsure { color: var(--part); }
+  details { margin-top: 16px; font-size: 16px; }
+  summary { width: fit-content; color: var(--soft); }
+  @media (max-width: 820px) { .talk { grid-template-columns: 1fr; gap: 36px; } #log { max-height: none; } }
+  @media (max-width: 640px) { .town { height: 380px; } .town .maplibregl-ctrl-group { display: none; }  /* two fingers zoom here */
+    .brand { margin-bottom: 40px; } 
+    th, td { min-width: 96px; padding-right: 12px; } tbody th { min-width: 124px; font-size: 15px; } }
+</style>
+</head>
+<body>
+<p class="brand"><a href="/">AreaBrief</a></p>
+<h1>Compare rental listings</h1>
+<p>Tell me about yourself, what you need and the listings you found, in any order. I fill in the form as we talk,
+  and nothing is looked up until you press Get results.</p>
+
+<div class="talk">
+  <div>
+    <div id="log" aria-live="polite"></div>
+    <form class="ask" id="ask">
+      <textarea id="message" required maxlength="6000" aria-label="Your message"
+                placeholder="I'm a student and I can pay £500 a month"></textarea>
+      <button class="go" type="submit">Send</button>
+    </form>
+  </div>
+  <form id="form" aria-label="Your search"></form>
+</div>
+
+<section id="answer" aria-live="polite" hidden></section>
+
+<script>const SHRINK = 1, CLOSER = 0;  // this map is drawn at its real size</script>
+<script src="/map.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+// Text is always added as text, never as HTML, so nothing in a pasted listing can run on the page.
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const number = value => value.toLocaleString("en-GB");
+// A figure with the unit of its rule: £675, 405 m, 12.
+const amount = (value, unit) => unit.startsWith("£") ? "£" + number(value) : unit === "metres" ? number(value) + " m" : number(value);
+const LOOKING = {
+  nearest_stations: "stations", nearby_groceries: "grocery stores", get_sale_prices: "sale prices",
+  get_crime: "recorded crime", get_collisions: "road collisions",
+};
+const RESULTS = {
+  "fits": ["Fits", "fits"], "misses": ["Does not fit", "misses"], "not sure": ["Not sure", "unsure"],
+  "no data": ["No data", "unsure"], "not confirmed": ["Not confirmed", "unsure"],
+};
+// A message when the server cannot be reached, or the server's own words.
+const problem = error => error instanceof TypeError ? "Could not reach AreaBrief. Check that the server is running." : error.message;
+
+// The form the chat fills in. It lives only in this page, and goes to the server with each message.
+let slots = {about_you: [], rules: [], listings: [], cannot_check: [], ours: []};
+let asked = "Hi! Tell me a bit about you. What is the most rent you can pay?";
+let busy = false;
+
+function say(text, who) {
+  const line = el("p", text, who);
+  $("log").append(line);
+  $("log").scrollTop = $("log").scrollHeight;
+  return line;
+}
+
+// Step 1: each message goes with the form so far, and the updated form comes back.
+$("ask").addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = $("message").value.trim();
+  if (!message || busy) return;
+  busy = true;
+  drawForm();
+  say(message, "you");
+  $("message").value = "";
+  const thinking = say("Reading", "soft"), send = $("ask").querySelector(".go");
+  send.disabled = true;
+  try {
+    const reply = await fetch("/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({message, slots, asked})});
+    const found = await reply.json();
+    if (!reply.ok) throw new Error(typeof found.detail === "string" ? found.detail : "Please check the numbers on the form and try again.");
+    ({slots, reply: asked} = found);
+    thinking.remove();
+    say(asked);
+  } catch (error) {
+    thinking.remove();
+    say(problem(error));
+    $("message").value ||= message;  // so nothing has to be typed again
+  } finally {
+    busy = false; send.disabled = false;
+    drawForm();
+    $("message").focus();
+  }
+});
+// Enter sends the message, Shift and Enter starts a new line.
+$("message").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); $("ask").requestSubmit(); }
+});
+
+// Step 2: the form shows exactly what will be checked. Numbers can be changed and lines removed here too.
+function drawForm() {
+  const form = $("form"), rules = el("ul", null, "list"), listings = el("ul", null, "list");
+  const remove = (name, action) => {
+    const button = el("button", "Remove", "plain");
+    button.type = "button"; button.disabled = busy;
+    button.setAttribute("aria-label", "Remove " + name);
+    button.addEventListener("click", () => { action(); drawForm(); });
+    return button;
+  };
+  slots.rules.forEach((rule, index) => {
+    const line = el("li"), limit = el("input"), part = el("span", null, "limit"), pounds = rule.unit.startsWith("£");
+    limit.type = "number"; limit.min = 0; limit.step = "any"; limit.required = true; limit.value = rule.limit; limit.disabled = busy;
+    limit.setAttribute("aria-label", rule.measure + ", " + rule.compare);
+    // An empty box keeps the last number until a new one is typed. The search button checks it.
+    limit.addEventListener("input", () => { if (limit.validity.valid) rule.limit = limit.valueAsNumber; });
+    part.append(rule.compare + (pounds ? " £" : ""), limit, pounds ? rule.unit.slice(1) : rule.unit);
+    line.append(el("span", rule.measure, "what"), part, remove(rule.measure, () => {
+      slots.rules.splice(index, 1);
+      slots.ours = slots.ours.filter(n => n !== index + 1).map(n => n > index + 1 ? n - 1 : n);
+    }));
+    if (slots.ours.includes(index + 1)) line.append(el("small", "I chose a number here. Change it if it is wrong."));
+    rules.append(line);
+  });
+  slots.listings.forEach((one, index) => {
+    const line = el("li");
+    const name = el("span", null, "what");
+    name.append(el("b", one.postcode), one.what ? " " + one.what : "");
+    line.append(name, el("span", one.rent === null ? "no rent given" : amount(one.rent, "£") + " a month"),
+      el("span", one.what || one.bedrooms === null ? "" : one.bedrooms === 0 ? "studio" : one.bedrooms + " bed"),
+      remove("listing " + one.postcode, () => slots.listings.splice(index, 1)));
+    listings.append(line);
+  });
+  const slot = (name, content) => [el("h3", name), content ?? el("p", "Nothing yet", "soft")];
+  const go = el("button", "Get results", "go"), ready = slots.rules.length && slots.listings.length;
+  go.disabled = busy || !ready;
+  form.replaceChildren(el("h2", "Your search"),
+    ...slot("About you", slots.about_you.length ? el("p", slots.about_you.join(", ")) : null),
+    ...slot("What you need", slots.rules.length ? rules : null),
+    ...slot("Listings", slots.listings.length ? listings : null),
+    ...(slots.cannot_check.length ? slot("No data for", el("p", slots.cannot_check.join(", "))) : []),
+    go, ready ? "" : el("p", "Add at least one need and one listing first.", "soft"));
+}
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  drawForm();
+  // A copy, so changing the form later cannot change the table on the page.
+  const {listings, rules} = structuredClone(slots);
+  const done = check(listings, rules);
+  $("answer").scrollIntoView({behavior: calm ? "auto" : "smooth"});
+  await done;
+  busy = false;
+  drawForm();
+});
+say(asked);
+drawForm();
+
+// Step 3: the team works. Every line here comes from a real step in the run.
+async function check(listings, rules) {
+  const box = $("answer"), team = el("ul", null, "list");
+  const line = who => {
+    const item = el("li"), now = el("span", "waiting", "soft");
+    item.append(el("span", who, "what"), now); team.append(item);
+    return (text, look) => { now.textContent = text; now.className = look ?? "soft"; };
+  };
+  const scouts = listings.map(one => line("Scout for " + one.postcode)), challenger = line("Second check"), writer = line("Writer");
+  scouts.forEach(say => say("starting"));
+  town?.remove();
+  town = null;
+  box.replaceChildren(el("h2", "Checking"), team);
+  box.hidden = false;
+  try {
+    const reply = await fetch("/check", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({listings, rules})});
+    if (!reply.ok) throw new Error("Something in the rules is not valid. Please check the numbers.");
+    const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader();
+    let rest = "", done = 0, answered = false;
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      const lines = (rest + part.value).split("\n");
+      rest = lines.pop();
+      for (const now of lines.map(text => JSON.parse(text))) {
+        if (now.event === "looking") {
+          const what = "looking at " + now.tools.map(tool => LOOKING[tool] ?? "data").join(", ");
+          if (now.who === "challenger") challenger(what);
+          // Two listings can share a postcode, so tell every scout there.
+          else listings.forEach((one, index) => { if (one.postcode === now.postcode) scouts[index](what); });
+        } else if (now.event === "place") {
+          scouts[now.place.number - 1](...RESULTS[now.place.result]);
+          if (++done === listings.length) challenger("measuring the deciding figures again");
+        } else if (now.event === "writing") { challenger("done"); writer("writing the comparison"); }
+        else if (now.event === "error") throw new Error(now.message);
+        else { show(now, rules); answered = true; }
+      }
+    }
+    if (!answered) throw new Error("The answer stopped part way. Try again.");
+  } catch (error) {
+    box.replaceChildren(el("p", problem(error)));
+  }
+}
+
+// Step 4: one table. Rules go down, listings go across.
+function show(answer, rules) {
+  const table = el("table"), head = el("thead"), top = el("tr"), body = el("tbody"), wide = el("div", null, "wide");
+  const heading = (node, scope) => { node.scope = scope; return node; };
+  top.append(el("td"), ...answer.places.map(place => {
+    const cell = heading(el("th"), "col"), link = el("a", place.listing.postcode);
+    link.href = "/?postcode=" + encodeURIComponent(place.listing.postcode);
+    cell.append(link, el("span", ...RESULTS[place.result]));
+    return cell;
+  }));
+  head.append(top);
+  rules.forEach((rule, index) => {
+    const line = el("tr");
+    line.append(heading(el("th", rule.measure + ": " + rule.compare + " " + amount(rule.limit, rule.unit)), "row"),
+      ...answer.places.map(place => {
+        const fact = place.facts[index], cell = el("td");
+        if (fact.value !== null) cell.append(el("b", amount(fact.value, rule.unit)));
+        cell.append(el("span", ...RESULTS[fact.result]));
+        if (fact.value === null) cell.append(el("small", fact.label));
+        if (fact.checked_twice) cell.append(el("small", "Checked twice"));
+        return cell;
+      }));
+    body.append(line);
+  });
+  table.append(head, body); wide.append(table);
+
+  const more = el("details"), sources = el("ul");
+  more.append(el("summary", "Where each figure comes from"), sources);
+  for (const place of answer.places) {
+    for (const fact of place.facts) if (fact.source && fact.source !== "the listing")
+      sources.append(el("li", fact.label + ": " + amount(fact.value, rules[fact.rule - 1].unit) + ". Source: " + fact.source + "."));
+  }
+  const mapped = el("div");
+  $("answer").replaceChildren(el("h2", answer.headline), answer.summary ? el("p", answer.summary) : "", mapped, wide,
+    ...answer.places.filter(place => place.stopped).map(place => el("p", place.listing.postcode + ": " + place.stopped)),
+    el("p", "Distances are straight lines, not walking routes. Sale prices are for the postcode sector. Rents and bedrooms come from the listing and are not checked.", "soft"),
+    el("p", "AI can make mistakes. Cross-check important figures with the original source.", "soft"), more);
+  // The table must still show if the map cannot start, for example with graphics turned off.
+  try { drawTown(mapped, answer.places); } catch (error) { mapped.remove(); console.error("Map failed to start:", error); }
+}
+
+// Step 5: the listings on a map. A postcode is one point for a group of homes, so we cannot know the exact door.
+// Every building within NEAR metres of the point is coloured, and the others stand up to AROUND metres away.
+const NEAR = 50, AROUND = 250;
+let town = null;
+
+// How far a building is from a point, in metres. It is 0 when the point is inside the building.
+function gap(outline, [lon0, lat0]) {
+  const points = outline.map(([lon, lat]) => [(lon - lon0) * 111320 * Math.cos(lat0 * Math.PI / 180), (lat - lat0) * 111200]);
+  let inside = false, nearest = Infinity;
+  points.forEach(([x, y], i) => {
+    const [x2, y2] = points[(i + 1) % points.length], dx = x2 - x, dy = y2 - y;
+    // The closest spot on this wall, as a share of its length.
+    const share = Math.max(0, Math.min(1, -(x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+    nearest = Math.min(nearest, Math.hypot(x + share * dx, y + share * dy));
+    // Walk east from the point. Crossing an odd number of walls means we started inside.
+    if ((y > 0) !== (y2 > 0) && x - y * dx / dy > 0) inside = !inside;
+  });
+  return inside ? 0 : nearest;
+}
+
+function drawTown(box, places) {
+  // Two listings can share a postcode, so there is one pin for each postcode.
+  const homes = [];
+  for (const {listing: {postcode}, centre, result} of places) {
+    if (!centre) continue;
+    const home = homes.find(one => one.postcode === postcode);
+    if (!home) homes.push({postcode, centre, results: [result]}); else home.results.push(result);
+  }
+  const lost = [...new Set(places.filter(place => !place.centre).map(place => place.listing.postcode))];
+  if (!homes.length) return box.remove();
+  for (const home of homes) {
+    const same = home.results.every(result => result === home.results[0]);
+    [home.label, home.look] = same ? RESULTS[home.results[0]] : [home.results.length + " listings", "unsure"];
+  }
+
+  const stops = el("div", null, "stops"), canvas = el("div", null, "town");
+  box.append(stops, canvas, el("p", "Each pin marks a postcode, not a front door. The home should be in or near the coloured buildings."
+    + (lost.length ? " Not on the map: " + lost.join(", ") + "." : "")
+    + " Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.", "soft"));
+  const bounds = homes.reduce((all, {centre}) => all.extend(centre), new maplibregl.LngLatBounds());
+  const everything = {padding: {top: 90, bottom: 50, left: 70, right: 70}, maxZoom: 16.5};
+  const close = ({centre}) => ({center: centre, zoom: 17.2, pitch: 55, bearing: -20});
+  const map = town = new maplibregl.Map({container: canvas, style: STYLE, maxPitch: 65, minZoom: 5,
+    ...(homes.length > 1 ? {bounds, fitBoundsOptions: everything} : close(homes[0])),
+    attributionControl: false,  // the map makers are named under the map
+    cooperativeGestures: true});  // scrolling moves the page, not the map
+  map.addControl(new maplibregl.NavigationControl({visualizePitch: true}));
+  map.getCanvas().setAttribute("aria-label", "Street map of the listings: " + homes.map(one => one.postcode + ", " + one.label).join("; "));
+
+  // One button for each place, and one to see them all.
+  const stop = (text, move) => {
+    const button = el("button", text);
+    button.type = "button";
+    button.setAttribute("aria-pressed", "false");
+    const go = () => { for (const one of stops.children) one.setAttribute("aria-pressed", String(one === button)); move(); };
+    button.addEventListener("click", go);
+    stops.append(button);
+    return go;
+  };
+  if (homes.length > 1) stop("Show all", () => map.fitBounds(bounds, {...everything, pitch: 0, bearing: 0, animate: !calm, duration: 2200}));
+  for (const home of homes) {
+    const go = stop(home.postcode, () => calm ? map.jumpTo(close(home)) : map.flyTo({...close(home), duration: 2600, essential: true}));
+    const pin = el("div", null, "pin " + home.look);
+    pin.append(el("b", home.postcode), home.label);
+    pin.addEventListener("click", go);
+    new maplibregl.Marker({element: pin, anchor: "bottom", offset: [0, -16]}).setLngLat(home.centre).addTo(map);
+    home.colour = getComputedStyle(pin).color;
+  }
+  stops.firstChild.setAttribute("aria-pressed", "true");
+
+  map.on("load", () => {
+    for (const id of ["city", "focus"]) map.addSource(id, {type: "geojson", data: collection([])});
+    for (const i of [0, 1, 2]) map.addImage("wall-" + i, wall());
+    map.addLayer(STREET_NAMES);
+    map.addLayer({id: "focus", type: "line", source: "focus", paint: {"line-width": 1.5, "line-dasharray": [2, 1.4]}});
+    const solid = {"fill-extrusion-height": ["get", "top"], "fill-extrusion-base": ["get", "foot"]}, plain = ["!", ["has", "colour"]];
+    const tall = (id, filter, paint) => map.addLayer({id, type: "fill-extrusion", source: "city", filter, paint: {...solid, ...paint}});
+    tall("buildings", plain);
+    tall("windows", plain, {"fill-extrusion-pattern": ["match", ["get", "wall"], 0, "wall-0", 1, "wall-1", "wall-2"]});
+    // Without a thin lid, the windows would show on the roofs as well.
+    tall("roofs", plain, {"fill-extrusion-base": ["get", "top"], "fill-extrusion-height": ["+", ["get", "top"], 1]});
+    tall("homes", ["has", "colour"], {"fill-extrusion-color": ["get", "colour"]});
+    for (const [layer, property, day, dark] of LOOK) if (map.getLayer(layer)) map.setPaintProperty(layer, property, isNight() ? dark : day);
+    map.setLight(light());
+    // A dashed ring around each point, as wide as the coloured part.
+    map.getSource("focus").setData(collection(homes.map(({centre: [lon, lat]}) => feature("LineString", Array.from({length: 73}, (_, i) => {
+      const turn = i * 5 * Math.PI / 180;
+      return [lon + NEAR * Math.sin(turn) / (111320 * Math.cos(lat * Math.PI / 180)), lat + NEAR * Math.cos(turn) / 111200];
+    })))));
+
+    // Stand up the buildings once their part of the map has arrived. Each one is added only once,
+    // so when nothing new is in view nothing is drawn again, and this cannot run in circles.
+    const standing = new Map();
+    map.on("idle", () => {
+      if (map.getZoom() < 14) return;  // from further away the map service sends only rough shapes
+      const before = standing.size;
+      for (const {geometry: {type, coordinates}, properties: p} of map.querySourceFeatures("streets", {sourceLayer: "building"})) {
+        if (p.hide_3d) continue;
+        // The map service joins buildings of the same height into one shape, so take them apart.
+        for (const shape of type === "Polygon" ? [coordinates] : coordinates) {
+          const key = shape[0].length + ":" + shape[0][0];
+          if (standing.has(key)) continue;
+          const [away, home] = homes.map(one => [gap(shape[0], one.centre), one]).sort(([a], [b]) => a - b)[0];
+          // Heights are doubled, like on the front page, or most towns would look flat.
+          if (away <= AROUND) standing.set(key, feature("Polygon", shape, {top: 2 * (p.render_height ?? 5), foot: 2 * (p.render_min_height ?? 0),
+            wall: standing.size % 3, ...(away <= NEAR && {colour: home.colour})}));
+        }
+      }
+      if (standing.size > before) map.getSource("city").setData(collection([...standing.values()]));
+    });
+  });
+}
+</script>
+</body>
+</html>

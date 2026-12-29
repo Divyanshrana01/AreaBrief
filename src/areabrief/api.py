@@ -9,10 +9,12 @@ from typing import Annotated
 import openai
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from areabrief.around import around
 from areabrief.graph.agent import build_graph, route_after_agent, route_after_postcodes
+from areabrief.graph.plan import MAX_LISTINGS, MAX_RULES, Listing, Rule, Slots, chat
+from areabrief.graph.team import build_team
 from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
@@ -40,6 +42,19 @@ class Question(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
+# One chat message from the listings page, with the form so far and what we said last.
+class Message(BaseModel):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)]
+    slots: Slots = Slots()
+    asked: Annotated[str, StringConstraints(max_length=3000)] = ""
+
+
+# What it sends when the user presses the search button. The shapes check every part again.
+class Confirmed(BaseModel):
+    listings: Annotated[list[Listing], Field(min_length=1, max_length=MAX_LISTINGS)]
+    rules: Annotated[list[Rule], Field(min_length=1, max_length=MAX_RULES)]
+
+
 @app.get("/")
 def page() -> FileResponse:
     return FileResponse(PAGE)
@@ -49,6 +64,18 @@ def page() -> FileResponse:
 @app.get("/tested")
 def tested_page() -> FileResponse:
     return FileResponse(WEB / "results.html")
+
+
+# The page where a renter pastes listings to compare.
+@app.get("/listings")
+def listings_page() -> FileResponse:
+    return FileResponse(WEB / "listings.html")
+
+
+# How our street map looks. Both pages with a map load this file.
+@app.get("/map.js")
+def map_look() -> FileResponse:
+    return FileResponse(WEB / "map.js", media_type="text/javascript")
 
 
 # Example questions for the front page. Some carry a saved answer, so they open without the LLM.
@@ -106,6 +133,17 @@ def map_data(postcode: Annotated[str, Query(min_length=5, max_length=10)]) -> di
     return result
 
 
+# Plain words for an AI failure.
+def what_went_wrong(error: Exception) -> str:
+    if isinstance(error, openai.RateLimitError):
+        return "The language model's usage limit is reached. The map and the saved answers still work."
+    # The model's reply was cut off or not in the expected shape, or the service could not be reached.
+    if isinstance(error, openai.APIError | openai.LengthFinishReasonError | openai.ContentFilterFinishReasonError | ValueError):
+        return "The language model did not give a usable answer. Try again."
+    # Any other OpenAI error here means the client could not start, which happens when the key is missing.
+    return "The OpenAI API key is missing. Add OPENAI_API_KEY to the .env file."
+
+
 # Run the agent once and report each step as it happens, so the page can show the work live.
 # The last event is the answer (with its citation checks and every tool call) or an error.
 def events(question: str) -> Iterator[dict]:
@@ -136,17 +174,8 @@ def events(question: str) -> Iterator[dict]:
             if "citations" not in state and time.monotonic() - start >= LONGEST_ANSWER_S:
                 yield {"event": "error", "message": "This question took too long, so it was stopped. Try a shorter one."}
                 return
-    except openai.RateLimitError:
-        yield {"event": "error", "message": "The language model's usage limit is reached. "
-                                            "The map and the saved answers still work."}
-        return
-    # The model's reply was cut off or not in the expected shape, or the service could not be reached.
-    except (openai.APIError, openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError, ValueError):
-        yield {"event": "error", "message": "The language model did not give a usable answer. Try again."}
-        return
-    # Any other OpenAI error here means the client could not start, which happens when the key is missing.
-    except openai.OpenAIError:
-        yield {"event": "error", "message": "The OpenAI API key is missing. Add OPENAI_API_KEY to the .env file."}
+    except (openai.OpenAIError, ValueError) as error:
+        yield {"event": "error", "message": what_went_wrong(error)}
         return
     yield {
         "event": "answer",
@@ -162,4 +191,42 @@ def events(question: str) -> Iterator[dict]:
 @app.post("/brief")
 def brief(body: Question) -> StreamingResponse:
     lines = (json.dumps(event) + "\n" for event in events(body.question))
+    return StreamingResponse(lines, media_type="application/x-ndjson")
+
+
+# One turn of the chat that fills in the form. Nothing is looked up here.
+@app.post("/chat")
+def chat_turn(body: Message) -> dict:
+    try:
+        slots, reply, _ = chat(get_llm(max_retries=1), body.slots, body.message, body.asked)
+    except openai.OpenAIError as error:
+        raise HTTPException(503, what_went_wrong(error)) from None
+    return {"slots": slots.model_dump(), "reply": reply}
+
+
+# Run the team once. Each scout's steps and each finished listing are reported as they happen.
+def team_events(confirmed: Confirmed) -> Iterator[dict]:
+    state: dict = {}
+    try:
+        steps = build_team(get_llm(max_retries=1)).stream(dict(confirmed), stream_mode=["custom", "updates"])
+        for kind, update in steps:
+            if kind == "custom":
+                yield {"event": "looking", **update}
+                continue
+            for node, change in update.items():
+                state |= change
+                if node == "scout":
+                    yield {"event": "place", "place": change["reports"][0].model_dump()}
+                elif node == "challenger":
+                    yield {"event": "writing"}
+    except openai.OpenAIError as error:
+        yield {"event": "error", "message": what_went_wrong(error)}
+        return
+    yield {"event": "answer", "headline": state["headline"], "summary": state["summary"],
+           "places": [place.model_dump() for place in state["places"]]}
+
+
+@app.post("/check")
+def check(body: Confirmed) -> StreamingResponse:
+    lines = (json.dumps(event) + "\n" for event in team_events(body))
     return StreamingResponse(lines, media_type="application/x-ndjson")

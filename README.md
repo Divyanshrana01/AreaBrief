@@ -65,7 +65,7 @@ flowchart TD
 ```
 
 The loop between "AI chooses" and "Code runs" is what makes this an **agent**. It decides its own next step from what
-it has found so far, and it is made to stop after 8 rounds. One AI call may take 30 seconds and a whole question about 90,
+it has found so far, and it is made to stop after 8 rounds. One AI call may take 45 seconds, and no new one starts after about 90,
 so a lost reply cannot leave you waiting for ever.
 
 The AI never touches the database. It can only ask for one of six fixed, read-only look-ups.
@@ -76,6 +76,27 @@ must name its receipt. Plain code then opens that receipt and looks for the same
 This proves that a listed figure came from the records. Code also checks that every number written in digits in the
 summary has something behind it. It cannot tell if two correct figures were swapped between places, so the page also asks
 readers to check important figures.
+
+## Compare rental listings
+
+On the "Compare listings" page you chat about what you need and paste up to 6 listings. A form fills in as you
+talk, and nothing is looked up until you press Get results. Then a small team of agents checks them:
+
+| Who | Job |
+|---|---|
+| Planner | Fills in the form from your messages. Code checks it, says what changed and asks for what is missing |
+| Scouts | One for each listing, all at the same time. Each can only look up its own place |
+| Challenger | Measures the deciding figures again, without being told what the scouts found |
+| Writer | Explains the difference in words, using only checked figures |
+| Plain code | Reads every figure, decides which listings fit, and throws out text it cannot prove |
+
+The result also shows every listing on a map, with a pin in the colour of its verdict. A postcode covers a group of
+homes, so the map colours every building within 50 metres of its point and does not claim to know the exact door.
+
+Text in a listing is written by strangers and could hide instructions for an AI. So the scouts get only
+a postcode and the rules on your form, and every change to the form is shown to you before the search.
+
+**This part is new and has no test score yet.** The scores below are for the single agent that answers questions.
 
 ## Does it work?
 

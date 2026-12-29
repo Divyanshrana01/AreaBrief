@@ -178,7 +178,8 @@
     .history { order: 5; margin-top: 28px; }
     footer { order: 6; padding-top: 36px; }
     #map { flex: none; height: min(82vw, 560px); }
-    .corner { top: 14px; right: 8px; gap: 16px; font-size: 15px; }
+    /* Three links do not fit beside the name on a phone, so they get their own line. */
+    .corner { position: static; justify-content: space-between; padding: 14px 20px 0; gap: 16px; font-size: 15px; }
     .place { padding: 0 20px; min-height: 0; }
     .charts { flex-direction: column; gap: 22px; }
     .place td { padding-left: 14px; }
@@ -189,6 +190,7 @@
 <body>
     <div class="corner">
       <button id="mode" type="button"></button>
+      <a href="/listings">Compare listings</a>
       <a href="/tested">How this was tested</a>
     </div>
 <div class="layout">
@@ -226,6 +228,14 @@
 </div>
 
 <script>
+const wide = matchMedia("(min-width: 961px)");
+// The map service sends full buildings only when zoomed in. So the map is drawn on a larger canvas, which counts as
+// zoomed in, and then shrunk to fit. Sizes on the map are divided by SHRINK, so they look as written here.
+const SHRINK = wide.matches ? .55 : .36, CLOSER = Math.log2(1 / SHRINK);
+document.documentElement.style.setProperty("--shrink", SHRINK);
+</script>
+<script src="/map.js"></script>
+<script>
 const $ = id => document.getElementById(id);
 const form = $("form"), box = $("question"), result = $("result"), go = form.querySelector(".go");
 const POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i;
@@ -246,13 +256,7 @@ const metres = m => m < 1000 ? m + "\u00a0m" : (m / 1000).toFixed(1) + "\u00a0km
 const wait = ms => new Promise(done => setTimeout(done, ms));
 
 /* ---------- Map ---------- */
-const wide = matchMedia("(min-width: 961px)");
 let map, marker, ready;
-
-// The map service sends full buildings only when zoomed in. So the map is drawn on a larger canvas, which counts as
-// zoomed in, and then shrunk to fit. Sizes on the map are divided by SHRINK, so they look as written here.
-const SHRINK = wide.matches ? .55 : .36, CLOSER = Math.log2(1 / SHRINK);
-document.documentElement.style.setProperty("--shrink", SHRINK);
 
 // Icons for the map and its switches. One drawing serves both, so they always match.
 const CAR = '<path d="M6.5 11.2 8 7.6q.4-.9 1.400-.9h5.200q1 0 1.400.9l1.500 3.600q1.200.3 1.200 1.500v3.500h-1.500v1.300h-2v-1.300H8.800v1.300h-2v-1.300H5.300v-3.500q0-1.200 1.200-1.500zM8.300 11h7.400l-1-2.600H9.300z" fill="#fff" fill-rule="evenodd"/>';
@@ -281,9 +285,6 @@ function toggle(kind, on) {
   for (const id of KINDS[kind]) if (map?.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
 }
 
-// GeoJSON is the standard shape for map data: a list of features, each with a place and some facts.
-const collection = features => ({type: "FeatureCollection", features});
-const feature = (type, coordinates, properties = {}) => ({type: "Feature", properties, geometry: {type, coordinates}});
 const dots = points => collection(points.map(([lon, lat, info, metres]) => feature("Point", [lon, lat], {info, metres})));
 
 // How many metres one degree is, along and up. Along gets shorter as you go north.
@@ -304,82 +305,10 @@ const ring = distance => Array.from({length: 181}, (_, i) => at(i * 2, distance)
 const TILT = 50, TURN = -20;
 let disc = 1000;
 
-// Our own street map style. It holds shapes and widths only. The colours are in LOOK below.
-const kind = (...names) => ["match", ["get", "class"], names, true, false];
-const byZoom = (far, near) => ["interpolate", ["exponential", 1.6], ["zoom"],
-  5 + CLOSER, far * .4 / SHRINK, 12 + CLOSER, far / SHRINK, 18 + CLOSER, near / SHRINK];
-const line = (id, filter, width, more = {}, minzoom = 0) => ({id, type: "line", minzoom, source: "streets", "source-layer": "transportation", filter,
-  layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-width": width, ...more}});
-const land = (id, layer, filter) => ({id, type: "fill", source: "streets", "source-layer": layer, ...(filter && {filter})});
-const BIG = ["primary", "trunk", "motorway"], MIDDLE = ["secondary", "tertiary"];
-const STYLE = {
-  version: 8,
-  transition: {duration: 0},  // colours change at once; setMode() does the fading
-  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources: {streets: {type: "vector", url: "https://tiles.openfreemap.org/planet"}},
-  layers: [
-    {id: "ground", type: "background"},
-    land("grass", "landcover", kind("grass", "wood", "wetland")),
-    land("park", "park"),
-    land("play", "landuse", kind("pitch", "cemetery", "track", "playground")),
-    // Built-up areas, only from far away. At night they are the glow of the towns.
-    {...land("towns", "landuse", kind("residential", "suburb", "neighbourhood", "quarter")), maxzoom: 10.5 + CLOSER},
-    land("water", "water"),
-    {id: "river", type: "line", source: "streets", "source-layer": "waterway", paint: {"line-width": byZoom(1, 8)}},
-    line("rail", kind("rail"), byZoom(.7, 4)),
-    line("glow", kind(...BIG, ...MIDDLE), byZoom(11, 90), {"line-blur": byZoom(10, 80)}),
-    line("lanes", kind("minor", "service"), byZoom(.7, 14)),
-    line("roads", kind(...MIDDLE), byZoom(1.8, 24)),
-    line("main", kind(...BIG), byZoom(2.8, 30)),
-    // A dash with no length and round ends is a dot, so a dashed line becomes a row of street lamps.
-    line("lamps", kind("minor", ...BIG, ...MIDDLE), byZoom(.9, 5), {"line-dasharray": [0, 5]}, 12 + CLOSER),
-    // The borders of England, Wales and Scotland.
-    {id: "borders", type: "line", source: "streets", "source-layer": "boundary", maxzoom: 9 + CLOSER,
-      filter: ["all", ["==", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]], paint: {"line-width": 1.2 / SHRINK, "line-dasharray": [3, 2]}},
-  ],
-};
-
-// Every colour on the map: [layer, property, by day, by night].
-const LOOK = [
-  ["ground", "background-color", "#f1ede1", "#1a2433"],
-  ["grass", "fill-color", "#cfe0c5", "#1a2c33"],
-  ["park", "fill-color", "#cfe0c5", "#1a2c33"],
-  ["play", "fill-color", "#d9e6cf", "#1d3036"],
-  ["water", "fill-color", "#b4d6e6", "#0d1726"],
-  ["river", "line-color", "#b4d6e6", "#0d1726"],
-  ["towns", "fill-color", "#ded6c4", "#6b4a2c"],
-  ["borders", "line-color", "#8d978f", "#7485a0"],
-  ["rail", "line-color", "#b9beb9", "#324056"],
-  ["lanes", "line-color", "#f8f7f3", "#2b374b"],
-  ["roads", "line-color", "#ffffff", "#5a4d47"],
-  ["main", "line-color", "#ffffff", "#8a6446"],
-  ["glow", "line-color", "#ff9d45", "#ff9d45"],
-  ["glow", "line-opacity", 0, .38],
-  ["lamps", "line-color", "#ffe0a8", "#ffe0a8"],
-  ["lamps", "line-opacity", 0, .95],
-  ["shade", "raster-opacity", .42, 0],
-  ["outside", "fill-color", "#f4f6f5", "#111927"],
-  ["buildings", "fill-extrusion-opacity", 1, 1],
-  ["buildings", "fill-extrusion-color", "#fffefa", "#26324a"],
-  ["windows", "fill-extrusion-opacity", 0, 1],
-  ["roofs", "fill-extrusion-color", "#2b3850", "#2b3850"],
-  ["roofs", "fill-extrusion-opacity", 0, 1],
-  ["street-names", "text-color", "#20292b", "#f0e6d6"],
-  ["street-names", "text-halo-color", "#ffffff", "#111927"],
-  ["cities", "text-color", "#20292b", "#fff3dd"],
-  ["cities", "text-halo-color", "#f1ede1", "#111927"],
-  ["focus", "line-color", "#20292b", "#f0e6d6"],
-  ["hits", "circle-color", "#6d7a7d", "#aab6c8"],
-  ["hits", "circle-stroke-color", "#ffffff", "#111927"],
-];
-// The afternoon sun: its compass direction, and how high it stands above the ground, in degrees.
-const SUN = {from: 226, height: 34};
-
 // Buildings and their shadows fade out before a flight and fade in after landing.
 const TALL = ["buildings", "windows", "roofs", "shade"];
 let landed = false;
 
-const isNight = () => document.documentElement.dataset.mode === "night";
 function paint(rise = 0) {
   const night = isNight();
   for (const [layer, property, day, dark] of LOOK) {
@@ -388,8 +317,7 @@ function paint(rise = 0) {
     if (TALL.includes(layer) && property.endsWith("opacity")) map.setPaintProperty(layer, property + "-transition", {duration: rise});
     map.setPaintProperty(layer, property, hide ? 0 : night ? dark : day);
   }
-  map.setLight(night ? {anchor: "map", color: "#f2f5ff", intensity: .12, position: [1.5, 0, 0]}
-    : {anchor: "map", color: "#ffffff", intensity: .34, position: [1.5, SUN.from, 90 - SUN.height]});
+  map.setLight(light());
 }
 
 // Change between day and night, and remember the choice for the next visit.
@@ -404,18 +332,6 @@ function setMode(mode, fade = false) {
     map.redraw();  // draw the new colours now, so they are in the second picture
   };
   fade && !calm && document.startViewTransition ? document.startViewTransition(change) : change();
-}
-
-// A piece of wall at night: rows of windows, some lit. Each building uses one of three, so they do not all match.
-function wall() {
-  const pen = document.createElement("canvas").getContext("2d");
-  pen.canvas.width = pen.canvas.height = 64;
-  pen.fillStyle = "#26324a"; pen.fillRect(0, 0, 64, 64);
-  for (let x = 1; x < 64; x += 8) for (let y = 1; y < 64; y += 8) {
-    pen.fillStyle = Math.random() < .5 ? ["#ffd384", "#ffbf5e", "#ffe8bf"][Math.floor(Math.random() * 3)] : "#33415c";
-    pen.fillRect(x, y, 5, 5);
-  }
-  return pen.getImageData(0, 0, 64, 64);
 }
 
 // Straight-line distance in metres and compass direction from the centre of the disc.
@@ -504,9 +420,8 @@ function startMap() {
     map.addSource("shade", {type: "image", url: document.createElement("canvas").toDataURL(), coordinates: [[-1, 1], [1, 1], [1, 0], [-1, 0]]});
     map.addLayer({id: "shade", type: "raster", source: "shade", paint: {"raster-fade-duration": 0}});
     // Street names lie flat on the road. They come before the page colour, so none shows outside the disc.
-    map.addLayer({id: "street-names", type: "symbol", source: "streets", "source-layer": "transportation_name", minzoom: 14.4 + CLOSER, layout: {
-      "symbol-placement": "line", "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": byZoom(8, 17), "text-pitch-alignment": "map"},
-      paint: {"text-halo-width": 1.6 / SHRINK}});
+    // Street names come before the page colour, so none shows outside the disc.
+    map.addLayer(STREET_NAMES);
     map.addLayer({id: "outside", type: "fill", source: "outside", paint: {"fill-antialias": false}});
     const solid = {"fill-extrusion-height": ["get", "top"], "fill-extrusion-base": ["get", "foot"]};
     map.addLayer({id: "buildings", type: "fill-extrusion", source: "city", paint: solid});
