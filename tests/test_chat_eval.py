@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-from run_chat import EDITS, TASKS, compare, play, summarise
+from run_chat import EDITS, HARD, TASKS, compare, play, summarise
 
 from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import (
@@ -82,6 +82,14 @@ def test_a_number_we_chose():
     assert compare(right, Slots(rules=[far], ours=[1]))["missed"] == right
 
 
+# Some slots may be there or not, but a wrong extra slot still counts.
+def test_a_slot_that_may_be_there_or_not():
+    right = ["student: yes"]
+    assert compare(right, Slots(), right) == {"right": [], "missed": [], "invented": []}
+    assert compare(right, Slots(about_you=["Student"]), right)["right"] == ["student"]
+    assert compare(right, Slots(where="Leeds"), right)["invented"] == ["town: leeds"]
+
+
 def test_either_spelling_is_right():
     assert compare(["town: beeston | beeston, nottingham"], Slots(where="Beeston,  Nottingham"))["missed"] == []
 
@@ -152,7 +160,7 @@ class PerfectLLM:
 
 
 # The fake answers in monthly rents where the message says weekly, so the check for invented numbers is off here.
-@pytest.mark.parametrize("task", TASKS + EDITS, ids=lambda task: task["id"])
+@pytest.mark.parametrize("task", TASKS + EDITS + HARD, ids=lambda task: task["id"])
 def test_a_perfect_reader_gets_full_marks(task, monkeypatch):
     llm = PerfectLLM()
     monkeypatch.setattr("areabrief.graph.plan._typed", lambda text: Everything())

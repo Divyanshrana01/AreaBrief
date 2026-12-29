@@ -1,6 +1,7 @@
 # Plays the 20 test conversations through the real chat and marks the hidden form after every message.
 # Run: uv run --env-file .env python evals/run_chat.py --run 1
 # Add --set edits for the conversations where one thing changes and everything else must stay the same.
+# Add --set hard for harder ones: things said earlier, adverts that look like wishes, messy writing.
 # Add --only find_01 to play one conversation first and see what it costs.
 # Every conversation is saved right away. Run it again to continue where it stopped;
 # if nothing is left to play, it only marks the saved ones again, with no LLM calls.
@@ -10,7 +11,7 @@ import datetime
 import json
 import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import httpx
@@ -32,7 +33,7 @@ from areabrief.llm import MODEL, get_llm
 # Give the chat a new name whenever it changes, so two versions never share a results file.
 # chat_v1 rewrote the whole form after every message. From chat_v2 on the AI gives back only what changes.
 SYSTEM = "chat_v2"
-TASKS, EDITS = (json.loads((Path(__file__).parent / name).read_text()) for name in ("chat_tasks.json", "chat_edits.json"))
+TASKS, EDITS, HARD = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard"))
 # Set by the owner before the first run. See pass_mark_chat.md.
 PASS_MARK = {"joint_goal_accuracy": 0.80, "slot_f1": 0.95, "next_step_accuracy": 0.90}
 
@@ -82,13 +83,16 @@ def filled(slots: Slots) -> list[tuple[str, list[str]]]:
 
 
 # Put the form next to the right answer. "town: a | b" in the right answer means either is fine.
-def compare(right: list[str], slots: Slots) -> dict[str, list[str]]:
+# A slot in "either" may be there or not, because both are a fair reading of the message.
+def compare(right: list[str], slots: Slots, either: Sequence[str] = ()) -> dict[str, list[str]]:
     left, marks = filled(slots), {"right": [], "missed": [], "invented": []}
     for item in right:
         name, values = item.split(": ", 1)
         match = next((one for one in left if one[0] == name and set(one[1]) & set(values.split(" | "))), None)
         if match:
             left.remove(match)
+        elif item in either:
+            continue
         marks["right" if match else "missed"].append(name if match else item)
     marks["invented"] = [f"{name}: {values[0]}" for name, values in left]
     return marks
@@ -140,7 +144,7 @@ def summarise(tasks: list[dict], records: dict[str, dict]) -> dict:
         good = []
         for turn, done in zip(task["turns"], records[task["id"]]["turns"], strict=True):
             slots = Slots(**{name: value for name, value in done["slots"].items() if name != "ready"})
-            found = compare(turn["slots"], slots)
+            found = compare(turn["slots"], slots, turn.get("either", ()))
             for mark, items in found.items():
                 for item in items:
                     by_slot.setdefault(item.split(":")[0], Counter())[mark] += 1
@@ -169,12 +173,12 @@ def summarise(tasks: list[dict], records: dict[str, dict]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", type=int, default=1, help="use 2, 3... to repeat a full run")
-    parser.add_argument("--only", choices=[task["id"] for task in TASKS + EDITS], help="play just this conversation")
-    parser.add_argument("--set", choices=["main", "edits"], default="main", help="which conversations to play")
+    parser.add_argument("--only", choices=[task["id"] for task in TASKS + EDITS + HARD], help="play just this conversation")
+    parser.add_argument("--set", choices=["main", "edits", "hard"], default="main", help="which conversations to play")
     args = parser.parse_args()
 
-    tasks = EDITS if args.set == "edits" else TASKS
-    name = f"{SYSTEM}{'_edits' if args.set == 'edits' else ''}_{MODEL}_run"
+    tasks = {"main": TASKS, "edits": EDITS, "hard": HARD}[args.set]
+    name = f"{SYSTEM}{'' if args.set == 'main' else '_' + args.set}_{MODEL}_run"
     path = EVALS / "results" / f"{name}{args.run}.json"
     saved = json.loads(path.read_text()) if path.exists() else {"meta": {
         "system": SYSTEM, "model": MODEL, "provider": "openai", "temperature": "default", "commit": code_version(),
