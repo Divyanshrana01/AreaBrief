@@ -110,12 +110,17 @@ def tidy_page(text: str) -> str:
     return re.sub(r"\s*\n\s*", "\n", text)[:PAGE_CHARS]
 
 
+# Let the AI copy the homes from one page. Also returns the tokens used. The advert test calls this too.
+def copy_page(llm: ChatOpenAI, url: str, text: str) -> tuple[list[FoundHome], dict[str, int]]:
+    found, usage = ask(llm, PageHomes, COPY_RULES, f"Address of the page: {url}\n\nThe page:\n{text}", lambda found: [])
+    if found is None:
+        raise ValueError("the page could not be read")
+    return found.homes, usage
+
+
 def read_page(llm: ChatOpenAI, url: str, text: str) -> list[FoundHome] | None:
     def fetch() -> list[dict]:
-        found, _ = ask(llm, PageHomes, COPY_RULES, f"Address of the page: {url}\n\nThe page:\n{text}", lambda found: [])
-        if found is None:
-            raise ValueError("the page could not be read")
-        return [home.model_dump() for home in found.homes]
+        return [home.model_dump() for home in copy_page(llm, url, text)[0]]
 
     try:
         # The same page within a day is not read by the AI again, so changing a budget costs nothing here.
@@ -155,6 +160,11 @@ def in_town(home: FoundHome, url: str, text: str, town: set[str]) -> bool:
 def is_on(home: FoundHome, text: str) -> bool:
     rents = {float(one.replace(",", "")) for one in re.findall(r"£\s?(\d[\d,]*(?:\.\d+)?)", text)}
     return home.rent in rents and bool(telling(home.building)) and telling(home.building) <= telling(text)
+
+
+# The rent for a month, from a home as it was copied.
+def rent_a_month(home: FoundHome) -> int:
+    return monthly(home.rent) if home.per == "week" else round(home.rent)
 
 
 def nearest_station_m(at: PostcodeResult) -> int | None:
@@ -209,7 +219,7 @@ def read_adverts(llm: ChatOpenAI, where: str) -> tuple[list[Advert], list[str]]:
         for home in homes or []:
             if not is_on(home, text):
                 continue
-            rent = monthly(home.rent) if home.per == "week" else round(home.rent)
+            rent = rent_a_month(home)
             link = home.link if home.link in text and site_of(home.link) == site_of(url) else url
             room = Room(what=home.what[:60], rent=rent, when=home.when[:60] if home.when in text else "", url=link)
             building = site_of(url), frozenset(_marks(home.building))

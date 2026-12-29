@@ -1,0 +1,72 @@
+[
+ {
+  "page": "1",
+  "town": "Sheffield",
+  "url": "https://www.truestudent.com/sheffield/true-studios",
+  "seen_before": false,
+  "sha256": "baebf73e23afd806a1b007155d26e55c51386ffe4c49484b5371a883af0d89fd"
+ },
+ {
+  "page": "2",
+  "town": "Nottingham",
+  "url": "https://www.truestudent.com/nottingham/true-studios/true-sky-studio",
+  "seen_before": false,
+  "sha256": "afbf73f84ac0b136adf9982a9f61f95507d871c6897dd0eaeb418f52bdd62051"
+ },
+ {
+  "page": "3",
+  "town": "Nottingham",
+  "url": "https://www.xeniastudents.com/accommodation/nottingham/maid-marian",
+  "seen_before": false,
+  "sha256": "6078de47375ad27c222f4c4a6e5927c37b280ea19cffd10abfd938415f981a1e"
+ },
+ {
+  "page": "4",
+  "town": "Nottingham",
+  "url": "https://www.xeniastudents.com/accommodation/nottingham/avalon-court",
+  "seen_before": false,
+  "sha256": "1e982ab6f54c5338d4c95df3b0151d1f20b5b940493752533f49a01f04617ea1"
+ },
+ {
+  "page": "5",
+  "town": "Newcastle",
+  "url": "https://www.xeniastudents.com/accommodation/newcastle",
+  "seen_before": false,
+  "sha256": "109a315fa250c38e79c7af8783b16a7ad134a0ae6dd8348f3f1d97abf7741a7f"
+ },
+ {
+  "page": "6",
+  "town": "Nottingham",
+  "url": "https://www.hellostudent.co.uk/student-accommodation/nottingham/talbot-point",
+  "seen_before": false,
+  "sha256": "1df90f82d94cae29b3b86a0d76225227836a3b99ee5b945405c3989fdd2ce03c"
+ },
+ {
+  "page": "7",
+  "town": "Liverpool",
+  "url": "https://www.x1salesandlettings.com/liverpool/student-accommodation/x1-the-edge",
+  "seen_before": false,
+  "sha256": "ab647b589c41280d2afd83dd3916fed7b13640c14470a94d9617255c51a5a325"
+ },
+ {
+  "page": "8",
+  "town": "Manchester",
+  "url": "https://www.x1salesandlettings.com/property/student/to-let/manchester/atlas-court-1-bed-flat",
+  "seen_before": false,
+  "sha256": "122aeb4c25b13742006e5a612f277c5fce7e027ce14037e0a29e8e14901fd0be"
+ },
+ {
+  "page": "9",
+  "town": "Chester",
+  "url": "https://hoots.co.uk/six-bed",
+  "seen_before": true,
+  "sha256": "f4226c1d3bb3a687c34aa7c09c358ee9ecd33ae77a84fc7207c87a9a477ffa18"
+ },
+ {
+  "page": "10",
+  "town": "Chester",
+  "url": "https://hoots.co.uk/student-accommodation-individual-rooms-in-chester",
+  "seen_before": true,
+  "sha256": "d191266d2f1bd820dca4c702955ff675eb9199937db68bdfd685057e525e7321"
+ }
+]

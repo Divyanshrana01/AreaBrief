@@ -1,0 +1,34 @@
+page,building,what,kind,rent,per,bedrooms
+example,Sovereign Newbank,from price,room | studio | flat,140,week,
+1,true Sheffield,true Studio,studio,185,week,0
+1,true Sheffield,true Studio Plus,studio,211,week,0
+1,true Sheffield,true Sky Studio,studio,242,week,0
+1,true Sheffield,true Sky Studio Plus,studio,247,week,0
+2,true Nottingham,Sky Studio,studio,225,week,0
+3,Maid Marian House,Classic Studio single bed with sealed windows,studio,128,week,0
+3,Maid Marian House,Classic Studio single bed,studio,138,week,0
+3,Maid Marian House,Premium Studio double bed,studio,158,week,0
+4,Avalon Court,Premium Studio,studio,155,week,0
+5,Burgess House,from price,room | studio | flat,158,week,
+6,none,,,,,
+7,none,,,,,
+8,Atlas Court,Studio Flat,studio | flat,248.40,week,
+9,40 Gladstone Road,6 bed student house,house | room,145,week,6
+9,20 Salisbury Street,6 bed student house,house | room,130,week,6
+9,24 Bouverie Street,6 bed student house,house | room,145,week,6
+9,34 Cheyney Road,6 bed student house,house | room,145,week,6
+10,15 Raymond St,Flat 3,flat,280,week,1
+10,6 Brook Lane,Flat 6,flat,275,week,1
+10,6 Brook Lane,Flat 5 studio,studio,255,week,
+10,6 Brook Lane,Flat 4,flat,275,week,1
+10,6 Brook Lane,Flat 3 studio,studio,255,week,
+10,6 Brook Lane,Flat 2,flat,275,week,1
+10,6 Brook Lane,Flat 1,flat,275,week,1
+10,4 Brook Lane,Flat 6,flat,275,week,1
+10,4 Brook Lane,Flat 5 studio,studio,255,week,
+10,4 Brook Lane,Flat 4,flat,275,week,1
+10,4 Brook Lane,Flat 3 studio,studio,255,week,
+10,4 Brook Lane,Flat 2,flat,275,week,1
+10,4 Brook Lane,Flat 1,flat,275,week,1
+10,3 Brook Lane,Flat 6,flat,275,week,1
+10,3 Brook Lane,Flat 5 studio,studio,255,week,
