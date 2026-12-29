@@ -232,8 +232,8 @@ To run the tests, which never call the AI: `uv run --env-file .env pytest`
 | [src/areabrief/graph](src/areabrief/graph) | The agent, and the two simpler systems it is compared with |
 | [src/areabrief/citations.py](src/areabrief/citations.py) | The check on every listed figure |
 | [src/areabrief/api.py](src/areabrief/api.py) | The web server |
-| [src/areabrief/web](src/areabrief/web) | The pages |
-| [evals](evals) | The 60 questions, right answers, scoring and results |
+| [src/areabrief/web](src/areabrief/web) | The pages, and the design system they share |
+| [evals](evals) | The test questions, right answers, scoring and results |
 | [scripts](scripts) | Loads the public data |
 
 ## Known limits

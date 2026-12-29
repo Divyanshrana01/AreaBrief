@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Find and compare homes | AreaBrief</title>
+<!-- What other websites and chat apps show for a link to this page. The server fills in the address of the site. -->
+<meta name="description" content="Say where you want to live, what you can pay and what you need nearby. AreaBrief looks for homes, checks each one against your needs and shows them on a map.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AreaBrief">
+<meta property="og:title" content="Find and compare homes">
+<meta property="og:description" content="Say where you want to live, what you can pay and what you need nearby. AreaBrief looks for homes, checks each one against your needs and shows them on a map.">
+<meta property="og:url" content="{{site}}/listings">
+<meta property="og:image" content="{{site}}/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AreaBrief: a round slice of a street map with its buildings standing up in the afternoon sun.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="white">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400..700&display=swap">
 <!-- MapLibre draws the map. The integrity code makes the browser refuse the file if anyone changes it. -->
@@ -11,119 +25,98 @@
       integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK">
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" crossorigin="anonymous"
         integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"></script>
-<script>
-  // Use the same day or night view as the main page. This runs before the page is drawn, so it does not flash.
-  let mode;
-  try { mode = localStorage.getItem("mode"); } catch {}  // a browser that blocks cookies blocks this too
-  document.documentElement.dataset.mode = mode || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
-</script>
+<link rel="stylesheet" href="/style.css">
+<script src="/mode.js"></script>
 <style>
-  /* Plain greys. Colour is kept for results only: green fits, red does not, amber is not sure. */
-  :root { --accent: #242424; --page: #f7f6f4; --paper: #ffffff; --ink: #242424; --soft: #66645f; --line: #dfddd8; --good: #1c6b52; --fatal: #b3362f; --part: #8a5a00; }
-  :root[data-mode=night] { color-scheme: dark; --accent: #f2f0ec; --page: #191919; --paper: #252525; --ink: #f2f0ec; --soft: #aaa8a3; --line: #3b3a38; --good: #7fd1ab; --fatal: #ff8a80; --part: #ffc163; }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body { margin: 0 auto; max-width: 820px; min-height: 100dvh; display: flex; flex-direction: column; padding: 24px clamp(16px, 4vw, 40px) 0; color: var(--ink); background: var(--page);
-         font: 400 17px/1.5 Cabin, "Gill Sans", "Trebuchet MS", sans-serif; font-variant-numeric: tabular-nums; }
-  button, input, textarea { font: inherit; color: inherit; }
-  button, summary { cursor: pointer; }
-  a { color: var(--accent); text-underline-offset: 4px; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
-  .top a { color: inherit; text-decoration: none; }
-  .brand { font-weight: 700; font-size: 20px; line-height: 1; }
-  h1 { font-size: clamp(32px, 4.4vw, 44px); line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin: 0 0 14px; }
-  h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
-  p { max-width: 68ch; margin: 0 0 16px; }
-  .soft { color: var(--soft); }
-  .answer { font-size: 22px; line-height: 1.3; font-weight: 600; margin: 0 0 6px; text-wrap: pretty; }
-
-  .go { background: var(--accent); color: var(--page); border: 0; border-radius: 7px; padding: 11px 18px; font-weight: 600; line-height: 1.2; }
-  .go:hover { background: var(--soft); }
-  .go:disabled { background: var(--line); color: var(--soft); cursor: not-allowed; }
+  /* The message box stays at the bottom. When someone tabs to a link, keep it clear of that box. */
+  html { scroll-padding-bottom: 150px; }
+  body { display: flex; flex-direction: column; min-height: 100svh; max-width: 860px; margin: 0 auto; padding: 32px var(--edge) 0; }
 
   /* The chat. Each turn is one message from the user and everything it led to. */
-  #log { flex: 1; padding: 40px 0 28px; }
-  #log p { overflow-wrap: anywhere; }
-  .turn { scroll-margin-top: 16px; }
+  .top { margin-bottom: 48px; }
+  #log { flex: 1; padding-bottom: 28px; }
+  .turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; justify-items: start; scroll-margin-top: 20px; }
+  .turn + .turn { margin-top: 44px; }
   /* The last turn fills the screen, so a new message starts at the top with its answer below. */
-  .turn.asked:last-child { min-height: calc(100dvh - 170px); }
-  .you { width: fit-content; max-width: 85%; margin: 0 0 20px auto; white-space: pre-wrap; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 9px 15px; }
-  .working { color: var(--soft); }
-  .block { margin: 24px 0 28px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 28px; }
-  .chips button { background: none; border: 1px solid var(--line); border-radius: 18px; padding: 7px 15px; line-height: 1.3; text-align: left; color: var(--accent); font-weight: 600; font-size: 16px; }
-  .chips button:hover { border-color: var(--accent); background: var(--paper); }
-  .chips button:disabled { opacity: .5; cursor: default; }
-  .dock { position: sticky; bottom: 0; z-index: 5; background: var(--page); padding: 6px 0 12px; }
-  .ask { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 10px 10px 10px 18px; display: flex; align-items: flex-end; gap: 12px; }
-  .ask:focus-within { border-color: var(--accent); }
-  .ask textarea { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; padding: 8px 0; background: none; field-sizing: content; min-height: 41px; max-height: 200px; line-height: 1.45; }
-  textarea::placeholder { color: var(--soft); }
-  .dock p { margin: 8px 0 0; font-size: 14px; line-height: 1.35; text-align: center; max-width: none; }
-  .list { list-style: none; margin: 6px 0 0; padding: 0; max-width: 760px; }
-  .list li { border-top: 1px solid var(--line); padding: 9px 0; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
-  .list .what { flex: 1 1 170px; line-height: 1.35; }
-  .list b { font-weight: 600; }
+  .turn.asked:last-child { min-height: calc(100svh - 180px); align-content: start; }
+  .you { margin: 0 calc(-1 * var(--out)); padding: 10px var(--out); border-radius: 14px; background: var(--wash); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .block { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; justify-items: start; }
+  .answer { font: var(--text-title); text-wrap: pretty; }
+  .answer + p { margin-top: -8px; }
 
-  /* Links to other websites */
-  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px 48px; margin: 16px 0 20px; }
-  .groups h3 { font-size: 18px; font-weight: 600; margin: 8px 0 0; }
-  .groups a { flex: 1 1 100%; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
-  .groups .list span { font-size: 15px; }
+  /* Ideas for the next message, one below the other */
+  .ideas { display: grid; justify-items: start; gap: 10px; }
+  .ideas .chip { margin-left: calc(-1 * var(--out)); }
+  .ideas p .chip { margin: 6px 0 0 calc(-1 * var(--out)); }
+
+  /* The message box. It is as wide as the widest box, so nothing shows beside it while it scrolls below.
+     The page fades out above it, so the text there is not cut off by a hard edge. */
+  .dock { position: sticky; bottom: 0; z-index: 5; margin: 0 calc(-1 * var(--out)); padding: 5px var(--out) 14px; background: var(--page); }
+  .dock::before { content: ""; position: absolute; inset: auto 0 100%; height: 36px; background: var(--page); mask-image: var(--ease-fade); pointer-events: none; }
+  .ask { display: flex; align-items: flex-end; gap: 12px; padding-block: 9px; padding-right: 9px; }
+  .ask textarea { flex: 1; min-width: 0; min-height: 26px; max-height: 200px; margin: 9px 0; }
+  .dock .small { margin-top: 9px; max-width: none; }
+
+  /* Links to other websites, and the progress of the team */
+  .links, .links ul, .team { display: grid; justify-items: start; gap: 8px; }
+  .links { gap: 24px; }
+  .links h3 { margin-bottom: 8px; }
+  .links a { font-weight: 600; }
+  details > .links { margin: 16px 0; }
 
   /* The rooms found on student sites */
-  .homes { list-style: none; margin: 20px 0; padding: 0; }
-  .homes li { border-top: 1px solid var(--line); padding: 14px 0; }
-  .homes h3 { font-size: 19px; line-height: 1.3; font-weight: 600; margin: 0 0 6px; }
-  .homes h3 span { font-size: 15px; }
-  .homes p { margin: 0 0 4px; }
+  .homes { display: grid; gap: 28px; }
+  .homes li { display: grid; gap: 4px; }
+  .homes h3 span { font: var(--text-label); }
 
-  /* The map of the listings */
-  .stops { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 10px; }
-  .stops button { background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font-weight: 600; line-height: 1.2; }
-  .stops button:hover, .stops [aria-pressed=true] { border-color: var(--accent); }
-  .stops [aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--accent); }
-  .town { height: 460px; border-radius: 10px; overflow: hidden; background: var(--line); margin-bottom: 10px; }
-  .town .maplibregl-ctrl-group { background: var(--paper); box-shadow: none; border: 1px solid var(--line); }
-  [data-mode=night] .town .maplibregl-ctrl-icon { filter: invert(1); }
-  .pin { cursor: pointer; background: var(--paper); border: 2px solid currentColor; border-radius: 8px; padding: 4px 10px; font: 600 14px/1.25 Cabin, sans-serif; text-align: center; white-space: nowrap; }
-  .pin b { display: block; font-size: 16px; color: var(--ink); }
+  /* The map of the homes. The map and its buttons stick out like every other box. */
+  .mapped { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .stops { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 calc(-1 * var(--out)); }
+  .town { height: 460px; margin: 0 calc(-1 * var(--out)); border-radius: 14px; overflow: hidden; background: var(--wash); }
+  .pin { padding: 4px 10px; border: 2px solid currentColor; border-radius: 8px; background: var(--paper); box-shadow: 0 2px 8px var(--shadow); font: var(--text-small); font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .pin b { display: block; font: var(--text-label); color: var(--ink); }
   .pin::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 16px; background: currentColor; }
 
-  /* Result */
-  .wide { overflow-x: auto; margin: 24px 0 8px; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; border-top: 1px solid var(--line); min-width: 118px; }
-  thead td { border-top: 0; }
-  thead th { border-top: 0; font-size: 18px; white-space: nowrap; }
-  tbody th { font-weight: 400; min-width: 190px; line-height: 1.35; }
-  td b { display: block; font-size: 20px; line-height: 1.2; font-weight: 600; }
-  td span, thead span { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; }
-  td small { display: block; font-size: 14px; line-height: 1.35; color: var(--soft); }
-  .fits { color: var(--good); }
-  .misses { color: var(--fatal); }
-  .unsure { color: var(--part); }
-  details { margin-top: 16px; font-size: 16px; }
-  summary { width: fit-content; color: var(--soft); }
-  @media (max-width: 640px) { .town { height: 380px; } .town .maplibregl-ctrl-group { display: none; }  /* two fingers zoom here */
-    th, td { min-width: 96px; padding-right: 12px; } tbody th { min-width: 124px; font-size: 15px; } }
+  /* The comparison. Each need has a line of its own, with one column for each home below it. */
+  .compare { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .compare th, .compare td { padding: 0 14px 0 0; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  .compare thead th { font: var(--text-large); }
+  .compare tbody th { padding-top: 22px; font: var(--text-body); color: var(--soft); }
+  .compare td b { display: block; font: var(--text-large); }
+  .compare span { display: block; font: var(--text-small); font-weight: 600; }
+  .compare small { display: block; font: var(--text-small); color: var(--soft); }
+  .compare td::before { display: none; }
+
+  @media (max-width: 640px) {
+    .town { height: 380px; }
+    .town .maplibregl-ctrl-group { display: none; }  /* two fingers zoom here */
+    /* No room for columns, so each home gets a line of its own with its postcode in front. */
+    .compare, .compare tbody, .compare tr, .compare tbody th, .compare td { display: block; }
+    .compare thead tr { display: grid; gap: 4px; }
+    .compare thead td { display: none; }
+    .compare thead span { display: inline; margin-left: 8px; }
+    .compare td { position: relative; padding: 4px 0 0 5.6em; }
+    .compare td::before { content: attr(data-home); display: block; position: absolute; left: 0; }
+    .compare td b, .compare td span { display: inline; }
+    .compare td b { margin-right: 6px; }
+  }
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="/">AreaBrief</a><a href="/listings">New chat</a></header>
+<header class="top"><a class="brand" href="/">AreaBrief</a><nav><a class="quiet" href="/listings">New chat</a></nav></header>
 <main id="log" aria-live="polite"></main>
 <div class="dock">
   <form class="ask" id="ask">
     <textarea id="message" required maxlength="6000" rows="1" aria-label="Your message" placeholder="Tell me what you need"></textarea>
     <button class="go" type="submit">Send</button>
   </form>
-  <p class="soft">AI can make mistakes. Cross-check important figures with the original source.</p>
+  <p class="small soft">AI can make mistakes. Cross-check important figures with the original source.</p>
 </div>
 
 <script>const SHRINK = 1, CLOSER = 0;  // this map is drawn at its real size</script>
 <script src="/map.js"></script>
 <script>
+// Find a part of the page by its name.
 const $ = id => document.getElementById(id);
 // Text is always added as text, never as HTML, so nothing in a pasted listing can run on the page.
 function el(tag, text, className) {
@@ -132,17 +125,19 @@ function el(tag, text, className) {
   if (className) node.className = className;
   return node;
 }
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 1234 becomes 1,234.
 const number = value => value.toLocaleString("en-GB");
 // A figure with the unit of its rule: £675, 405 m, 12.
 const amount = (value, unit) => unit.startsWith("£") ? "£" + number(value) : unit === "metres" ? number(value) + " m" : number(value);
+// What each look-up is about, in plain words.
 const LOOKING = {
   nearest_stations: "stations", nearby_groceries: "grocery stores", get_sale_prices: "sale prices",
   get_crime: "recorded crime", get_collisions: "road collisions",
 };
+// The words for each result, and the colour that goes with them. The words say it all without the colour.
 const RESULTS = {
-  "fits": ["Fits", "fits"], "misses": ["Does not fit", "misses"], "not sure": ["Not sure", "unsure"],
-  "no data": ["No data", "unsure"], "not confirmed": ["Not confirmed", "unsure"],
+  "fits": ["Fits", "good"], "misses": ["Does not fit", "bad"], "not sure": ["Not sure", "part"],
+  "no data": ["No data", "part"], "not confirmed": ["Not confirmed", "part"],
 };
 // A message when the server cannot be reached, or the server's own words.
 const problem = error => error instanceof TypeError ? "Could not reach AreaBrief. Check that the server is running." : error.message;
@@ -153,18 +148,41 @@ let asked = "", seen = "";  // what we said last, and the last results in short,
 let history = [];  // the last messages in short, so "my first budget" makes sense. Adverts are left out
 let busy = false;
 
-// Text, then buttons with ideas for the next message. Pressing one sends it.
-function say(turn, text, chips = []) {
+// Short names for ideas, because the words on a button must fit on one line. The whole sentence is still what is sent.
+const SHORT = [
+  [/^How much recorded crime is there near (.+)\?$/, "Recorded crime near $1"],
+  [/^What have homes sold for near (.+)\?$/, "Sale prices near $1"],
+  [/^How many road collisions were there near (.+)\?$/, "Road collisions near $1"],
+  [/^What is the nearest station to (.+)\?$/, "Nearest station to $1"],
+  [/^Which grocery shops are near (.+)\?$/, "Grocery shops near $1"],
+  [/ metres$/, " m"],
+];
+const shorten = text => SHORT.reduce((words, [long, short]) => words.replace(long, short), text);
+const LONGEST = 30;  // letters that fit on the narrowest phone
+
+// Text, then buttons with ideas for the next message. Pressing one sends it. An idea is a sentence,
+// or a [name, sentence] pair when the button needs a name of its own.
+function say(turn, text, ideas = []) {
   if (text) turn.append(el("p", text));
-  if (!chips.length) return;
-  const row = el("div", null, "chips");
-  for (const chip of chips) {
-    const button = el("button", chip);
+  if (!ideas.length) return;
+  const list = el("div", null, "ideas");
+  for (const idea of ideas) {
+    const [name, sentence] = Array.isArray(idea) ? idea : [shorten(idea), idea];
+    const button = el("button", name, "chip");
     button.type = "button";
-    button.addEventListener("click", () => send(chip));
-    row.append(button);
+    button.addEventListener("click", () => send(sentence));
+    if (name.length <= LONGEST) { list.append(button); continue; }
+    // Too long for a button. If it is the only change on offer, the text above has just asked about it.
+    // Otherwise show the words first, with a short button below them.
+    const change = name.match(/^Change it to: (.+)$/);
+    button.textContent = !change ? "Send this" : ideas.length === 1 ? "Yes, change it" : "Change to this";
+    if (change && ideas.length === 1) { list.append(button); continue; }
+    const words = el("p", change ? change[1] : name);
+    button.setAttribute("aria-label", button.textContent + ": " + words.textContent);
+    words.append(el("br"), button);
+    list.append(words);
   }
-  turn.append(row);
+  turn.append(list);
 }
 
 // The server's own words for a problem, or a plain sentence.
@@ -173,15 +191,16 @@ async function readJson(reply) {
   if (!reply.ok) throw new Error(typeof found.detail === "string" ? found.detail : "Something in that message is not valid. Please check the numbers.");
   return found;
 }
+// Send something to our server.
 const post = (address, body) => fetch(address, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
 
 // One turn: send the message, say what was understood, fetch the results, then suggest what to do next.
 async function send(message) {
   if (busy || !message) return;
   busy = true;
-  document.querySelectorAll(".chips").forEach(row => row.remove());  // old ideas no longer fit
+  document.querySelectorAll(".ideas").forEach(list => list.remove());  // old ideas no longer fit
   $("ask").querySelector(".go").disabled = true;
-  const turn = el("section", null, "turn asked"), thinking = el("p", "Reading your message", "working");
+  const turn = el("section", null, "turn asked"), thinking = el("p", "Reading your message", "soft");
   turn.append(el("div", message, "you"), thinking);
   $("log").append(turn);
   turn.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"});
@@ -203,7 +222,7 @@ async function send(message) {
         if (next && step === found.steps.at(-1)) ({then, chips} = next);
       } catch (error) {
         block.replaceChildren(el("p", problem(error)));
-        if (step === found.steps.at(-1)) ({then, chips} = {then: "", chips: [step === "ask" ? found.question : "Try again"]});
+        if (step === found.steps.at(-1)) ({then, chips} = {then: "", chips: [["Try again", step === "ask" ? found.question : "Try again"]]});
       }
     }
     if (found.rents_in) {
@@ -211,7 +230,7 @@ async function send(message) {
       // The adverts can be about one postcode and the official figure cannot, so the adverts go above it.
       const official = turn.children[1];
       turn.insertBefore(block, found.steps.length ? null : official);
-      if (!found.steps.length) { official.className = "soft"; block.style.marginBottom = "0"; }
+      if (!found.steps.length) official.className = "soft";
       try { spoken.push(await advertRents(block, found.rents_in, found.rents_beds)); }
       catch (error) { block.replaceChildren(el("p", problem(error))); }
     }
@@ -230,6 +249,7 @@ async function send(message) {
     if (matchMedia("(hover: hover)").matches) $("message").focus({preventScroll: true});
   }
 }
+// The Send button, or Enter, sends the message and empties the box.
 $("ask").addEventListener("submit", event => {
   event.preventDefault();
   const message = $("message").value.trim();
@@ -246,7 +266,9 @@ $("message").addEventListener("keydown", event => {
 const hello = el("section", null, "turn");
 hello.append(el("h1", "Find and compare homes"));
 say(hello, "Tell me where you want to live, what you can pay and what you need nearby. If you have found some homes, paste them here and I will check them.",
-  ["I'm a student looking in Chester, up to £750 a month", "2 bed flat in Leeds under £1,000, near a station", "How much recorded crime is there near CH1 3DN?"]);
+  [["Student room in Chester", "I'm a student looking in Chester, up to £750 a month"],
+   ["Flat near a station in Leeds", "2 bed flat in Leeds under £1,000, near a station"],
+   "How much recorded crime is there near CH1 3DN?"]);
 $("log").append(hello);
 
 // Read the reply as it arrives: one event per line.
@@ -276,13 +298,13 @@ function outside(text, address) {
 
 // Links to websites with homes in the town.
 function websites(found) {
-  const groups = el("div", null, "groups");
+  const groups = el("div", null, "links");
   for (const [name, links] of [["Student buildings", found.students], ["Websites with homes " + (slots.deal === "buy" ? "for sale" : "to rent"), found.areas]]) {
     if (!links.length) continue;
-    const group = el("div"), list = el("ul", null, "list");
+    const group = el("div"), list = el("ul", null, "plain");
     for (const link of links) {
       const line = el("li");
-      line.append(outside(link.title, link.url), el("span", link.site, "soft"));
+      line.append(outside(link.title, link.url), " ", el("span", link.site, "small soft"));
       list.append(line);
     }
     group.append(el("h3", name), list); groups.append(group);
@@ -292,7 +314,7 @@ function websites(found) {
 
 // The rooms found on student sites: a map with numbered pins, and a list with the same numbers.
 function rooms(box, found, rules) {
-  const fits = found.homes.filter(home => home.result === "fits").length, mapped = el("div"), list = el("ol", null, "homes");
+  const fits = found.homes.filter(home => home.result === "fits").length, mapped = el("div", null, "mapped"), list = el("ol", null, "homes plain");
   const title = !found.homes.length ? "I found no student rooms that fit in " + slots.where
     : fits ? fits + (fits === 1 ? " building fits" : " buildings fit") + " what you need in " + slots.where
     : "Nothing I found in " + slots.where + " surely fits everything";
@@ -301,7 +323,7 @@ function rooms(box, found, rules) {
     head.append(el("span", ...RESULTS[home.result]));
     line.append(head);
     for (const room of home.rooms) {
-      const one = el("p", null, "room");
+      const one = el("p");
       one.append(el("b", "£" + number(room.rent) + " a month"), " ", outside(room.what || "See the advert", room.url), room.when ? " " + room.when : "");
       line.append(one);
     }
@@ -311,8 +333,9 @@ function rooms(box, found, rules) {
     list.append(line);
   });
   const more = found.left_out ? found.left_out + " more " + (found.left_out === 1 ? "room costs" : "rooms cost") + " too much or are another type. The cheapest of them is £" + number(found.cheapest) + " a month." : "";
-  box.append(el("h2", title), mapped, list, more ? el("p", more) : "",
-    el("p", "Copied from the adverts today. Weekly rents are shown for a month. Rents may be for each person, and a room may be gone, so check the advert before you pay anything.", "soft"));
+  const warning = el("p", null, "small");
+  warning.append(el("b", "Check before you pay."), " A room may be gone, and the rent may be for each person. These were copied from the adverts today, with weekly rents shown for a month.");
+  box.append(el("h2", title), mapped, list, more ? el("p", more) : "", found.homes.length ? warning : "");
   try {
     drawTown(mapped, found.homes.map((home, index) => ({...home, tag: String(index + 1), listing: {postcode: home.postcode || home.name}})));
   } catch (error) { mapped.remove(); console.error("Map failed to start:", error); }
@@ -320,7 +343,7 @@ function rooms(box, found, rules) {
 
 // Look for homes: real rooms on the student sites we may read, and links to other websites.
 async function findPlaces(box) {
-  const now = el("p", "Looking for homes in " + slots.where, "working"), {rules} = structuredClone(slots);
+  const now = el("p", "Looking for homes in " + slots.where, "soft"), {rules} = structuredClone(slots);
   box.append(now);
   // Reading adverts takes longer the first time, so say what is going on.
   const slow = setTimeout(() => { now.textContent = "Opening the student sites, reading their adverts and finding each building on the map. This can take half a minute"; }, 3000);
@@ -335,7 +358,8 @@ async function findPlaces(box) {
   const sites = links.value ? [...links.value.students, ...links.value.areas].map(link => link.site).join(", ") : "";
   seen = (found?.seen ? "Student rooms found in " + slots.where + ":\n" + found.seen + "\n" : "") + (sites ? "Links to websites with homes in " + slots.where + ": " + sites : "");
   if (groups.children.length) {
-    const warning = el("p", "These links open other websites. I have not checked their homes, prices or owners, so never pay before you have checked them yourself. Rightmove, Zoopla, OnTheMarket and OpenRent are not searched here.", "soft");
+    const warning = el("p", null, "small");
+    warning.append(el("b", "Check before you pay."), " These links open other websites. I have not checked their homes, prices or owners. Rightmove, Zoopla, OnTheMarket and OpenRent are not searched here.");
     if (found?.homes.length) { const more = el("details"); more.append(el("summary", "More websites to look at"), groups, warning); box.append(more); }
     else box.append(el("h2", "Places to look in " + slots.where), groups, warning);
   } else if (!found?.homes.length) {
@@ -351,18 +375,18 @@ async function findPlaces(box) {
 
 // The average rent in the adverts we can read. The official figure is shown below it at once, because opening the pages takes longer.
 async function advertRents(box, place, bedrooms) {
-  box.append(el("p", "Reading student adverts near " + place, "working"));
+  box.append(el("p", "Reading student adverts near " + place, "soft"));
   const {text} = await readJson(await post("/rents", {place, bedrooms}));
   // The answer is large. Where it comes from is small and below it.
   const [answer, note] = text.split("\n");
   box.replaceChildren(el("p", answer, "answer"));
-  if (note) box.append(el("p", note, "soft"));
+  if (note) box.append(el("p", note, "small soft"));
   return text;
 }
 
 // A question about a place. The agent that answers questions looks it up, and code checks its figures.
 async function answer(box, question) {
-  const now = el("p", "Working out what to look up", "working");
+  const now = el("p", "Working out what to look up", "soft");
   box.append(now);
   for await (const event of listen(await post("/brief", {question}))) {
     if (event.event === "looking") now.textContent = "Looking at " + [...new Set(event.calls.map(call => LOOKING[call.tool] ?? "data"))].join(", ");
@@ -376,7 +400,7 @@ async function answer(box, question) {
         more.append(el("summary", "Where each figure comes from"), list);
         briefing.findings.forEach((one, index) => {
           const value = typeof one.value === "number" ? (one.unit === "GBP" ? "£" + number(one.value) : number(one.value) + (one.unit ? " " + one.unit : "")) : one.value;
-          list.append(el("li", one.claim + ": " + value + ". Source: " + one.source + (event.checks[index]?.passed ? ", checked." : ". Not verified.")));
+          list.append(el("li", one.claim + ": " + value + ". Source: " + one.source + (event.checks[index]?.passed ? ", checked." : ". Not verified, so do not rely on it.")));
         });
         if (briefing.caveats.length) more.append(...briefing.caveats.map(text => el("p", text, "soft")));
         box.append(more);
@@ -395,10 +419,10 @@ async function answer(box, question) {
 // The team checks the pasted homes. Every line here comes from a real step in the run.
 async function check(box) {
   // A copy, so a later message cannot change this table.
-  const {listings, rules} = structuredClone(slots), team = el("ul", null, "list");
+  const {listings, rules} = structuredClone(slots), team = el("ul", null, "team plain");
   const line = who => {
     const item = el("li"), now = el("span", "waiting", "soft");
-    item.append(el("span", who, "what"), now); team.append(item);
+    item.append(who + ": ", now); team.append(item);
     return (text, look) => { now.textContent = text; now.className = look ?? "soft"; };
   };
   const scouts = listings.map(one => line("Scout for " + one.postcode)), challenger = line("Second check"), writer = line("Writer");
@@ -424,31 +448,35 @@ async function check(box) {
   throw new Error("The answer stopped part way. Try again.");
 }
 
-// One table. Rules go down, homes go across.
+// One table. Needs go down, homes go across. The words of a need have their own row above the figures.
 function show(box, answer, rules) {
-  const table = el("table"), head = el("thead"), top = el("tr"), body = el("tbody"), wide = el("div", null, "wide");
+  const table = el("table", null, "compare"), head = el("thead"), top = el("tr");
   const heading = (node, scope) => { node.scope = scope; return node; };
-  top.append(el("td"), ...answer.places.map(place => {
+  top.append(...answer.places.map(place => {
     const cell = heading(el("th"), "col"), link = el("a", place.listing.postcode);
     link.href = "/?postcode=" + encodeURIComponent(place.listing.postcode);
     cell.append(link, el("span", ...RESULTS[place.result]));
     return cell;
   }));
   head.append(top);
+  table.append(head);
   rules.forEach((rule, index) => {
-    const line = el("tr");
-    line.append(heading(el("th", rule.measure + ": " + rule.compare + " " + amount(rule.limit, rule.unit)), "row"),
-      ...answer.places.map(place => {
-        const fact = place.facts[index], cell = el("td");
-        if (fact.value !== null) cell.append(el("b", amount(fact.value, rule.unit)));
-        cell.append(el("span", ...RESULTS[fact.result]));
-        if (fact.value === null) cell.append(el("small", fact.label));
-        if (fact.checked_twice) cell.append(el("small", "Checked twice"));
-        return cell;
-      }));
-    body.append(line);
+    const part = el("tbody"), need = el("tr"), line = el("tr");
+    const words = heading(el("th", rule.measure + ": " + rule.compare + " " + amount(rule.limit, rule.unit)), "rowgroup");
+    words.colSpan = answer.places.length;
+    need.append(words);
+    line.append(...answer.places.map(place => {
+      const fact = place.facts[index], cell = el("td");
+      cell.dataset.home = place.listing.postcode;  // shown in front of the figure on a narrow screen
+      if (fact.value !== null) cell.append(el("b", amount(fact.value, rule.unit)));
+      cell.append(el("span", ...RESULTS[fact.result]));
+      if (fact.value === null) cell.append(el("small", fact.label));
+      if (fact.checked_twice) cell.append(el("small", "Checked twice"));
+      return cell;
+    }));
+    part.append(need, line);
+    table.append(part);
   });
-  table.append(head, body); wide.append(table);
 
   const more = el("details"), sources = el("ul");
   more.append(el("summary", "Where each figure comes from"), sources);
@@ -456,10 +484,10 @@ function show(box, answer, rules) {
     for (const fact of place.facts) if (fact.source && fact.source !== "the listing")
       sources.append(el("li", fact.label + ": " + amount(fact.value, rules[fact.rule - 1].unit) + ". Source: " + fact.source + "."));
   }
-  const mapped = el("div");
-  box.replaceChildren(el("h2", answer.headline), answer.summary ? el("p", answer.summary) : "", mapped, wide,
+  const mapped = el("div", null, "mapped");
+  box.replaceChildren(el("h2", answer.headline), answer.summary ? el("p", answer.summary) : "", mapped, table,
     ...answer.places.filter(place => place.stopped).map(place => el("p", place.listing.postcode + ": " + place.stopped)),
-    el("p", "Distances are straight lines, not walking routes. Past sale prices are for the postcode sector. Rents, asking prices and bedrooms come from the listing and are not checked.", "soft"), more);
+    el("p", "Distances are straight lines, not walking routes. Past sale prices are for the postcode sector. Rents, asking prices and bedrooms come from the listing and are not checked.", "small soft"), more);
   // The table must still show if the map cannot start, for example with graphics turned off.
   try { drawTown(mapped, answer.places); } catch (error) { mapped.remove(); console.error("Map failed to start:", error); }
 }
@@ -484,6 +512,7 @@ function gap(outline, [lon0, lat0]) {
   return inside ? 0 : nearest;
 }
 
+// Draw the map: a pin for each postcode, a button for each place, and the buildings around them.
 function drawTown(box, places) {
   // Two listings can share a postcode, so there is one pin for each postcode.
   const homes = [];
@@ -500,14 +529,14 @@ function drawTown(box, places) {
   town = null; townBox = box;
   for (const home of homes) {
     const same = home.results.every(result => result === home.results[0]);
-    [home.label, home.look] = same ? RESULTS[home.results[0]] : [home.results.length + " listings", "unsure"];
+    [home.label, home.look] = same ? RESULTS[home.results[0]] : [home.results.length + " listings", "part"];
     home.tag = [...home.tags].join(", ");
   }
 
   const stops = el("div", null, "stops"), canvas = el("div", null, "town");
   box.append(stops, canvas, el("p", "Each pin marks a postcode, not a front door. The home should be in or near the coloured buildings."
     + (lost.length ? " Not on the map: " + lost.join(", ") + "." : "")
-    + " Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.", "soft"));
+    + " Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.", "small soft"));
   const bounds = homes.reduce((all, {centre}) => all.extend(centre), new maplibregl.LngLatBounds());
   const everything = {padding: {top: 90, bottom: 50, left: 70, right: 70}, maxZoom: 16.5};
   const close = ({centre}) => ({center: centre, zoom: 17.2, pitch: 55, bearing: -20});
@@ -520,7 +549,7 @@ function drawTown(box, places) {
 
   // One button for each place, and one to see them all.
   const stop = (text, move) => {
-    const button = el("button", text);
+    const button = el("button", text, "chip");
     button.type = "button";
     button.setAttribute("aria-pressed", "false");
     const go = () => { for (const one of stops.children) one.setAttribute("aria-pressed", String(one === button)); move(); };
@@ -528,9 +557,9 @@ function drawTown(box, places) {
     stops.append(button);
     return go;
   };
-  if (homes.length > 1) stop("Show all", () => map.fitBounds(bounds, {...everything, pitch: 0, bearing: 0, animate: !calm, duration: 2200}));
+  if (homes.length > 1) stop("Show all", () => fly(map, {...map.cameraForBounds(bounds, everything), pitch: 0, bearing: 0}, 2200));
   for (const home of homes) {
-    const go = stop(home.tag, () => calm ? map.jumpTo(close(home)) : map.flyTo({...close(home), duration: 2600, essential: true}));
+    const go = stop(home.tag, () => fly(map, close(home), 2600));
     const pin = el("div", null, "pin " + home.look);
     pin.append(el("b", home.tag), home.label);
     pin.addEventListener("click", go);

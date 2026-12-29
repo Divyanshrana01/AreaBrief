@@ -1,4 +1,5 @@
 # The web door to the agent. Run: uv run --env-file .env uvicorn areabrief.api:app
+import html
 import json
 import re
 import time
@@ -7,8 +8,8 @@ from pathlib import Path
 from typing import Annotated
 
 import openai
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from areabrief.adverts import advert_rents, find_homes, in_short
@@ -31,7 +32,6 @@ from areabrief.toollog import ToolLog
 from areabrief.whereabouts import spot_of, town_of
 
 WEB = Path(__file__).parent / "web"
-PAGE = WEB / "index.html"
 # shortcut: read from the repo folder, so a hosted copy must include evals/ too.
 EVALS = Path(__file__).parents[2] / "evals"
 # What the test page shows: the questions, how their result files start, and the version of each system.
@@ -68,27 +68,65 @@ class Confirmed(BaseModel):
     rules: Annotated[list[Rule], Field(min_length=1, max_length=MAX_RULES)]
 
 
+# One web page. A link preview needs full web addresses, so put the address of this site into the page.
+# That address comes from the visitor's request, so make it safe before it goes into HTML.
+def web_page(name: str, request: Request) -> HTMLResponse:
+    site = html.escape(str(request.base_url).rstrip("/"))
+    return HTMLResponse((WEB / name).read_text().replace("{{site}}", site))
+
+
+# One file that the pages share. "no-cache" makes the browser ask each time if the file changed,
+# so a new page never runs with an old copy.
+def web_file(name: str, kind: str) -> FileResponse:
+    return FileResponse(WEB / name, media_type=kind, headers={"Cache-Control": "no-cache"})
+
+
+# The front page: one question box and the map.
 @app.get("/")
-def page() -> FileResponse:
-    return FileResponse(PAGE)
+def front_page(request: Request) -> HTMLResponse:
+    return web_page("index.html", request)
 
 
 # The page that shows how the project was tested.
 @app.get("/tested")
-def tested_page() -> FileResponse:
-    return FileResponse(WEB / "results.html")
+def tested_page(request: Request) -> HTMLResponse:
+    return web_page("results.html", request)
 
 
 # The chat for finding and comparing homes.
 @app.get("/listings")
-def listings_page() -> FileResponse:
-    return FileResponse(WEB / "listings.html")
+def listings_page(request: Request) -> HTMLResponse:
+    return web_page("listings.html", request)
+
+
+# The design system: every colour, text size and button.
+@app.get("/style.css")
+def style() -> FileResponse:
+    return web_file("style.css", "text/css")
+
+
+# Day or night view, for every page.
+@app.get("/mode.js")
+def mode() -> FileResponse:
+    return web_file("mode.js", "text/javascript")
 
 
 # How our street map looks. Both pages with a map load this file.
 @app.get("/map.js")
 def map_look() -> FileResponse:
-    return FileResponse(WEB / "map.js", media_type="text/javascript")
+    return web_file("map.js", "text/javascript")
+
+
+# The picture that other websites and chat apps show beside a link to this site.
+@app.get("/preview.jpg")
+def preview() -> FileResponse:
+    return web_file("preview.jpg", "image/jpeg")
+
+
+# The small picture in the browser tab.
+@app.get("/icon.svg")
+def icon() -> FileResponse:
+    return web_file("icon.svg", "image/svg+xml")
 
 
 # Example questions for the front page. Some carry a saved answer, so they open without the LLM.

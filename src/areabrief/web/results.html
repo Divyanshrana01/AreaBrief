@@ -4,57 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How AreaBrief was tested</title>
+<!-- What other websites and chat apps show for a link to this page. The server fills in the address of the site. -->
+<meta name="description" content="60 questions, three runs each: how often the AreaBrief agent was right, what it cost, and how it compares with a plain script and with an AI on its own.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AreaBrief">
+<meta property="og:title" content="How AreaBrief was tested">
+<meta property="og:description" content="60 questions, three runs each: how often the AreaBrief agent was right, what it cost, and how it compares with a plain script and with an AI on its own.">
+<meta property="og:url" content="{{site}}/tested">
+<meta property="og:image" content="{{site}}/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AreaBrief: a round slice of a street map with its buildings standing up in the afternoon sun.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="white">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400..700&display=swap">
-<script>
-  // Use the same day or night view as the main page. This runs before the page is drawn, so it does not flash.
-  document.documentElement.dataset.mode = localStorage.getItem("mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
-</script>
+<link rel="stylesheet" href="/style.css">
+<script src="/mode.js"></script>
 <style>
-  /* The same colours as the main page */
-  :root { --accent: #1c6b52; --page: #f4f6f5; --ink: #20292b; --soft: #5b686b; --line: #dbe1df; --fatal: #b3362f; --part: #8a5a00; }
-  :root[data-mode=night] { color-scheme: dark; --accent: #6fcfa6; --page: #191919; --ink: #f2f0ec; --soft: #aaa8a3; --line: #3b3a38; --fatal: #ff8a80; --part: #ffc163; }
-  * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 1000px; padding: 32px clamp(20px, 4.5vw, 72px) 64px; color: var(--ink); background: var(--page);
-         font: 400 17px/1.5 Cabin, "Gill Sans", "Trebuchet MS", sans-serif; font-variant-numeric: tabular-nums; }
-  a { color: var(--accent); text-underline-offset: 4px; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .brand { font-weight: 700; font-size: 20px; line-height: 1; margin: 0 0 72px; }
-  .brand a { color: inherit; text-decoration: none; }
-  h1 { font-size: clamp(36px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin: 0 0 18px; }
-  h2 { font-size: 24px; line-height: 1.2; letter-spacing: -.01em; font-weight: 600; margin: 56px 0 6px; }
-  p, .limits { max-width: 68ch; }
+  /* The names of the columns stay at the top. When someone tabs back to a question, keep it clear of them. */
+  html { scroll-padding-top: 44px; }
+  body { max-width: 1040px; margin: 0 auto; padding: 32px var(--edge) 72px; }
+  .top { margin-bottom: 72px; }
+  h1 { margin-bottom: 20px; }
+  h2 { margin: 64px 0 8px; }
+  p + p, .scores + p { margin-top: 14px; }
 
-  /* Scores */
-  .scores { margin: 32px 0 24px; border-bottom: 1px solid var(--line); }
-  .score { display: grid; grid-template-columns: 1fr auto; gap: 0 32px; align-items: baseline; border-top: 1px solid var(--line); padding: 16px 0; }
-  .score h3 { margin: 0; font-size: 19px; font-weight: 600; }
-  .score p { margin: 0; grid-column: 1; color: var(--soft); }
-  .score strong { grid-row: 1 / 3; grid-column: 2; font-size: 30px; line-height: 1; font-weight: 600; letter-spacing: -.015em; text-align: right; }
-  .score strong small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; letter-spacing: 0; margin-top: 6px; line-height: 1.2; }
-  .score:last-child strong { color: var(--accent); }
+  /* The score comes first, then the name of the system. */
+  .scores { display: grid; gap: 22px; margin: 26px 0; }
+  .scores p + p { margin-top: 2px; }
 
-  /* Every question */
-  table { border-collapse: collapse; width: 100%; margin: 16px 0 48px; }
-  thead th { position: sticky; top: 0; background: var(--page); border-bottom: 1px solid var(--soft); font-size: 15px; line-height: 1.2; padding: 10px 8px 8px 0; vertical-align: bottom; z-index: 1; }
-  th { text-align: left; font-weight: 600; }
-  .group th { padding: 24px 8px 8px 0; font-size: 18px; }
-  .group span { font-weight: 400; color: var(--soft); font-size: 16px; }
-  tbody td { border-top: 1px solid var(--line); padding: 9px 8px 9px 0; vertical-align: top; }
-  .mark { width: 92px; text-align: center; white-space: nowrap; }
-  .pass { color: var(--accent); }
-  .fail { color: var(--fatal); font-weight: 700; }
-  .part { color: var(--part); font-weight: 700; }
-  .wait { color: var(--soft); }
-  summary { cursor: pointer; }
-  details p { margin: 6px 0; color: var(--soft); font-size: 16px; overflow-wrap: anywhere; }
-  details b { color: var(--ink); font-weight: 600; }
-  .limits { padding-left: 20px; }
-  @media (max-width: 640px) { .mark { width: 58px; font-size: 14px; } .score strong { font-size: 24px; } thead th { font-size: 13px; } .brand { margin-bottom: 44px; } }
+  .limits { display: grid; gap: 10px; }
+
+  /* Every question, with a column of marks for each system */
+  table { width: 100%; margin: 20px 0 56px; border-collapse: collapse; }
+  th, td { padding: 0 16px 0 0; text-align: left; vertical-align: top; font-weight: inherit; }
+  thead th { position: sticky; top: 0; z-index: 1; padding-block: 10px; background: var(--page); font: var(--text-small); font-weight: 600; }
+  .group th { padding: 28px 0 6px; font: var(--text-large); }
+  .group span { display: block; font: var(--text-small); color: var(--soft); }
+  tbody td { padding-block: 6px; }
+  .mark { width: 118px; white-space: nowrap; }
+  details { max-width: 68ch; }
+  .said { margin: 12px 0 0; }
+  .said b { display: block; }
+
+  @media (max-width: 640px) {
+    .top { margin-bottom: 48px; }
+    /* No room for columns, so the marks go below their question, each with the name of its system. */
+    table, tbody, tr, th, td { display: block; }
+    thead { display: none; }
+    tr { padding-top: 12px; }
+    td, .mark { width: auto; padding: 2px 0; }
+    .mark::before { content: attr(data-system) ": "; color: var(--soft); font-weight: 400; }
+  }
 </style>
 </head>
 <body>
-<p class="brand"><a href="/">AreaBrief</a></p>
+<header class="top"><a class="brand" href="/">AreaBrief</a><nav><a class="quiet" href="/listings">Find a home</a></nav></header>
+<main>
 <h1>How this was tested</h1>
 <p>One good demo proves little. So the agent and simpler systems answer the same questions, three times each. The right answers
   were worked out beforehand by separate code. If a simple system does as well, the agent is not worth its cost.</p>
@@ -81,7 +89,7 @@
     it has never seen. The next fair test needs new questions.</li>
   <li>An earlier script without the figure check got 37.7 of the first 40 right, a little closer to the agent.</li>
   <li>Marks come from plain code that looks for the right figures, and it is strict. A few honest answers, such as
-    "I couldn’t get the median", are marked wrong because it does not know the phrase.</li>
+    “I couldn’t get the median”, are marked wrong because it does not know the phrase.</li>
   <li>60 questions is a small test, and they come from the same project as the system.</li>
   <li>Costs use OpenAI’s published price for gpt-6-luna, before any discount for repeated text.</li>
 </ul>
@@ -89,20 +97,25 @@
 <h2>Every question</h2>
 <p>Open a question to read what each system said. If a system got it wrong in any run, you see a wrong answer.</p>
 <div id="questions"></div>
+</main>
 
 <script>
+// Find a part of the page by its name.
 const $ = id => document.getElementById(id);
+// Make an element. Text is always added as text, never as HTML, so nothing in an answer can run on the page.
 function el(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined && text !== null) node.textContent = text;
   if (className) node.className = className;
   return node;
 }
+// The name of each system, and what it does.
 const NAMES = {
   baseline_a: ["AI alone", "One question to the language model, with no data to look at."],
   baseline_b: ["Fixed script", "Always runs every look-up, then asks the language model to write the answer."],
   agent: ["Agent", "Chooses its own look-ups, one step at a time. This is AreaBrief."],
 };
+// The name of each group of questions, and what is in it.
 const GROUPS = {
   many_places: ["Several places", "three or more postcodes at once"],
   settings: ["Different settings", "another distance, period or type of home"],
@@ -119,20 +132,21 @@ const GROUPS = {
   stations_groceries: ["Stations and shops", "distances and counts"],
   value_judgement: ["Opinions", "should give facts, not a verdict"],
 };
+// The average of a list of numbers.
 const average = list => list.reduce((sum, n) => sum + n, 0) / list.length;
 // 40 stays "40", 37.67 becomes "37.7".
 const short = n => String(Math.round(n * 10) / 10);
+// What one question costs on average.
 const cents = system => (average(system.cost_usd) * 100).toFixed(2) + " US cents a question";
 
-// The scores of one set, one line for each system.
+// The scores of one set: the figure first, then what it belongs to.
 function showScores(id, {systems, questions}) {
   $(id).replaceChildren(...Object.entries(systems).map(([name, system]) => {
-    const line = el("div", null, "score"), value = el("strong");
-    if (system.right.length) value.append(short(average(system.right)) + " of " + questions.length,
-      el("small", "Runs: " + system.right.join(", ")), el("small", cents(system)));
-    else value.append("Not run yet");
-    line.append(el("h3", NAMES[name][0]), value, el("p", NAMES[name][1]));
-    return line;
+    const part = el("div"), line = el("p", null, "figure"), run = system.right.length;
+    line.append(el("b", run ? short(average(system.right)) + " of " + questions.length : "Not run yet"), " " + NAMES[name][0]);
+    part.append(line, el("p", NAMES[name][1], "small soft"));
+    if (run) part.append(el("p", "Runs: " + system.right.join(", ") + ". " + cents(system) + ".", "small soft"));
+    return part;
   }));
 }
 
@@ -162,20 +176,23 @@ function showQuestions(title, {systems, questions}) {
     const line = el("tr"), first = el("td"), more = el("details");
     more.append(el("summary", q.question));
     for (const [name, answer] of Object.entries(q.answers)) {
-      const said = el("p"); said.append(el("b", NAMES[name][0] + ": "), answer.text); more.append(said);
+      const said = el("div", null, "said"); said.append(el("b", NAMES[name][0]), el("div", answer.text, "quote")); more.append(said);
     }
     first.append(more); line.append(first);
     for (const name of names) {
       const answer = q.answers[name];
-      const [look, words] = !answer ? ["wait", "Not yet"] : answer.right === answer.runs ? ["pass", "Right"]
-        : answer.right ? ["part", answer.right + " of " + answer.runs] : ["fail", "Wrong"];
-      line.append(el("td", words, "mark " + look));
+      const [look, words] = !answer ? ["soft", "Not yet"] : answer.right === answer.runs ? ["good", "Right"]
+        : answer.right ? ["part", answer.right + " of " + answer.runs] : ["bad", "Wrong"];
+      const mark = el("td", words, "mark " + look);
+      mark.dataset.system = NAMES[name][0];  // shown in front of the mark on a narrow screen
+      line.append(mark);
     }
     body.append(line);
   }
   $("questions").append(table);
 }
 
+// Get the saved results and fill the page with them.
 fetch("/results").then(reply => reply.json()).then(({unseen, harder, first}) => {
   showScores("unseen", unseen);
   showScores("first", first);

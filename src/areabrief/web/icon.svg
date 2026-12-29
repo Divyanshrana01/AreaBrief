@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The picture in the browser tab: a pin on a map, in the ink colour of the design system by day and by night. -->
+  <style>path { fill: hsl(36 5% 14%); } @media (prefers-color-scheme: dark) { path { fill: hsl(36 18% 94%); } }</style>
+  <path fill-rule="evenodd" d="M16 1.5A11 11 0 0 0 5 12.5c0 7.6 11 18 11 18s11-10.4 11-18a11 11 0 0 0-11-11zm0 15.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>
+</svg>

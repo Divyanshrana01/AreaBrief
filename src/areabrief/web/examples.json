@@ -1,5 +1,6 @@
 [
  {
+  "label": "Sale prices near CH1 2HU",
   "question": "What was the median house sale price around CH1 2HU in 2024?",
   "saved_on": "2026-12-24",
   "briefing": {
@@ -63,6 +64,7 @@
   ]
  },
  {
+  "label": "Cheapest sale near BS1 4ST",
   "question": "What were the cheapest and most expensive sales around BS1 4ST in 2022?",
   "saved_on": "2026-12-24",
   "briefing": {
@@ -139,12 +141,15 @@
   ]
  },
  {
+  "label": "Shops and station near CH1 2HU",
   "question": "What are the prices, shops and nearest station like around CH1 2HU?"
  },
  {
+  "label": "Leeds and Manchester prices",
   "question": "Compare 2024 house prices around LS1 4AP and M1 1AE"
  },
  {
+  "label": "Crime near CF10 1EP",
   "question": "What was the most common crime near CF10 1EP in the last 3 months?"
  }
 ]

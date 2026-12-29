@@ -1,0 +1,150 @@
+/* The design system. Every page loads this file, so a colour, a text size or a button is set once, here.
+
+   How a page is laid out: all words start on one line down the left side. Marks such as bullets, ticks and
+   quote marks hang to the left of that line. Boxes and highlights stick out past it, so the words inside stay on it. */
+
+:root {
+  /* A colour is a hue, then how strong it is, then how light it is. All shades of one colour share its hue. */
+  --warm: 36; --green: 160; --red: 4;
+  --grass: 96; --water: 199; --violet: 272;  /* only on the map */
+
+  /* By day. The page is warm grey. Green, red and amber are for results only, and always stand next to words. */
+  --page: hsl(var(--warm) 16% 96%);
+  --paper: hsl(var(--warm) 16% 100%);
+  --wash: hsl(var(--warm) 14% 91%);
+  --line: hsl(var(--warm) 11% 84%);
+  --soft: hsl(var(--warm) 4% 36%);
+  --ink: hsl(var(--warm) 5% 14%);
+  --good: hsl(var(--green) 58% 25%);
+  --bad: hsl(var(--red) 58% 42%);
+  --part: hsl(var(--warm) 100% 25%);
+  --here: hsl(var(--violet) 62% 46%);  /* the pin on your postcode, and nothing else, so it is easy to find */
+  /* A shadow has the hue of the ground below it. Black would look dirty there. */
+  --shadow: hsl(var(--warm) 35% 22% / .3);
+
+  /* Text. Weight and size are set together, so small text is never thin. */
+  --face: Cabin, "Gill Sans", "Trebuchet MS", sans-serif;
+  --text-small: 500 15px/1.45 var(--face);
+  --text-body: 400 17px/1.5 var(--face);
+  --text-label: 600 17px/1.25 var(--face);
+  --text-large: 600 20px/1.3 var(--face);
+  --text-title: 600 25px/1.25 var(--face);
+  --text-huge: 600 clamp(34px, 3.4vw, 50px)/1.08 var(--face);
+  --text-code: 500 14px/1.5 "Roboto Mono", ui-monospace, Menlo, monospace;
+
+  /* How far the line of words is from the edge of the page, and how far a box sticks out past it. */
+  --edge: clamp(24px, 4.5vw, 72px);
+  --out: 16px;
+  /* A page that shrinks its map sets this. Things drawn on the map are made larger by the same amount. */
+  --shrink: 1;
+
+  /* From solid to clear. It changes slowly at both ends and fastest in the middle, so no edge shows. */
+  --ease-fade: linear-gradient(to top, rgb(0 0 0), rgb(0 0 0 / .957), rgb(0 0 0 / .844), rgb(0 0 0 / .684), rgb(0 0 0 / .5), rgb(0 0 0 / .316), rgb(0 0 0 / .156), rgb(0 0 0 / .043), rgb(0 0 0 / 0));
+}
+
+/* By night. The same hues, in other shades. */
+:root[data-mode=night] {
+  color-scheme: dark;
+  --page: hsl(var(--warm) 4% 10%);
+  --paper: hsl(var(--warm) 4% 15%);
+  --wash: hsl(var(--warm) 4% 19%);
+  --line: hsl(var(--warm) 4% 27%);
+  --soft: hsl(var(--warm) 5% 68%);
+  --ink: hsl(var(--warm) 18% 94%);
+  --good: hsl(var(--green) 46% 66%);
+  --bad: hsl(var(--red) 100% 77%);
+  --part: hsl(var(--warm) 100% 69%);
+  --here: hsl(var(--violet) 92% 76%);
+  --shadow: hsl(var(--warm) 35% 4% / .5);
+}
+
+/* ---------- Text ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); background: var(--page); font: var(--text-body); hanging-punctuation: first last; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font: var(--text-huge); letter-spacing: -.02em; text-wrap: balance; }
+h2 { font: var(--text-title); letter-spacing: -.01em; text-wrap: pretty; }
+h3 { font: var(--text-large); }
+p, li { max-width: 68ch; overflow-wrap: anywhere; }
+a { color: inherit; text-underline-offset: 4px; }
+b, strong { font-weight: 600; }
+/* No space on the left, so bullets and numbers hang outside the words. */
+ul, ol { padding: 0; }
+.plain { list-style: none; }
+.small { font: var(--text-small); }
+.soft { color: var(--soft); }
+.good, .bad, .part { font-weight: 600; }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.part { color: var(--part); }
+
+/* A figure comes first and is large. What it means follows it. */
+.figure b { font: var(--text-title); letter-spacing: -.015em; margin-right: .2em; }
+
+/* Code. A zero has a line through it, so nobody reads it as the letter O. */
+code, pre { font: var(--text-code); font-variant-numeric: slashed-zero; overflow-wrap: anywhere; }
+pre { margin: 0 calc(-1 * var(--out)); padding: 12px var(--out); border-radius: 8px; background: var(--wash); white-space: pre-wrap; hanging-punctuation: none; max-height: 260px; overflow: hidden auto; }
+
+/* Someone's exact words. Both quote marks hang outside them. Safari can also hang marks by itself, so turn that off here. */
+.quote { position: relative; hanging-punctuation: none; }
+.quote::before { content: "\201c"; position: absolute; right: 100%; }
+.quote::after { content: "\201d"; position: absolute; }
+
+/* ---------- Keyboard focus ---------- */
+/* The ring shows people who use a keyboard where they are. Never remove it. The page scrolls a little further than the
+   item itself, so the ring is not cut off at the edge of the screen. */
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; scroll-margin-block: 12px; }
+/* In the question box, the ring goes round the whole box instead of only the words. */
+.ask:has(textarea:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+.ask:has(textarea:focus-visible) textarea { outline-color: transparent; }
+
+/* ---------- Buttons and boxes ---------- */
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; white-space: nowrap; }
+::placeholder { color: var(--soft); opacity: 1; }
+
+/* The main button of a page */
+.go { padding: 11px 18px; border: 0; border-radius: 8px; background: var(--ink); color: var(--page); font: var(--text-label); }
+.go:hover { background: var(--soft); }
+.go:disabled { background: var(--wash); color: var(--soft); cursor: progress; }
+
+/* Every other button with a box */
+.chip { padding: 8px calc(var(--out) - 1px); border: 1px solid var(--line); border-radius: 20px; background: var(--paper); font: var(--text-label); }
+.chip:hover { background: var(--wash); }
+.chip[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--page); }
+
+/* Links and buttons that are only words. The highlight under the pointer sticks out past them. */
+.quiet { margin: -7px -10px; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-decoration: none; }
+.quiet:hover { background: var(--wash); }
+
+/* A box to type in. It sticks out, so what you type starts on the line. */
+.ask, .field { border: 1px solid var(--line); background: var(--paper); }
+.ask { margin: 0 calc(-1 * var(--out)); padding: 14px calc(var(--out) - 1px); border-radius: 14px; }
+.ask textarea { display: block; width: 100%; padding: 0; border: 0; background: none; resize: none; field-sizing: content; }
+.field { margin-left: calc(-1 * var(--out)); padding: 8px calc(var(--out) - 1px); border-radius: 8px; min-width: 0; }
+
+/* A part that opens. Its triangle hangs to the left of the words. */
+summary { position: relative; width: fit-content; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; position: absolute; right: calc(100% + 7px); top: calc(.5lh - 5px); width: 7px; height: 10px; background: var(--soft); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+details[open] > summary::before { rotate: 90deg; }
+/* Everything inside it, one below the other with the same space */
+details > * + * { margin-top: 10px; }
+
+/* The top of every page: the name, then the links. The links move below the name when there is no room beside it. */
+.top, .top nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px 26px; }
+.brand { font: var(--text-large); font-weight: 700; text-decoration: none; }
+
+/* ---------- Maps ---------- */
+.maplibregl-map { font: inherit; }
+/* The map cuts off everything outside it, so its focus ring is drawn on top, just inside the edge. */
+.maplibregl-map:has(canvas:focus-visible)::after { content: ""; position: absolute; inset: calc(2px / var(--shrink)); border-radius: inherit; outline: calc(2px / var(--shrink)) solid var(--ink); pointer-events: none; }
+.maplibregl-map .maplibregl-ctrl-group:not(:empty) { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); box-shadow: none; }
+.maplibregl-map .maplibregl-ctrl-group button { width: 34px; height: 34px; }
+.maplibregl-map .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line); }
+.maplibregl-map .maplibregl-ctrl-group button:focus:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; box-shadow: none; }
+[data-mode=night] .maplibregl-ctrl-icon { filter: invert(1); }
+/* The words over a map when someone scrolls across it. The veil below them has the colour of the page, not black. */
+.maplibregl-map .maplibregl-cooperative-gesture-screen { background: color-mix(in srgb, var(--page) 80%, transparent); color: var(--ink); font: var(--text-title); }

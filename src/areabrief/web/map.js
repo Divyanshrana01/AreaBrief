@@ -1,5 +1,10 @@
-// How our street map looks: shapes, widths and colours, by day and by night. The front page and the listings page
-// both load this file. Each page sets SHRINK and CLOSER first. A page that does not shrink its map uses 1 and 0.
+// How our street map looks and moves, by day and by night. The front page and the chat page both load this file.
+// Each page sets SHRINK and CLOSER first. A page that does not shrink its map uses 1 and 0.
+
+// The map cannot read the design system by itself. So take the hues from there and mix the shades here:
+// the first number is how strong a shade is, the second is how light it is.
+const shades = hue => (strong, bright) => `hsl(${token(hue)} ${strong}% ${bright}%)`;
+const warm = shades("warm"), grass = shades("grass"), water = shades("water");
 
 // GeoJSON is the standard shape for map data: a list of features, each with a place and some facts.
 const collection = features => ({type: "FeatureCollection", features});
@@ -42,36 +47,35 @@ const STYLE = {
 
 // Every colour on the map: [layer, property, by day, by night].
 const LOOK = [
-  ["ground", "background-color", "#f1ede1", "#252525"],
-  ["grass", "fill-color", "#cfe0c5", "#2b2c29"],
-  ["park", "fill-color", "#cfe0c5", "#2b2c29"],
-  ["play", "fill-color", "#d9e6cf", "#30312d"],
-  ["water", "fill-color", "#b4d6e6", "#151515"],
-  ["river", "line-color", "#b4d6e6", "#151515"],
-  ["towns", "fill-color", "#ded6c4", "#6b4a2c"],
-  ["borders", "line-color", "#8d978f", "#85827c"],
-  ["rail", "line-color", "#b9beb9", "#45433f"],
-  ["lanes", "line-color", "#f8f7f3", "#3a3936"],
-  ["roads", "line-color", "#ffffff", "#5a4d47"],
-  ["main", "line-color", "#ffffff", "#8a6446"],
-  ["glow", "line-color", "#ff9d45", "#ff9d45"],
+  ["ground", "background-color", warm(36, 91), warm(4, 15)],
+  ["grass", "fill-color", grass(30, 82), grass(4, 17)],
+  ["park", "fill-color", grass(30, 82), grass(4, 17)],
+  ["play", "fill-color", grass(32, 86), grass(4, 19)],
+  ["water", "fill-color", water(50, 80), water(4, 8)],
+  ["river", "line-color", water(50, 80), water(4, 8)],
+  ["towns", "fill-color", warm(28, 82), warm(42, 30)],
+  ["borders", "line-color", warm(4, 57), warm(4, 50)],
+  ["rail", "line-color", warm(4, 74), warm(5, 26)],
+  ["lanes", "line-color", warm(26, 97), warm(4, 22)],
+  ["roads", "line-color", warm(0, 100), warm(12, 32)],
+  ["main", "line-color", warm(0, 100), warm(33, 41)],
+  ["glow", "line-color", warm(100, 64), warm(100, 64)],
   ["glow", "line-opacity", 0, .38],
-  ["lamps", "line-color", "#ffe0a8", "#ffe0a8"],
+  ["lamps", "line-color", warm(100, 83), warm(100, 83)],
   ["lamps", "line-opacity", 0, .95],
-  ["shade", "raster-opacity", .42, 0],
-  ["outside", "fill-color", "#f4f6f5", "#191919"],
+  ["shade", "raster-opacity", .38, 0],
   ["buildings", "fill-extrusion-opacity", 1, 1],
-  ["buildings", "fill-extrusion-color", "#fffefa", "#383734"],
+  ["buildings", "fill-extrusion-color", warm(100, 99), warm(4, 21)],
   ["windows", "fill-extrusion-opacity", 0, 1],
-  ["roofs", "fill-extrusion-color", "#403e3a", "#403e3a"],
+  ["roofs", "fill-extrusion-color", warm(5, 24), warm(5, 24)],
   ["roofs", "fill-extrusion-opacity", 0, 1],
-  ["street-names", "text-color", "#20292b", "#f0e6d6"],
-  ["street-names", "text-halo-color", "#ffffff", "#191919"],
-  ["cities", "text-color", "#20292b", "#fff3dd"],
-  ["cities", "text-halo-color", "#f1ede1", "#191919"],
-  ["focus", "line-color", "#20292b", "#f0e6d6"],
-  ["hits", "circle-color", "#6d7a7d", "#bdbab4"],
-  ["hits", "circle-stroke-color", "#ffffff", "#191919"],
+  ["street-names", "text-color", warm(5, 14), warm(46, 89)],
+  ["street-names", "text-halo-color", warm(0, 100), warm(4, 10)],
+  ["cities", "text-color", warm(5, 14), warm(100, 93)],
+  ["cities", "text-halo-color", warm(36, 91), warm(4, 10)],
+  ["focus", "line-color", warm(5, 14), warm(46, 89)],
+  ["hits", "circle-color", warm(4, 54), warm(5, 60)],
+  ["hits", "circle-stroke-color", warm(0, 100), warm(4, 10)],
 ];
 // The afternoon sun: its compass direction, and how high it stands above the ground, in degrees.
 const SUN = {from: 226, height: 34};
@@ -81,19 +85,41 @@ const STREET_NAMES = {id: "street-names", type: "symbol", source: "streets", "so
   layout: {"symbol-placement": "line", "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": byZoom(8, 17), "text-pitch-alignment": "map"},
   paint: {"text-halo-width": 1.6 / SHRINK}};
 
-const isNight = () => document.documentElement.dataset.mode === "night";
 // Sunlight by day, a weak glow by night.
-const light = () => isNight() ? {anchor: "map", color: "#f2f5ff", intensity: .12, position: [1.5, 0, 0]}
-  : {anchor: "map", color: "#ffffff", intensity: .34, position: [1.5, SUN.from, 90 - SUN.height]};
+const light = () => isNight() ? {anchor: "map", intensity: .12, position: [1.5, 0, 0]}
+  : {anchor: "map", intensity: .34, position: [1.5, SUN.from, 90 - SUN.height]};
 
 // A piece of wall at night: rows of windows, some lit. Each building uses one of three, so they do not all match.
 function wall() {
   const pen = document.createElement("canvas").getContext("2d");
   pen.canvas.width = pen.canvas.height = 64;
-  pen.fillStyle = "#383734"; pen.fillRect(0, 0, 64, 64);
+  pen.fillStyle = warm(4, 21); pen.fillRect(0, 0, 64, 64);
+  const lit = [warm(100, 68), warm(100, 76), warm(100, 87)], dark = warm(5, 28);
   for (let x = 1; x < 64; x += 8) for (let y = 1; y < 64; y += 8) {
-    pen.fillStyle = Math.random() < .5 ? ["#ffd384", "#ffbf5e", "#ffe8bf"][Math.floor(Math.random() * 3)] : "#4a4843";
+    pen.fillStyle = Math.random() < .5 ? lit[Math.floor(Math.random() * 3)] : dark;
     pen.fillRect(x, y, 5, 5);
   }
   return pen.getImageData(0, 0, 64, 64);
+}
+
+// Some people ask their device for less movement. For them the map jumps instead of flying.
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Fly to a view. A flight with fewer than 24 pictures a second looks broken, so a slow device goes straight to the end.
+function fly(map, view, duration) {
+  if (calm) return map.jumpTo(view);
+  map.flyTo({...view, duration, essential: true});
+  let flying = true, drawn = 0, since = performance.now();
+  map.once("moveend", () => { flying = false; });  // it arrived, or someone took hold of the map
+  requestAnimationFrame(function count(now) {
+    if (!flying || !map.isMoving()) return;
+    drawn++;
+    const seconds = (now - since) / 1000;
+    if (seconds >= .5) {
+      if (drawn / seconds < 24) return map.jumpTo(view);
+      drawn = 0;
+      since = now;
+    }
+    requestAnimationFrame(count);
+  });
 }
