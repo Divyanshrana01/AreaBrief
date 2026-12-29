@@ -122,7 +122,8 @@ def main() -> None:
     records = saved["records"]
 
     patient = Patient()
-    llm = get_llm(max_retries=0, http_client=httpx.Client(transport=patient))
+    # Rate limits are waited out inside a call, so a call may last as long as the longest wait we accept.
+    llm = get_llm(max_retries=0, http_client=httpx.Client(transport=patient), longest=LONGEST_WAIT_S * MAX_WAITS)
     for task in tasks:
         if task["id"] not in records:
             spent = sum(r["input_tokens"] * INPUT_PRICE + r["output_tokens"] * OUTPUT_PRICE for r in records.values())
