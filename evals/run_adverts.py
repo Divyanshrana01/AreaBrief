@@ -20,7 +20,8 @@ from areabrief.graph.agent import add_usage
 from areabrief.llm import MODEL, get_llm
 
 # Give the reader a new name whenever its rules or checks change, so two versions never share a results file.
-SYSTEM = "adverts_v1"
+# adverts_v2 also lets code leave out a home when the page says it is gone. What the AI is told did not change.
+SYSTEM = "adverts_v2"
 PAGES = json.loads((Path(__file__).parent / "advert_pages.json").read_text())
 ANSWERS = Path(__file__).parent / "advert_answers.csv"
 # The page text belongs to the websites, so it stays on this computer and is not in git.

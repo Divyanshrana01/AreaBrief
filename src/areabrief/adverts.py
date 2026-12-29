@@ -35,6 +35,9 @@ NEAR_KM = (1, 2, 3)
 # Fewer adverts than this say nothing about what is usual.
 FEWEST_ADVERTS = 3
 
+# Words that say a home is gone. Not "let" alone, because adverts say "to let".
+GONE = re.compile(r"\b(sold[ -]?out|fully (booked|let)|let agreed)\b", re.IGNORECASE)
+
 COPY_RULES = """You copy the homes to rent from one web page into a list. Copy only what the page says. Leave a part empty \
 if the page does not say it. Never guess.
 - One entry for each room type or flat that has its own rent. If only the building has a rent, one entry for the building.
@@ -156,10 +159,34 @@ def in_town(home: FoundHome, url: str, text: str, town: set[str]) -> bool:
     return any(town & telling(text[max(0, spot - 80):spot + len(home.building) + 80]) for spot in spots)
 
 
-# Keep a copied home only if its building and its rent are really on the page.
+# Every amount in pounds in a text.
+def _pounds(text: str) -> set[float]:
+    return {float(one.replace(",", "")) for one in re.findall(r"£\s?(\d[\d,]*(?:\.\d+)?)", text)}
+
+
+# Does the page say that this home is gone? The words count if they are in the line of its rent or up to two lines above.
+# A rent can be on the page more than once, so only the places that fit the name of the room best decide.
+# shortcut: made for the layouts of READ_SITES. A site that writes "Sold out" below the rent needs its own rule.
+def is_gone(home: FoundHome, text: str) -> bool:
+    lines, heading, places = text.split("\n"), "", []
+    for number, line in enumerate(lines):
+        heading = line if line.startswith("#") else heading
+        if home.rent not in _pounds(line):
+            continue
+        near = [line]
+        for above in reversed(lines[max(0, number - 2):number]):
+            if "£" in above:
+                break  # that line is about another home
+            near.append(above)
+        places.append((len(_marks(home.what) & _marks(" ".join([heading, *near]))), bool(GONE.search(" ".join(near)))))
+    best = max((fit for fit, _ in places), default=0)
+    return bool(places) and all(gone for fit, gone in places if fit == best)
+
+
+# Keep a copied home only if its building and its rent are really on the page, and the page does not say it is gone.
 def is_on(home: FoundHome, text: str) -> bool:
-    rents = {float(one.replace(",", "")) for one in re.findall(r"£\s?(\d[\d,]*(?:\.\d+)?)", text)}
-    return home.rent in rents and bool(telling(home.building)) and telling(home.building) <= telling(text)
+    return (home.rent in _pounds(text) and bool(telling(home.building)) and telling(home.building) <= telling(text)
+            and not is_gone(home, text))
 
 
 # The rent for a month, from a home as it was copied.

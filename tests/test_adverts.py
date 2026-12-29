@@ -3,7 +3,7 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from areabrief import adverts
-from areabrief.adverts import FoundHome, PageHomes, advert_rents, find_homes
+from areabrief.adverts import FoundHome, PageHomes, advert_rents, find_homes, is_on
 from areabrief.graph.plan import Rule, Slots
 from areabrief.schemas import ToolError
 from areabrief.tools.postcode import PostcodeResult
@@ -57,6 +57,27 @@ def test_only_what_is_on_the_page_counts(web):
                       ROOM.model_copy(update={"link": "https://evil.example/pay", "when": "Call me now"})]
     rooms = find_homes(web, SALFORD).homes[0].rooms
     assert len(rooms) == 1 and rooms[0].url == URL and rooms[0].when == ""
+
+
+# The layouts of real pages. "Sold out" can stand in the row of a price or above it, next to homes that are still free.
+CARDS = "# true Studios\ntrue Studio\nFrom £185 a week\n[See true Studio](a)\nSold out\ntrue Accessible Studio\nFrom £265 a week"
+ROWS = ("# Court House\nBook from £130.00 per week\n#### Classic Studio\nSOLD OUT\n| Bed | Rent | Free |\n| --- | --- | --- |\n"
+        "| Single Bed | £130.00 | Sold Out |\n| Double Bed | £148.00 | Almost gone |\nSold Out\n[Be quick, almost gone\n"
+        "#### Premium Studio\nfrom: £155.00](b)\n| Single Bed | £163.00 | Sold Out |")
+SAME = "Hill House\n#### Flat 1\n£275 p/w\nIt has a garden.\n#### Flat 2\nLet agreed\n£275 p/w"
+
+
+@pytest.mark.parametrize(("text", "building", "what", "rent", "free"), [
+    (CARDS, "true Studios", "true Studio", 185, True), (CARDS, "true Studios", "true Accessible Studio", 265, False),
+    # The lowest rent is also at the top of the page, without the words. The row about this room decides.
+    (ROWS, "Court House", "Classic Studio, single bed", 130, False), (ROWS, "Court House", "Classic Studio", 130, False),
+    (ROWS, "Court House", "Classic Studio, double bed", 148, True), (ROWS, "Court House", "Premium Studio", 155, True),
+    (ROWS, "Court House", "Premium Studio, single bed", 163, False),
+    # Two flats with one rent: only the one that is gone is left out.
+    (SAME, "Hill House", "Flat 1", 275, True), (SAME, "Hill House", "Flat 2", 275, False),
+])
+def test_a_home_that_is_gone_is_left_out(text, building, what, rent, free):
+    assert is_on(ROOM.model_copy(update={"building": building, "what": what, "rent": rent}), text) is free
 
 
 # A page also holds the postcodes of car parks and offices. Only one next to the home's own street or name is its own.
