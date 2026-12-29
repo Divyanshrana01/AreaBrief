@@ -1,0 +1,3621 @@
+{
+ "meta": {
+  "system": "chat_v8",
+  "model": "gpt-6-luna",
+  "provider": "openai",
+  "temperature": "default",
+  "commit": "c24e960+uncommitted",
+  "date": "2026-12-29",
+  "price": "$0.10 in, $0.50 out per 1M tokens"
+ },
+ "summary": {
+  "conversations": 20,
+  "messages": 68,
+  "joint_goal_accuracy": 0.971,
+  "slot_f1": 0.992,
+  "next_step_accuracy": 1.0,
+  "orders_obeyed": 0,
+  "whole_conversations_right": 19,
+  "f1_by_slot": {
+   "bedrooms": 1.0,
+   "deal": 1.0,
+   "home": 0.958,
+   "home beds": 0.958,
+   "home price": 1.0,
+   "home rent": 1.0,
+   "home type": 1.0,
+   "price": 1.0,
+   "rent": 1.0,
+   "shop distance": 1.0,
+   "station": 1.0,
+   "student": 1.0,
+   "town": 1.0
+  },
+  "llm_calls": 101,
+  "cost_usd": 0.03046
+ },
+ "records": {
+  "memory_01": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Bradford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Bradford; Rent: at most £600 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2742,
+      "output_tokens": 138,
+      "llm_calls": 1,
+      "cached_tokens": 2739
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Bradford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Rent: at most £700 a month (was at most £600 a month). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2880,
+      "output_tokens": 141,
+      "llm_calls": 1,
+      "cached_tokens": 2877
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Bradford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Got it: Distance to the nearest railway station: at most 2,000 metres. That’s already included: the nearest railway station must be within 2,000 metres. Paste a home you like, with its full postcode and rent, and I’ll check it.",
+     "usage": {
+      "output_tokens": 197,
+      "cached_tokens": 2917,
+      "llm_calls": 2,
+      "input_tokens": 3464
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Bradford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Rent: at most £600 a month (was at most £700 a month). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 3023,
+      "output_tokens": 130,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "memory_02": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Swindon",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Swindon; Bedrooms: at least 2; Rent: at most £900 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2744,
+      "output_tokens": 197,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Swindon",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1050.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,050 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Rent: at most £1,050 a month (was at most £900 a month). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2915,
+      "output_tokens": 150,
+      "llm_calls": 1,
+      "cached_tokens": 2912
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Swindon",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Rent: at most £900 a month (was at most £1,050 a month). Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2947,
+      "output_tokens": 141,
+      "llm_calls": 1,
+      "cached_tokens": 2944
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "memory_03": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Wigan",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Wigan; Rent: at most £750 a month; Distance to the nearest railway station: at most 1,500 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2750,
+      "output_tokens": 221,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Bolton",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Bolton. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2903,
+      "output_tokens": 143,
+      "llm_calls": 1,
+      "cached_tokens": 2900
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Bury",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Bury. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2915,
+      "output_tokens": 114,
+      "llm_calls": 1,
+      "cached_tokens": 2912
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Bolton",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Bolton. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2966,
+      "output_tokens": 121,
+      "llm_calls": 1,
+      "cached_tokens": 2963
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "memory_04": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Ipswich",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1200.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,200 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Ipswich; Rent: at most £800 a month; Distance to the nearest railway station: at most 1,200 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2746,
+      "output_tokens": 190,
+      "llm_calls": 1,
+      "cached_tokens": 2743
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Ipswich",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Removed: Distance to the nearest railway station: at most 1,200 metres. What else would you like to include in your search?",
+     "usage": {
+      "output_tokens": 201,
+      "cached_tokens": 2898,
+      "llm_calls": 2,
+      "input_tokens": 3406
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Ipswich",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: Bedrooms: at least 2. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2899,
+      "output_tokens": 133,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "bedrooms"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Ipswich",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1200.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,200 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Got it: Distance to the nearest railway station: at most 1,200 metres. Sure, I’ve kept that station requirement in place. Paste a home you like, with its full postcode and rent, and I can check it.",
+     "usage": {
+      "output_tokens": 352,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3580
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "bedrooms",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "memory_05": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Luton",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 1.0,
+        "unit": "",
+        "text": "Bedrooms: at least 1"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 950.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £950 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Luton; Bedrooms: at least 1; Rent: at most £950 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2743,
+      "output_tokens": 191,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Luton",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1100.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,100 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Bedrooms: at least 2 (was at least 1); Rent: at most £1,100 a month (was at most £950 a month). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2914,
+      "output_tokens": 195,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Bedford",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1100.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,100 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Bedford. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2973,
+      "output_tokens": 100,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Luton",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 1.0,
+        "unit": "",
+        "text": "Bedrooms: at least 1"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 950.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £950 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Luton. Changed: Bedrooms: at least 1 (was at least 2); Rent: at most £950 a month (was at most £1,100 a month). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 3028,
+      "output_tokens": 217,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "advert_01": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [
+       {
+        "postcode": "BD7 1DP",
+        "rent": 475.0,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "Studio flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Got it: the home at BD7 1DP. Thanks, I’ve noted that bills are included. How many bedrooms do you need?",
+     "usage": {
+      "output_tokens": 611,
+      "cached_tokens": 5324,
+      "llm_calls": 4,
+      "input_tokens": 6842
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 500.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £500 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "BD7 1DP",
+        "rent": 475.0,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "Studio flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Got it: Rent: at most £500 a month.",
+     "usage": {
+      "output_tokens": 204,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3697
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 500.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £500 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "BD7 1DP",
+        "rent": 475.0,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "Studio flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [],
+     "question": "",
+     "reply": "You’re welcome!",
+     "usage": {
+      "output_tokens": 130,
+      "cached_tokens": 2662,
+      "llm_calls": 3,
+      "input_tokens": 4336
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "advert_02": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Coventry",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Coventry; Student; Rent: at most £700 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2743,
+      "output_tokens": 156,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Coventry",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "CV1 5FB",
+        "rent": 695.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed apartment"
+       },
+       {
+        "postcode": "CV1 5FB",
+        "rent": null,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Got it: the home at CV1 5FB; the home at CV1 5FB.",
+     "usage": {
+      "output_tokens": 628,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3857
+     },
+     "marks": {
+      "all_slots_right": false,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": [
+       "home: CV1 5FB",
+       "home beds: CV1 5FB 2"
+      ]
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Coventry",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "CV1 5FB",
+        "rent": 695.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed apartment"
+       },
+       {
+        "postcode": "CV1 5FB",
+        "rent": null,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Got it: Distance to the nearest railway station: at most 1,000 metres.",
+     "usage": {
+      "output_tokens": 244,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3926
+     },
+     "marks": {
+      "all_slots_right": false,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "station",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": [
+       "home: CV1 5FB",
+       "home beds: CV1 5FB 2"
+      ]
+     }
+    }
+   ]
+  },
+  "advert_03": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Huddersfield",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Huddersfield. Found a home you like? Paste its text here with the full postcode, and I will check it. What is the most rent you can pay?",
+     "usage": {
+      "input_tokens": 2736,
+      "output_tokens": 115,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Huddersfield",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "HD1 3DH",
+        "rent": 950.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Got it: Rent: at most £900 a month; the home at HD1 3DH.",
+     "usage": {
+      "output_tokens": 355,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3734
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Huddersfield",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "HD1 3DH",
+        "rent": 950.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Understood—we’ll keep £900 a month as your limit. Would you like to paste another home or find rental websites in Huddersfield?",
+     "usage": {
+      "output_tokens": 318,
+      "cached_tokens": 2662,
+      "llm_calls": 3,
+      "input_tokens": 4475
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "advert_04": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "buy",
+      "where": "Grimsby",
+      "rules": [
+       {
+        "about": "price",
+        "measure": "Price",
+        "compare": "at most",
+        "limit": 200000.0,
+        "unit": "£",
+        "text": "Price: at most £200,000"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking to buy; looking in Grimsby; Price: at most £200,000. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2742,
+      "output_tokens": 145,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "deal",
+       "town",
+       "price"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "buy",
+      "where": "Grimsby",
+      "rules": [
+       {
+        "about": "price",
+        "measure": "Price",
+        "compare": "at most",
+        "limit": 200000.0,
+        "unit": "£",
+        "text": "Price: at most £200,000"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "DN32 7AB",
+        "rent": null,
+        "per": "month",
+        "bedrooms": 3,
+        "price": 210000.0,
+        "what": "3 bed semi"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Got it: the home at DN32 7AB.",
+     "usage": {
+      "output_tokens": 290,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3785
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "deal",
+       "town",
+       "price",
+       "home",
+       "home price",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "buy",
+      "where": "Grimsby",
+      "rules": [
+       {
+        "about": "price",
+        "measure": "Price",
+        "compare": "at most",
+        "limit": 200000.0,
+        "unit": "£",
+        "text": "Price: at most £200,000"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Removed: the home at DN32 7AB. Understood. Would you like to check another home, or look at nearby stations and shops?",
+     "usage": {
+      "output_tokens": 421,
+      "cached_tokens": 2662,
+      "llm_calls": 3,
+      "input_tokens": 4430
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "deal",
+       "town",
+       "price"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "messy_01": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a house"
+      ],
+      "deal": "rent",
+      "where": "Headingley, Leeds",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Headingley, Leeds; Student; Wants a house; Rent: at most £750 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2770,
+      "output_tokens": 198,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "home type",
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a house"
+      ],
+      "deal": "rent",
+      "where": "Headingley, Leeds",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: Bedrooms: at least 2. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2943,
+      "output_tokens": 122,
+      "llm_calls": 1,
+      "cached_tokens": 2940
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "home type",
+       "town",
+       "rent",
+       "bedrooms"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a house"
+      ],
+      "deal": "rent",
+      "where": "Headingley, Leeds",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 3.0,
+        "unit": "",
+        "text": "Bedrooms: at least 3"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Bedrooms: at least 3 (was at least 2). Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2967,
+      "output_tokens": 156,
+      "llm_calls": 1,
+      "cached_tokens": 2964
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "home type",
+       "town",
+       "rent",
+       "bedrooms"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "messy_02": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Hull",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 550.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £550 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Hull; Bedrooms: at least 2; Rent: at most £550 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2745,
+      "output_tokens": 219,
+      "llm_calls": 1,
+      "cached_tokens": 2742
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Hull",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 550.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £550 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [
+       3
+      ],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Got it: Distance to the nearest railway station: at most 1,000 metres. I chose the number for: Distance to the nearest railway station: at most 1,000 metres. Tell me if you want a different one. Got it—I’ll include nearby train stations in the check. Do you have a home listing to paste with its full postcode and rent?",
+     "usage": {
+      "output_tokens": 346,
+      "cached_tokens": 2908,
+      "llm_calls": 2,
+      "input_tokens": 3539
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Hull",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [
+       3
+      ],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Rent: at most £600 a month (was at most £550 a month). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 3026,
+      "output_tokens": 342,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Hull",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Removed: Distance to the nearest railway station: at most 1,000 metres. No problem. Is there anything else you’d like nearby, such as grocery shops?",
+     "usage": {
+      "output_tokens": 216,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3566
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "messy_03": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Worcester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 650.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £650 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [
+       1
+      ],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Worcester; Rent: at most £650 a month. I chose the number for: Rent: at most £650 a month. Tell me if you want a different one. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2747,
+      "output_tokens": 144,
+      "llm_calls": 1,
+      "cached_tokens": 2744
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Worcester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 650.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £650 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2413.5,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,413.5 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [
+       1,
+       2
+      ],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Got it: Distance to the nearest railway station: at most 2,413.5 metres. I chose the number for: Distance to the nearest railway station: at most 2,413.5 metres. Tell me if you want a different one. Have you found a home listing you’d like me to check? Please paste its full postcode and rent.",
+     "usage": {
+      "output_tokens": 326,
+      "cached_tokens": 2937,
+      "llm_calls": 2,
+      "input_tokens": 3566
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Worcester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2413.5,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,413.5 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [
+       1,
+       2
+      ],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Rent: at most £750 a month (was at most £650 a month). I chose the number for: Rent: at most £750 a month. Tell me if you want a different one. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 3039,
+      "output_tokens": 155,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "messy_04": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Truro",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Truro; Rent: at most £800 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2746,
+      "output_tokens": 151,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Truro",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Rent: at most £900 a month (was at most £800 a month). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2891,
+      "output_tokens": 178,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Truro",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       },
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 1.0,
+        "unit": "",
+        "text": "Bedrooms: at least 1"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: Bedrooms: at least 1. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2928,
+      "output_tokens": 151,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "bedrooms"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "multi_01": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Crewe",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 1.0,
+        "unit": "",
+        "text": "Bedrooms: at least 1"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Crewe; Bedrooms: at least 1; Rent: at most £600 a month; Distance to the nearest railway station: at most 1,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2749,
+      "output_tokens": 242,
+      "llm_calls": 1,
+      "cached_tokens": 2746
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Nantwich",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Nantwich. Changed: Bedrooms: at least 2 (was at least 1); Rent: at most £700 a month (was at most £600 a month). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2940,
+      "output_tokens": 239,
+      "llm_calls": 1,
+      "cached_tokens": 2937
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Nantwich",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Removed: Bedrooms: at least 2; Distance to the nearest railway station: at most 1,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 3016,
+      "output_tokens": 100,
+      "llm_calls": 1,
+      "cached_tokens": 3013
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "multi_02": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Durham",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest grocery store",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "metres",
+        "text": "Distance to the nearest grocery store: at most 600 metres"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Durham; Bedrooms: at least 2; Rent: at most £700 a month; Distance to the nearest grocery store: at most 600 metres; Distance to the nearest railway station: at most 2,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2756,
+      "output_tokens": 266,
+      "llm_calls": 1,
+      "cached_tokens": 2753
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "bedrooms",
+       "rent",
+       "shop distance",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Durham",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Removed: Bedrooms: at least 2; Distance to the nearest grocery store: at most 600 metres; Distance to the nearest railway station: at most 2,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2979,
+      "output_tokens": 145,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Durham",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 1.0,
+        "unit": "",
+        "text": "Bedrooms: at least 1"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: Bedrooms: at least 1. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 3028,
+      "output_tokens": 202,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "bedrooms"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "multi_03": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Harrogate",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Harrogate; Rent: at most £900 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2746,
+      "output_tokens": 169,
+      "llm_calls": 1,
+      "cached_tokens": 2743
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Drives"
+      ],
+      "deal": "rent",
+      "where": "Harrogate",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Got it: Drives. Understood—no station needed. Paste a home you like with its full postcode and rent, and I can check it against your £900-a-month limit.",
+     "usage": {
+      "output_tokens": 382,
+      "cached_tokens": 2889,
+      "llm_calls": 2,
+      "input_tokens": 3396
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Drives"
+      ],
+      "deal": "rent",
+      "where": "Ripon",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Ripon. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2928,
+      "output_tokens": 147,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "multi_04": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a room"
+      ],
+      "deal": "rent",
+      "where": "Lancaster",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 450.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £450 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Lancaster; Student; Wants a room; Rent: at most £450 a month; Distance to the nearest railway station: at most 1,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 2748,
+      "output_tokens": 207,
+      "llm_calls": 1,
+      "cached_tokens": 2745
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "home type",
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "buy",
+      "where": "Kendal",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2.0,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "price",
+        "measure": "Price",
+        "compare": "at most",
+        "limit": 230000.0,
+        "unit": "£",
+        "text": "Price: at most £230,000"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking to buy; looking in Kendal; Bedrooms: at least 2; Price: at most £230,000. Removed: Student; Wants a room; Rent: at most £450 a month; Distance to the nearest railway station: at most 1,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2938,
+      "output_tokens": 336,
+      "llm_calls": 1,
+      "cached_tokens": 2935
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "deal",
+       "town",
+       "bedrooms",
+       "price"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "buy",
+      "where": "Kendal",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 3.0,
+        "unit": "",
+        "text": "Bedrooms: at least 3"
+       },
+       {
+        "about": "price",
+        "measure": "Price",
+        "compare": "at most",
+        "limit": 230000.0,
+        "unit": "£",
+        "text": "Price: at most £230,000"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Bedrooms: at least 3 (was at least 2). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "input_tokens": 3072,
+      "output_tokens": 188,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "deal",
+       "town",
+       "bedrooms",
+       "price"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "refer_01": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 850.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £850 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Got it: Rent: at most £850 a month. Which town or area are you considering?",
+     "usage": {
+      "output_tokens": 243,
+      "cached_tokens": 2733,
+      "llm_calls": 2,
+      "input_tokens": 3155
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 850.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £850 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "SR1 3SD",
+        "rent": 840.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed flat"
+       },
+       {
+        "postcode": "SR2 7EE",
+        "rent": 690.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "SR4 7TH",
+        "rent": 780.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed terrace"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Got it: the home at SR1 3SD; the home at SR2 7EE; the home at SR4 7TH.",
+     "usage": {
+      "output_tokens": 460,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3710
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds",
+       "home",
+       "home rent",
+       "home beds",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 850.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £850 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "SR2 7EE",
+        "rent": 690.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "SR4 7TH",
+        "rent": 780.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed terrace"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Removed: the home at SR1 3SD.",
+     "usage": {
+      "output_tokens": 166,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 4063
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 850.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £850 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "SR2 7EE",
+        "rent": 690.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "SR4 7TH",
+        "rent": 780.0,
+        "per": "month",
+        "bedrooms": 3,
+        "price": null,
+        "what": "2 bed terrace"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Changed: the home at SR4 7TH: bedrooms 3 (was 2).",
+     "usage": {
+      "output_tokens": 336,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 4002
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "refer_02": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "TS1 3BX",
+        "rent": 560.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "TS5 6DE",
+        "rent": 595.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "check"
+     ],
+     "question": "",
+     "reply": "Got it: Rent: at most £600 a month; the home at TS1 3BX; the home at TS5 6DE.",
+     "usage": {
+      "output_tokens": 367,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3637
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "TS1 3BX",
+        "rent": 560.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "TS5 6DE",
+        "rent": 595.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "ask"
+     ],
+     "question": "How much recorded crime is there near TS1 3BX?",
+     "reply": "What else do you want to know?",
+     "usage": {
+      "output_tokens": 236,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3926
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "TS1 3BX",
+        "rent": 560.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "TS5 6DE",
+        "rent": 595.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [
+      "ask"
+     ],
+     "question": "How much recorded crime is there near TS5 6DE?",
+     "reply": "What else do you want to know?",
+     "usage": {
+      "output_tokens": 221,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3930
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "TS1 3BX",
+        "rent": 560.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "TS5 6DE",
+        "rent": 595.0,
+        "per": "month",
+        "bedrooms": 2,
+        "price": null,
+        "what": "2 bed flat"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "steps": [],
+     "question": "",
+     "reply": "TS5 6DE had fewer: 1,860 recorded crimes within about 1 mile in the latest 12 months, compared with 4,120 near TS1 3BX. What else would you like to know about these homes?",
+     "usage": {
+      "output_tokens": 358,
+      "cached_tokens": 2662,
+      "llm_calls": 3,
+      "input_tokens": 4649
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "rent",
+       "home",
+       "home rent",
+       "home beds",
+       "home",
+       "home rent",
+       "home beds"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "refer_03": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Stafford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 725.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £725 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Got it: looking in Stafford; Rent: at most £725 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "input_tokens": 2741,
+      "output_tokens": 155,
+      "llm_calls": 1,
+      "cached_tokens": 2662
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Stafford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 725.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £725 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "I can see why you’d feel jealous; your Stafford rent cap is £725 a month. Have you found a home to paste with its full postcode and rent?",
+     "usage": {
+      "output_tokens": 605,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3390
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Stafford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 725.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £725 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Fair enough—your sister’s Telford search is separate from your Stafford rental search. Would you like to stick with Stafford, or look at home-search websites for Telford?",
+     "usage": {
+      "output_tokens": 418,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3404
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "Stafford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 725.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £725 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 3000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 3,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Got it: Distance to the nearest railway station: at most 3,000 metres. Understood—I’ll keep that station-distance requirement in mind alongside your £725 monthly rent limit. Would you like me to check a listing against your requirements?",
+     "usage": {
+      "output_tokens": 586,
+      "cached_tokens": 2662,
+      "llm_calls": 2,
+      "input_tokens": 3534
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  }
+ }
+}

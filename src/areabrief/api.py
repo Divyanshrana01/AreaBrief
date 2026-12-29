@@ -11,14 +11,24 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
+from areabrief.adverts import advert_rents, find_homes, in_short
 from areabrief.around import around
 from areabrief.graph.agent import build_graph, route_after_agent, route_after_postcodes
-from areabrief.graph.plan import MAX_LISTINGS, MAX_RULES, Listing, Rule, Slots, chat
+from areabrief.graph.plan import (
+    MAX_LISTINGS,
+    MAX_RULES,
+    Listing,
+    Rule,
+    Slots,
+    chat,
+    is_student,
+)
 from areabrief.graph.team import build_team, next_step, table
 from areabrief.homes import PlacesToLook, places_to_look
 from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
+from areabrief.whereabouts import spot_of, town_of
 
 WEB = Path(__file__).parent / "web"
 PAGE = WEB / "index.html"
@@ -214,6 +224,38 @@ def places(slots: Slots) -> PlacesToLook:
         raise HTTPException(422, "Say which town or area you want to live in first.")
     try:
         return places_to_look(slots)
+    except RuntimeError as error:
+        raise HTTPException(503, str(error)) from None
+
+
+# Real rooms in student buildings that fit the form. This opens the sites' pages, so it takes longer than /places.
+@app.post("/homes")
+def homes(slots: Slots) -> dict:
+    if not slots.where:
+        raise HTTPException(422, "Say which town or area you want to live in first.")
+    # The sites we may read are for students only.
+    if not is_student(slots) or slots.deal != "rent":
+        return {"homes": [], "read": False}
+    try:
+        found = find_homes(get_llm(max_retries=1), slots)
+    except RuntimeError as error:
+        raise HTTPException(503, str(error)) from None
+    return found.model_dump() | {"read": True, "seen": in_short(found)}
+
+
+# The average rent in the adverts we can read, for someone who asks what rents are like in a place.
+class RentQuestion(BaseModel):
+    place: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    bedrooms: int | None = None
+
+
+@app.post("/rents")
+def rents(body: RentQuestion) -> dict:
+    town = town_of(body.place)
+    if not town:
+        raise HTTPException(422, f"I could not find which town {body.place} is in.")
+    try:
+        return {"text": advert_rents(get_llm(max_retries=1), town, body.bedrooms, near=spot_of(body.place))}
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from None
 

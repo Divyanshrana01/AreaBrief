@@ -37,7 +37,9 @@ from areabrief.llm import MODEL, get_llm
 # chat_v5 does so by its telling words only, and reminds the AI once if it did not mark the advert.
 # chat_v6 also reads the last messages of the chat, without their adverts.
 # chat_v7 looks again when a postcode in "where" may come from an advert.
-SYSTEM = "chat_v7"
+# chat_v8 searches again for another type of home, answers what rents usually are, and takes the town from a university.
+# chat_v9 gives rents in fewer words. What the AI is told did not change.
+SYSTEM = "chat_v9"
 TASKS, EDITS, HARD = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard"))
 # Set by the owner before the first run. See pass_mark_chat.md.
 PASS_MARK = {"joint_goal_accuracy": 0.80, "slot_f1": 0.95, "next_step_accuracy": 0.90}

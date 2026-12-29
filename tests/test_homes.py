@@ -136,3 +136,14 @@ def test_homes_for_sale(monkeypatch):
     found = homes.places_to_look(Slots(where="Leeds", deal="buy", about_you=["Student"], rules=[price]))
     assert [body["query"] for body in sent] == ["homes for sale in Leeds under £250000"]
     assert [link.site for link in found.areas] == ["a.co.uk"] and found.students == []
+
+
+# The search names the type of home, but only when the user wants exactly one type.
+@pytest.mark.parametrize(("facts", "words"), [
+    (["Wants a house"], "houses"), (["Wants an apartment"], "flats"), (["Wants a studio flat"], "studio flats"),
+    (["Student", "Wants a room in a shared house"], "rooms"), (["Wants a flat, not a house"], "flats"),
+    (["Wants a flat with a big living room"], "flats"), (["Wants a flat or a house"], "homes"),
+    (["Wants a flat", "Wants a house"], "homes"), (["Does not want a flat"], "homes"), (["Lives in a flat now"], "homes"), ([], "homes"),
+])
+def test_the_search_names_the_home_type(facts, words):
+    assert homes.home_search(Slots(where="Leeds", about_you=facts)) == f"{words} to rent in Leeds"

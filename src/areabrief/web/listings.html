@@ -18,9 +18,9 @@
   document.documentElement.dataset.mode = mode || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
 </script>
 <style>
-  /* The same colours as the main page */
-  :root { --accent: #1c6b52; --page: #f4f6f5; --paper: #ffffff; --ink: #20292b; --soft: #5b686b; --line: #dbe1df; --fatal: #b3362f; --part: #8a5a00; }
-  :root[data-mode=night] { color-scheme: dark; --accent: #6fcfa6; --page: #111927; --paper: #1a2433; --ink: #eef1f5; --soft: #a0adbf; --line: #2c394d; --fatal: #ff8a80; --part: #ffc163; }
+  /* Plain greys. Colour is kept for results only: green fits, red does not, amber is not sure. */
+  :root { --accent: #242424; --page: #f7f6f4; --paper: #ffffff; --ink: #242424; --soft: #66645f; --line: #dfddd8; --good: #1c6b52; --fatal: #b3362f; --part: #8a5a00; }
+  :root[data-mode=night] { color-scheme: dark; --accent: #f2f0ec; --page: #191919; --paper: #252525; --ink: #f2f0ec; --soft: #aaa8a3; --line: #3b3a38; --good: #7fd1ab; --fatal: #ff8a80; --part: #ffc163; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0 auto; max-width: 820px; min-height: 100dvh; display: flex; flex-direction: column; padding: 24px clamp(16px, 4vw, 40px) 0; color: var(--ink); background: var(--page);
@@ -36,9 +36,10 @@
   h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
   p { max-width: 68ch; margin: 0 0 16px; }
   .soft { color: var(--soft); }
+  .answer { font-size: 22px; line-height: 1.3; font-weight: 600; margin: 0 0 6px; text-wrap: pretty; }
 
   .go { background: var(--accent); color: var(--page); border: 0; border-radius: 7px; padding: 11px 18px; font-weight: 600; line-height: 1.2; }
-  .go:hover { background: var(--ink); }
+  .go:hover { background: var(--soft); }
   .go:disabled { background: var(--line); color: var(--soft); cursor: not-allowed; }
 
   /* The chat. Each turn is one message from the user and everything it led to. */
@@ -71,6 +72,13 @@
   .groups a { flex: 1 1 100%; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
   .groups .list span { font-size: 15px; }
 
+  /* The rooms found on student sites */
+  .homes { list-style: none; margin: 20px 0; padding: 0; }
+  .homes li { border-top: 1px solid var(--line); padding: 14px 0; }
+  .homes h3 { font-size: 19px; line-height: 1.3; font-weight: 600; margin: 0 0 6px; }
+  .homes h3 span { font-size: 15px; }
+  .homes p { margin: 0 0 4px; }
+
   /* The map of the listings */
   .stops { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 10px; }
   .stops button { background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font-weight: 600; line-height: 1.2; }
@@ -93,7 +101,7 @@
   td b { display: block; font-size: 20px; line-height: 1.2; font-weight: 600; }
   td span, thead span { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; }
   td small { display: block; font-size: 14px; line-height: 1.35; color: var(--soft); }
-  .fits { color: var(--accent); }
+  .fits { color: var(--good); }
   .misses { color: var(--fatal); }
   .unsure { color: var(--part); }
   details { margin-top: 16px; font-size: 16px; }
@@ -198,6 +206,15 @@ async function send(message) {
         if (step === found.steps.at(-1)) ({then, chips} = {then: "", chips: [step === "ask" ? found.question : "Try again"]});
       }
     }
+    if (found.rents_in) {
+      const block = el("div", null, "block");
+      // The adverts can be about one postcode and the official figure cannot, so the adverts go above it.
+      const official = turn.children[1];
+      turn.insertBefore(block, found.steps.length ? null : official);
+      if (!found.steps.length) { official.className = "soft"; block.style.marginBottom = "0"; }
+      try { spoken.push(await advertRents(block, found.rents_in, found.rents_beds)); }
+      catch (error) { block.replaceChildren(el("p", problem(error))); }
+    }
     say(turn, then, chips);
     if (then) spoken.push(then);
     asked = spoken.join(" ");
@@ -250,30 +267,97 @@ async function* listen(reply) {
   }
 }
 
-// Links to websites with homes in the town. The user opens them and pastes back what they like.
-async function findPlaces(box) {
-  box.append(el("p", "Looking for homes in " + slots.where, "working"));
-  const found = await readJson(await post("/places", slots));
+// A link that opens another website. That website cannot reach back into this page.
+function outside(text, address) {
+  const link = el("a", text);
+  link.href = address; link.target = "_blank"; link.rel = "noopener noreferrer";
+  return link;
+}
+
+// Links to websites with homes in the town.
+function websites(found) {
   const groups = el("div", null, "groups");
   for (const [name, links] of [["Student buildings", found.students], ["Websites with homes " + (slots.deal === "buy" ? "for sale" : "to rent"), found.areas]]) {
     if (!links.length) continue;
     const group = el("div"), list = el("ul", null, "list");
     for (const link of links) {
-      const line = el("li"), open = el("a", link.title);
-      open.href = link.url; open.target = "_blank";
-      open.rel = "noopener noreferrer";  // the other website cannot reach back into this page
-      line.append(open, el("span", link.site, "soft"));
+      const line = el("li");
+      line.append(outside(link.title, link.url), el("span", link.site, "soft"));
       list.append(line);
     }
     group.append(el("h3", name), list); groups.append(group);
   }
-  if (!groups.children.length) {
-    box.replaceChildren(el("p", "I found no websites with homes in " + slots.where + "."));
+  return groups;
+}
+
+// The rooms found on student sites: a map with numbered pins, and a list with the same numbers.
+function rooms(box, found, rules) {
+  const fits = found.homes.filter(home => home.result === "fits").length, mapped = el("div"), list = el("ol", null, "homes");
+  const title = !found.homes.length ? "I found no student rooms that fit in " + slots.where
+    : fits ? fits + (fits === 1 ? " building fits" : " buildings fit") + " what you need in " + slots.where
+    : "Nothing I found in " + slots.where + " surely fits everything";
+  found.homes.forEach((home, index) => {
+    const line = el("li"), head = el("h3", (index + 1) + ". " + home.name + " ");
+    head.append(el("span", ...RESULTS[home.result]));
+    line.append(head);
+    for (const room of home.rooms) {
+      const one = el("p", null, "room");
+      one.append(el("b", "£" + number(room.rent) + " a month"), " ", outside(room.what || "See the advert", room.url), room.when ? " " + room.when : "");
+      line.append(one);
+    }
+    const facts = home.facts.map(fact => fact.label + (fact.value === null ? "" : ": " + amount(fact.value, rules[fact.rule - 1].unit)));
+    const where = !home.postcode ? "Not on the map" : home.exact ? home.postcode : "Near " + home.postcode + ", approximate";
+    line.append(el("p", [home.site, where, ...new Set(facts)].join(". ") + ".", "soft"));
+    list.append(line);
+  });
+  const more = found.left_out ? found.left_out + " more " + (found.left_out === 1 ? "room costs" : "rooms cost") + " too much or are another type. The cheapest of them is £" + number(found.cheapest) + " a month." : "";
+  box.append(el("h2", title), mapped, list, more ? el("p", more) : "",
+    el("p", "Copied from the adverts today. Weekly rents are shown for a month. Rents may be for each person, and a room may be gone, so check the advert before you pay anything.", "soft"));
+  try {
+    drawTown(mapped, found.homes.map((home, index) => ({...home, tag: String(index + 1), listing: {postcode: home.postcode || home.name}})));
+  } catch (error) { mapped.remove(); console.error("Map failed to start:", error); }
+}
+
+// Look for homes: real rooms on the student sites we may read, and links to other websites.
+async function findPlaces(box) {
+  const now = el("p", "Looking for homes in " + slots.where, "working"), {rules} = structuredClone(slots);
+  box.append(now);
+  // Reading adverts takes longer the first time, so say what is going on.
+  const slow = setTimeout(() => { now.textContent = "Opening the student sites, reading their adverts and finding each building on the map. This can take half a minute"; }, 3000);
+  // Each search may fail without spoiling the other.
+  const [homes, links] = await Promise.allSettled([post("/homes", slots).then(readJson), post("/places", slots).then(readJson)]);
+  clearTimeout(slow);
+  const found = homes.value, groups = links.value ? websites(links.value) : el("div");
+  if (!found && !links.value) throw links.reason;
+  box.replaceChildren();
+  if (found?.read) rooms(box, found, rules);
+  else if (!found) box.append(el("p", problem(homes.reason)));
+  const sites = links.value ? [...links.value.students, ...links.value.areas].map(link => link.site).join(", ") : "";
+  seen = (found?.seen ? "Student rooms found in " + slots.where + ":\n" + found.seen + "\n" : "") + (sites ? "Links to websites with homes in " + slots.where + ": " + sites : "");
+  if (groups.children.length) {
+    const warning = el("p", "These links open other websites. I have not checked their homes, prices or owners, so never pay before you have checked them yourself. Rightmove, Zoopla, OnTheMarket and OpenRent are not searched here.", "soft");
+    if (found?.homes.length) { const more = el("details"); more.append(el("summary", "More websites to look at"), groups, warning); box.append(more); }
+    else box.append(el("h2", "Places to look in " + slots.where), groups, warning);
+  } else if (!found?.homes.length) {
+    box.append(el("p", "I found no websites with homes in " + slots.where + "."));
     return {then: "Do you want to try a bigger town nearby, or paste a home you found yourself?", chips: []};
   }
-  seen = "Links to websites with homes in " + slots.where + ": " + [...found.students, ...found.areas].map(link => link.site).join(", ");
-  box.replaceChildren(el("h2", "Places to look in " + slots.where), groups,
-    el("p", "These links open other websites. I have not checked their homes, prices or owners, so never pay before you have checked them yourself. Rightmove, Zoopla and OpenRent are not searched here.", "soft"));
+  if (found?.homes.length) {
+    const known = found.homes.find(home => home.postcode && home.result !== "misses") ?? found.homes.find(home => home.postcode);
+    return {then: "Do you want to know more about one of these? You can also change what you need.",
+      chips: known ? ["How much recorded crime is there near " + known.postcode + "?", "Which grocery shops are near " + known.postcode + "?"] : []};
+  }
+}
+
+// The average rent in the adverts we can read. The official figure is shown below it at once, because opening the pages takes longer.
+async function advertRents(box, place, bedrooms) {
+  box.append(el("p", "Reading student adverts near " + place, "working"));
+  const {text} = await readJson(await post("/rents", {place, bedrooms}));
+  // The answer is large. Where it comes from is small and below it.
+  const [answer, note] = text.split("\n");
+  box.replaceChildren(el("p", answer, "answer"));
+  if (note) box.append(el("p", note, "soft"));
+  return text;
 }
 
 // A question about a place. The agent that answers questions looks it up, and code checks its figures.
@@ -403,10 +487,10 @@ function gap(outline, [lon0, lat0]) {
 function drawTown(box, places) {
   // Two listings can share a postcode, so there is one pin for each postcode.
   const homes = [];
-  for (const {listing: {postcode}, centre, result} of places) {
+  for (const {listing: {postcode}, centre, result, tag = postcode} of places) {
     if (!centre) continue;
     const home = homes.find(one => one.postcode === postcode);
-    if (!home) homes.push({postcode, centre, results: [result]}); else home.results.push(result);
+    if (!home) homes.push({postcode, centre, results: [result], tags: new Set([tag])}); else { home.results.push(result); home.tags.add(tag); }
   }
   const lost = [...new Set(places.filter(place => !place.centre).map(place => place.listing.postcode))];
   if (!homes.length) return box.remove();
@@ -417,6 +501,7 @@ function drawTown(box, places) {
   for (const home of homes) {
     const same = home.results.every(result => result === home.results[0]);
     [home.label, home.look] = same ? RESULTS[home.results[0]] : [home.results.length + " listings", "unsure"];
+    home.tag = [...home.tags].join(", ");
   }
 
   const stops = el("div", null, "stops"), canvas = el("div", null, "town");
@@ -445,9 +530,9 @@ function drawTown(box, places) {
   };
   if (homes.length > 1) stop("Show all", () => map.fitBounds(bounds, {...everything, pitch: 0, bearing: 0, animate: !calm, duration: 2200}));
   for (const home of homes) {
-    const go = stop(home.postcode, () => calm ? map.jumpTo(close(home)) : map.flyTo({...close(home), duration: 2600, essential: true}));
+    const go = stop(home.tag, () => calm ? map.jumpTo(close(home)) : map.flyTo({...close(home), duration: 2600, essential: true}));
     const pin = el("div", null, "pin " + home.look);
-    pin.append(el("b", home.postcode), home.label);
+    pin.append(el("b", home.tag), home.label);
     pin.addEventListener("click", go);
     new maplibregl.Marker({element: pin, anchor: "bottom", offset: [0, -16]}).setLngLat(home.centre).addTo(map);
     home.colour = getComputedStyle(pin).color;

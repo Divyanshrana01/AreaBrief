@@ -290,6 +290,19 @@ def test_steps():
     assert steps(FULL, needs(cheaper, where="Leeds", question=ASKED)) == ["check", "ask"]
 
 
+# Another type of home needs another search. Other facts about the user, or the same type in new words, do not.
+def test_a_new_home_type_searches_again():
+    flat = Slots(where="Leeds", rules=[RENT], about_you=["Wants a flat"])
+
+    def steps(**found):
+        return plan.chat(FakeLLM([needs(**found)]), flat, "ok").steps
+
+    assert steps(about_you=["Wants a house"], remove_about_you=[1]) == ["places"]
+    assert steps(remove_about_you=[1]) == ["places"]
+    assert steps(about_you=["No car"]) == []
+    assert steps(about_you=["Wants an apartment"], remove_about_you=[1]) == []
+
+
 # With nothing missing, the search for homes ends with one suggestion, not two.
 def test_one_suggestion_after_a_search():
     turn = plan.chat(FakeLLM([needs(RENT, where="York")], [listings(FLAT)]), FULL, "look in York")

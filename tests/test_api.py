@@ -288,3 +288,24 @@ def test_map_file():
     assert reply.status_code == 200 and "javascript" in reply.headers["content-type"]
     for address in ("/", "/listings"):
         assert '<script src="/map.js"></script>' in client.get(address).text
+
+
+# Only students who want to rent get rooms from the student sites, because we may read no others.
+def test_homes(monkeypatch):
+    from areabrief.adverts import HomesFound
+    monkeypatch.setattr(api, "get_llm", lambda **settings: None)
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=[], left_out=2, cheapest=780, sites=["hoots.co.uk"]))
+    student = {"where": "Leeds", "about_you": ["Student"]}
+    assert client.post("/homes", json=student).json()["read"] is True
+    assert client.post("/homes", json={"where": "Leeds"}).json() == {"homes": [], "read": False}
+    assert client.post("/homes", json=student | {"deal": "buy"}).json()["read"] is False
+    assert client.post("/homes", json={"about_you": ["Student"]}).status_code == 422
+
+
+def test_rents(monkeypatch):
+    monkeypatch.setattr(api, "get_llm", lambda **settings: None)
+    monkeypatch.setattr(api, "town_of", lambda place: "Chester" if place == "CH1 3DN" else "")
+    monkeypatch.setattr(api, "advert_rents", lambda llm, town, bedrooms, near: f"{town} {bedrooms} {near}")
+    monkeypatch.setattr(api, "spot_of", lambda place: "spot" if place == "CH1 3DN" else None)
+    assert client.post("/rents", json={"place": "CH1 3DN", "bedrooms": 1}).json() == {"text": "Chester 1 spot"}
+    assert client.post("/rents", json={"place": "ZZ1 1ZZ"}).status_code == 422

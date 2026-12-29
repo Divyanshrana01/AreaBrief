@@ -42,16 +42,16 @@ const STYLE = {
 
 // Every colour on the map: [layer, property, by day, by night].
 const LOOK = [
-  ["ground", "background-color", "#f1ede1", "#1a2433"],
-  ["grass", "fill-color", "#cfe0c5", "#1a2c33"],
-  ["park", "fill-color", "#cfe0c5", "#1a2c33"],
-  ["play", "fill-color", "#d9e6cf", "#1d3036"],
-  ["water", "fill-color", "#b4d6e6", "#0d1726"],
-  ["river", "line-color", "#b4d6e6", "#0d1726"],
+  ["ground", "background-color", "#f1ede1", "#252525"],
+  ["grass", "fill-color", "#cfe0c5", "#2b2c29"],
+  ["park", "fill-color", "#cfe0c5", "#2b2c29"],
+  ["play", "fill-color", "#d9e6cf", "#30312d"],
+  ["water", "fill-color", "#b4d6e6", "#151515"],
+  ["river", "line-color", "#b4d6e6", "#151515"],
   ["towns", "fill-color", "#ded6c4", "#6b4a2c"],
-  ["borders", "line-color", "#8d978f", "#7485a0"],
-  ["rail", "line-color", "#b9beb9", "#324056"],
-  ["lanes", "line-color", "#f8f7f3", "#2b374b"],
+  ["borders", "line-color", "#8d978f", "#85827c"],
+  ["rail", "line-color", "#b9beb9", "#45433f"],
+  ["lanes", "line-color", "#f8f7f3", "#3a3936"],
   ["roads", "line-color", "#ffffff", "#5a4d47"],
   ["main", "line-color", "#ffffff", "#8a6446"],
   ["glow", "line-color", "#ff9d45", "#ff9d45"],
@@ -59,19 +59,19 @@ const LOOK = [
   ["lamps", "line-color", "#ffe0a8", "#ffe0a8"],
   ["lamps", "line-opacity", 0, .95],
   ["shade", "raster-opacity", .42, 0],
-  ["outside", "fill-color", "#f4f6f5", "#111927"],
+  ["outside", "fill-color", "#f4f6f5", "#191919"],
   ["buildings", "fill-extrusion-opacity", 1, 1],
-  ["buildings", "fill-extrusion-color", "#fffefa", "#26324a"],
+  ["buildings", "fill-extrusion-color", "#fffefa", "#383734"],
   ["windows", "fill-extrusion-opacity", 0, 1],
-  ["roofs", "fill-extrusion-color", "#2b3850", "#2b3850"],
+  ["roofs", "fill-extrusion-color", "#403e3a", "#403e3a"],
   ["roofs", "fill-extrusion-opacity", 0, 1],
   ["street-names", "text-color", "#20292b", "#f0e6d6"],
-  ["street-names", "text-halo-color", "#ffffff", "#111927"],
+  ["street-names", "text-halo-color", "#ffffff", "#191919"],
   ["cities", "text-color", "#20292b", "#fff3dd"],
-  ["cities", "text-halo-color", "#f1ede1", "#111927"],
+  ["cities", "text-halo-color", "#f1ede1", "#191919"],
   ["focus", "line-color", "#20292b", "#f0e6d6"],
-  ["hits", "circle-color", "#6d7a7d", "#aab6c8"],
-  ["hits", "circle-stroke-color", "#ffffff", "#111927"],
+  ["hits", "circle-color", "#6d7a7d", "#bdbab4"],
+  ["hits", "circle-stroke-color", "#ffffff", "#191919"],
 ];
 // The afternoon sun: its compass direction, and how high it stands above the ground, in degrees.
 const SUN = {from: 226, height: 34};
@@ -90,9 +90,9 @@ const light = () => isNight() ? {anchor: "map", color: "#f2f5ff", intensity: .12
 function wall() {
   const pen = document.createElement("canvas").getContext("2d");
   pen.canvas.width = pen.canvas.height = 64;
-  pen.fillStyle = "#26324a"; pen.fillRect(0, 0, 64, 64);
+  pen.fillStyle = "#383734"; pen.fillRect(0, 0, 64, 64);
   for (let x = 1; x < 64; x += 8) for (let y = 1; y < 64; y += 8) {
-    pen.fillStyle = Math.random() < .5 ? ["#ffd384", "#ffbf5e", "#ffe8bf"][Math.floor(Math.random() * 3)] : "#33415c";
+    pen.fillStyle = Math.random() < .5 ? ["#ffd384", "#ffbf5e", "#ffe8bf"][Math.floor(Math.random() * 3)] : "#4a4843";
     pen.fillRect(x, y, 5, 5);
   }
   return pen.getImageData(0, 0, 64, 64);

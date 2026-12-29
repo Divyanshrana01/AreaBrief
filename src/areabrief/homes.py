@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from areabrief.cache import get_or_fetch
 from areabrief.graph.baseline_b import POSTCODE
-from areabrief.graph.plan import Slots, is_student
+from areabrief.graph.plan import Slots, home_types, is_student
 
 SEARCH_URL = "https://api.tavily.com/search"
 TIMEOUT_SECONDS = 15
@@ -23,10 +23,11 @@ MOST_LINKS = 6
 # Companies that run student housing. Add a site here to include it.
 STUDENT_SITES = [
     "iqstudentaccommodation.com", "unitestudents.com", "truestudent.com", "sanctuary-students.com", "hellostudent.co.uk",
-    "vitastudent.com", "xeniastudents.com", "primestudentliving.com", "x1salesandlettings.com", "hoots.co.uk",
+    "xeniastudents.com", "primestudentliving.com", "x1salesandlettings.com", "hoots.co.uk",
 ]
 # These sites do not allow automated tools, so we leave them out. PrimeLocation belongs to Zoopla.
-LEFT_OUT = ["rightmove.co.uk", "zoopla.co.uk", "primelocation.com", "openrent.co.uk", "openrent.com"]
+# Vita Student does not allow links to its site without written consent.
+LEFT_OUT = ["rightmove.co.uk", "zoopla.co.uk", "primelocation.com", "onthemarket.com", "vitastudent.com", "openrent.co.uk", "openrent.com"]
 
 # An address with a long number or code is one advert. Those go out of date quickly, so we skip them.
 ONE_ADVERT = re.compile(r"\d{5,}|/[0-9a-f]{8,}(/|$)")
@@ -52,13 +53,16 @@ class PlacesToLook(BaseModel):
     areas: list[Link]
 
 
-# The words to search for: the size, the town and the budget. Nothing else about the user is sent.
+# The words to search for: the size and type of home, the town and the budget. Nothing else about the user is sent.
 def home_search(slots: Slots) -> str:
     beds = next((rule.limit for rule in slots.rules if rule.about == "bedrooms" and rule.limit >= 1), None)
     buying = slots.deal == "buy"
+    # With two types, like "a flat or a house", a search for either one would hide the other.
+    kinds = home_types(slots)
+    kind = kinds.pop() if len(kinds) == 1 else "homes"
     budget = next((rule.limit for rule in slots.rules
                    if rule.about == ("price" if buying else "rent") and rule.compare in ("at most", "under")), None)
-    return ((f"{beds:.0f} bedroom " if beds else "") + f"homes {'for sale' if buying else 'to rent'} in {slots.where}"
+    return ((f"{beds:.0f} bedroom " if beds else "") + f"{kind} {'for sale' if buying else 'to rent'} in {slots.where}"
             + (f" under £{budget:.0f}{'' if buying else ' a month'}" if budget else ""))
 
 

@@ -82,10 +82,14 @@ readers to check important figures.
 The "Find a home" page is one chat, for renting or buying. You say where you want to live, what you can pay and what you need nearby. Each
 message can fetch results straight away, and they appear in the chat with a suggestion for what to do next:
 
-- **Say a town**, and it finds websites with homes there. Students see student buildings first. It uses
-  [Tavily](https://tavily.com), a web search service, and no AI. It shows links only, because adverts found this way
-  were often already let. It leaves out Rightmove, Zoopla and OpenRent, whose terms do not allow automated tools. Only
-  the town, the number of bedrooms and the budget are sent, plus a search for student housing if you are a student.
+- **Say a town**, and it finds websites with homes there. It uses [Tavily](https://tavily.com), a web search service.
+  It leaves out Rightmove, Zoopla, OnTheMarket and OpenRent, whose terms do not allow automated tools. Only the town, the
+  type of home, the number of bedrooms and the budget are sent, plus a search for student housing if you are a student.
+- **Say you are a student**, and it also opens five student housing sites, copies out the rooms, keeps those that fit and
+  shows them on a map. The AI only copies. Code checks that each rent and postcode is on the page, and that a building
+  found by name has the right name. A place that is not sure is marked "approximate" or left off the map.
+- **Ask what rents are like**, and it gives the official average for the council area, next to the average of the student
+  adverts it can read. For a postcode, it uses the adverts within 1 to 3 km of it.
 - **Paste up to 6 homes**, and a small team of agents checks them against what you need.
 - **Ask about a place**, like "what are the shops like near the second one?", and the agent looks it up.
 
@@ -198,6 +202,7 @@ uv run --env-file .env python scripts/load_price_paid.py
 uv run --env-file .env python scripts/load_stats19.py
 uv run --env-file .env python scripts/load_naptan.py
 uv run --env-file .env python scripts/load_geolytix.py
+uv run --env-file .env --with openpyxl python scripts/load_rents.py
 ```
 
 **4. Start the app**, then open http://127.0.0.1:8000
