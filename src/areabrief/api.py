@@ -5,7 +5,7 @@ import re
 import time
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import openai
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -127,6 +127,12 @@ def preview() -> FileResponse:
 @app.get("/icon.svg")
 def icon() -> FileResponse:
     return web_file("icon.svg", "image/svg+xml")
+
+
+# The picture that opens the site, by day and by night.
+@app.get("/opening-{mode}.webp")
+def opening(mode: Literal["day", "night"]) -> FileResponse:
+    return web_file(f"opening-{mode}.webp", "image/webp")
 
 
 # Example questions for the front page. Some carry a saved answer, so they open without the LLM.

@@ -162,3 +162,44 @@ def test_pins_are_not_fake_buttons(name):
     code = FILES[name]
     before = [code[max(0, found.start() - 700):found.start()] for found in re.finditer(r"new maplibregl\.Marker\(", code)]
     assert before and all('"aria-hidden", "true"' in text for text in before)
+
+
+# The site opens with a picture of one place. It is cut out, so it fits on the page by day and by night.
+@pytest.mark.parametrize("mode", ("day", "night"))
+def test_opening_picture(mode):
+    reply = client.get(f"/opening-{mode}.webp")
+    assert reply.status_code == 200 and reply.headers["content-type"] == "image/webp"
+    assert len(reply.content) < 300_000
+
+
+# The owner asked for 2 to 3 seconds, and then a fade into the page.
+def test_opening_is_short():
+    shortest, longest = (int(re.search(rf"\b{name} = (\d+)", FILES["index.html"])[1]) for name in ("SHOW_MS", "MOST_MS"))
+    assert 2000 <= shortest <= longest <= 3000
+
+
+# The opening must not stand in the way. It stays away from people who ask for less movement or for a postcode, and from
+# those who come back from another page of ours. If the rest of the page fails, it still goes away by itself.
+def test_opening_lets_people_through():
+    page = FILES["index.html"]
+    start = page[page.index("<body>"):page.index('<div class="layout">')]
+    assert all(reason in start for reason in ("prefers-reduced-motion: reduce", "postcode", "document.referrer", "back_forward", "reload"))
+    assert 'aria-hidden="true"' in start and re.search(r"setTimeout\(.*\.remove\(\), \d{4}\)", start)
+    assert 'cover.style.pointerEvents = "none"' in page
+
+
+# Large letters must not change their typeface while someone looks at them. So they wait for it, but never for long.
+def test_opening_waits_for_its_typeface():
+    page = FILES["index.html"]
+    assert re.search(r"\.opening p, \.scene \{[^}]*opacity: 0", page)
+    [weight, family], [limit] = re.search(r'fonts\.load\("(\d+) 1em (\w+)"\)', page).groups(), re.search(r"race\(\[there, wait\((\d+)\)", page).groups()
+    assert re.search(rf"--text-huge: {weight} ", FILES["style.css"]) and re.search(rf"--face: {family},", FILES["style.css"]) and int(limit) <= 1200
+
+
+# The large headline of the opening glides to the normal one. That works only if both have the same words in the same rows.
+def test_opening_headline():
+    page = FILES["index.html"]
+    [small], [large] = re.findall(r"<h1>(.+?)</h1>", page), re.findall(r"<p>(.+?)</p><div class=\"scene\">", page)
+    assert small == large
+    widths = [rule for rule in re.findall(r"([^{}]+)\{[^{}]*max-width: [\d.]+em", page) if "h1" in rule]
+    assert widths and all(".opening p" in rule for rule in widths)

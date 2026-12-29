@@ -32,7 +32,8 @@
   .layout { display: grid; grid-template-columns: minmax(400px, 5fr) 7fr; column-gap: 48px; min-height: 100svh; }
   .desk { display: flex; flex-direction: column; min-width: 0; padding: 32px 0 0 var(--edge); }
   .top { margin-bottom: clamp(40px, 15svh, 150px); }
-  h1 { max-width: 12ch; margin-bottom: 28px; }
+  h1 { margin-bottom: 28px; }
+  h1, .opening p { max-width: 7.6em; }  /* two rows */
   /* Once there is an answer, it moves up and takes the space. */
   .asked .top { margin-bottom: 40px; }
   .asked h1 { display: none; }
@@ -136,6 +137,39 @@
   .tab { margin: -4px -10px 3px; padding: 4px 10px; border: 0; border-radius: 8px; background: none; font: var(--text-large); }
   .tab:hover, .tab[aria-pressed=true] { background: var(--wash); }
 
+  /* The opening is the link preview, come to life: one place seen from the side, and a headline that fills the space the
+     picture leaves free. Then all of it fades away as one piece, and the headline moves to its normal place. */
+  .opening {
+    --shrink: 1; --scene: min(94vw, 70svh); --words: calc((100vw - 2 * var(--edge)) / 7);
+    position: fixed; inset: 0; z-index: 8; overflow: hidden; background: var(--page);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4svh; padding-top: 48px;
+  }
+  .opening p { flex: none; align-self: flex-start; margin-left: var(--edge); font: var(--text-huge); font-size: var(--words); letter-spacing: -.02em; text-wrap: balance; }
+  .opening ~ .layout .brand, .leaving ~ .layout h1 { position: relative; z-index: 9; transform-origin: 0 0; }
+  .leaving p { visibility: hidden; }  /* from here on the normal headline is on top */
+  .leaving ~ .layout { overflow-x: clip; }  /* it is still large, and a phone would zoom out to show all of its box */
+  .scene { position: relative; flex: none; width: var(--scene); }
+  .opening p, .scene { opacity: 0; }  /* they come in together, when both are ready */
+  .scene img { display: block; width: 100%; height: auto; }
+  /* A wave spreads over the ground from the pin, and each shop and station it reaches pops up. */
+  .scene span { position: absolute; }
+  .wave { inset: 0; border: 2px solid var(--here); border-radius: 50%; background: color-mix(in srgb, var(--here) 9%, transparent); transform-origin: 50% 36.7%; animation: wave both; }
+  .pop { translate: -50% -50%; animation: pop .4s cubic-bezier(.3, 1.7, .6, 1) both; }
+  .pop.store { width: max(15px, 2.5%); }
+  .pop.station { width: max(19px, 3.2%); }
+  .pop svg { display: block; width: 100%; height: auto; }
+  @keyframes wave { from { transform: scale(0); } 70% { opacity: 1; } to { opacity: 0; } }
+  @keyframes pop { from { transform: scale(0); } }
+  /* A wide screen has room for the headline beside the picture, in three rows. The third row takes its height from the
+     empty space above, so the form stays where it is. */
+  @media (min-aspect-ratio: 1) {
+    h1, .opening p { max-width: 5.2em; }
+    .top { margin-bottom: clamp(32px, 9svh, 96px); }
+    .opening { --scene: min(60vw, 135svh); --words: min(20svh, (100vw - var(--edge) - var(--scene) - 2vw) / 5.2); flex-direction: row; gap: 0; padding-top: 5svh; }
+    .opening p { align-self: center; }
+    .scene { margin: 0 2vw 0 auto; }
+  }
+
   @media (max-width: 960px) {
     /* One column: the question, the answer, the map, then the rest. */
     .layout { display: flex; flex-direction: column; }
@@ -154,6 +188,18 @@
 </style>
 </head>
 <body>
+<script>
+// The opening covers the page before anything is drawn, so nothing flashes up first. It plays when someone arrives, or loads the
+// page again. It stays away when someone goes back, comes from another page of ours, asks for a postcode or wants less movement.
+{
+  const how = performance.getEntriesByType("navigation")[0]?.type, inside = document.referrer.startsWith(location.origin + "/");
+  if ((how === "reload" || (how !== "back_forward" && !inside)) && !location.search.includes("postcode") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.body.insertAdjacentHTML("beforeend", `<div class="opening" aria-hidden="true"><p>Know the area before you move</p><div class="scene"><img src="/opening-${isNight() ? "night" : "day"}.webp" width="1514" height="1011" alt=""></div></div>`);
+    // The rest of the page ends it. If that ever fails, it still goes away.
+    setTimeout(() => document.querySelector(".opening")?.remove(), 6000);
+  }
+}
+</script>
 <div class="layout">
   <main class="desk">
     <header class="top">
@@ -228,7 +274,9 @@ const metres = m => m < 1000 ? m + "\u00a0m" : (m / 1000).toFixed(1) + "\u00a0km
 const wait = ms => new Promise(done => setTimeout(done, ms));
 
 /* ---------- Map ---------- */
-let map, marker, ready;
+let map, marker, started;
+// Done when the map has loaded, or failed when it could not.
+const ready = new Promise(done => { started = done; });
 
 // Which map layers each switch turns on and off, and which are off now.
 const KINDS = {hit: ["hits", "cars", "fatal"], store: ["stores"], station: ["stations"]};
@@ -1056,6 +1104,58 @@ fetch("/examples").then(reply => reply.json()).then(list => list.slice(0, 3).for
   $("examples").append(item);
 })).catch(error => console.error("Examples failed to load:", error));
 
+/* ---------- The opening ---------- */
+// The shops and stations in the picture: how far from its left and top edge, in percent, and how many metres from the pin.
+const SCENE = {
+  store: [[61, 77.3, 733], [50.5, 84.1, 802], [49.3, 4.7, 845], [48.2, 11.6, 632], [62.4, 34.9, 262], [23.8, 31.3, 574], [35.7, 14, 657], [28.9, 19.6, 635],
+    [47.1, 3.9, 872], [38.4, 5.4, 872], [21.7, 29.5, 634], [52, 7.9, 744], [50.3, 15.2, 527], [33.8, 8, 845], [72.4, 16.8, 712]],
+  station: [[66, 24.1, 462], [23.7, 31.7, 574]],
+};
+// It shows for this long, and a little longer if the map behind it is not ready yet.
+const SHOW_MS = 2400, MOST_MS = 3000;
+const WAVE_FROM = 550, WAVE_MS = 1100;
+
+async function playOpening(cover) {
+  const [large, scene] = cover.children, title = document.querySelector("h1");
+  const fade = (duration, delay = 0) => {
+    cover.style.pointerEvents = "none";
+    cover.animate({opacity: 0}, {duration, delay, easing: "ease-in-out", fill: "forwards"}).finished.then(() => cover.remove());
+  };
+  // Anything the visitor does ends it at once. The first click only does that, so nobody presses a button they cannot see.
+  const acts = new Promise(done => ["click", "keydown", "wheel", "touchmove"].forEach(what => addEventListener(what, done, {once: true, passive: true})));
+  // The picture and the typeface of the words. If they take too long, show the page instead.
+  const there = Promise.all([scene.firstChild.decode(), document.fonts.load("600 1em Cabin").catch(() => {})]).then(() => true, () => false);
+  if (!await Promise.race([there, wait(1200), acts.then(() => false)])) return fade(250);
+
+  const put = (look, delay, x, y, art = "") => {
+    const one = el("span", null, look);
+    one.style.animationDelay = delay + "ms";
+    if (x) { one.style.left = x + "%"; one.style.top = y + "%"; }
+    one.innerHTML = art;  // our own drawings, never text from outside
+    scene.append(one);
+    return one;
+  };
+  // The wave slows down on its way, so this is the moment it reaches a place that many metres away.
+  const reached = metres => WAVE_FROM + WAVE_MS * (1 - Math.sqrt(1 - metres / 1000));
+  const wave = put("wave", WAVE_FROM);
+  wave.style.animationDuration = WAVE_MS + "ms";
+  wave.style.animationTimingFunction = "cubic-bezier(.333, .667, .667, 1)";
+  for (const [kind, spots] of Object.entries(SCENE)) for (const [x, y, metres] of spots) put("pop " + kind, reached(metres), x, y, svg(ICONS[kind]));
+  put("pop here", 250, 50, 36.7);
+  for (const one of [large, scene]) one.animate({opacity: [0, 1]}, {duration: 350, easing: "ease-out", fill: "forwards"});
+
+  const skipped = await Promise.race([acts.then(() => true), Promise.all([wait(SHOW_MS), ready.catch(() => {})]).then(() => false), wait(MOST_MS).then(() => false)]);
+  // The normal headline takes over where the large one was, and moves to its own place. The cover fades away a moment
+  // later, so the words do not lie on the form when it shows up.
+  const from = large.getBoundingClientRect(), to = title.getBoundingClientRect(), size = one => parseFloat(getComputedStyle(one).fontSize);
+  const duration = skipped ? 250 : 700;
+  cover.classList.add("leaving");
+  title.animate({transform: [`translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${size(large) / size(title)})`, "none"]}, {duration, easing: "cubic-bezier(.5, 0, .2, 1)"});
+  fade(duration, duration / 3);
+}
+const cover = document.querySelector(".opening");
+if (cover) playOpening(cover);
+
 // The button for day and night
 nameMode();
 $("mode").addEventListener("click", () => setMode(isNight() ? "day" : "night"));
@@ -1065,7 +1165,7 @@ $("mode").addEventListener("click", () => setMode(isNight() ? "day" : "night"));
 addEventListener("DOMContentLoaded", () => {
   const asked = codesIn(new URLSearchParams(location.search).getAll("postcode").join(" "));
   showSign();
-  ready = startMap();
+  started(startMap());
   ready.then(() => $("map").classList.remove("away"), error => console.error("Street map failed to load:", error));
   visit(asked);
 });
