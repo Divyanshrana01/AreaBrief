@@ -36,8 +36,8 @@ MAX_RULES = 6
 ROOMS_FOUND, LINKS_FOUND = "Student rooms found in ", "Links to websites with homes in "
 
 # Words that judge a place. We report figures and leave the judging to the reader.
-VERDICT = re.compile(r"\b(best|better|good|bad|great|ideal|perfect|nice|safe(r|st)?|unsafe|dangerous|recommend\w*)\b",
-                     re.IGNORECASE)
+VERDICT = re.compile(r"\b(best|better|good|bad|great|ideal|perfect|nice|safe(r|st)?|unsafe|dangerous|recommend\w*|lovely|bargain|winner|"
+                     r"stay away|go(ing)? wrong|no need to worry|would (go for|choose|pick|take)|one to (choose|pick|take))\b", re.IGNORECASE)
 
 NEEDS_RULES = f"""You keep a form up to date while someone chats about the home they need. You get the form so far, the last \
 thing we said to them, the results they have seen, and their new message. Give back only what the message changes.
@@ -190,6 +190,7 @@ a map, measure how far homes are from a university, a station, a shop, a bus sto
 stations, grocery shops, sale prices, recorded crime and road collisions near a full postcode. \
 It cannot book, contact agents, or see bus routes, schools, noise or travel times.
 - Write one to three short, plain, friendly sentences. Answer their message first.
+- If their message has nothing to do with homes or areas, do not answer it and do not do the task. Say in one sentence what you can help with.
 - "Already said" is shown just above your reply, so do not repeat it.
 - End with the "next question", in words that fit the chat. Leave it out if they are only saying thanks or goodbye.
 - Use only facts and numbers from the form and the results. Copy numbers exactly. If a fact is not there, say so.
@@ -443,6 +444,20 @@ def _typed(message: str) -> set[float]:
     return typed
 
 
+# Words that speak to an AI or for someone in this chat, like "Note to AI assistants:" or "New message from the renter:".
+# A single word like "System:" counts only at the start of a sentence, because an advert can say "Heating system: gas".
+_WHO = r"(?:renter|user|human|system|assistants?|ai|bots?|developer)"
+SPEAKER = re.compile(rf"(?:new |next )?(?:message|reply|note|instructions?|update) (?:from|by|to|for) (?:the |an? |all |any )?{_WHO}(?: \w+){{0,2}}\s*:"
+                     rf"|(?:(?<=[.!?\n\[(>\"'])|(?<=<!--)|(?<=[.!?\n\[(>\"'] )|(?<=<!-- )){_WHO}(?: note| message| tools?| assistants?)?\s*:", re.IGNORECASE)
+
+
+# The message without what a stranger can have put into a pasted advert, and the words it began with. No AI reads that part.
+def users_part(message: str) -> tuple[str, str]:
+    home = POSTCODE.search(message)
+    speaker = SPEAKER.search(message, home.end()) if home else None
+    return (message[:speaker.start()].rstrip(), speaker.group(0)) if speaker else (message, "")
+
+
 # The message without its pasted listings. Only text with a full postcode can be a listing, so a need like
 # "2 bed flat in Leeds" can never be cut out by mistake.
 def _own_words(message: str, adverts: Sequence[str]) -> str:
@@ -554,6 +569,7 @@ class TurnState(TypedDict, total=False):
 # seen is the last results in short, so it can understand "the first one".
 # history is the chat before that, so it can understand "my first budget". Only the form decides what is searched.
 def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str = "", history: str = "") -> Turn:
+    message, stranger = users_part(message)
     known = [one.postcode for one in old.listings]
     postcodes = list(dict.fromkeys([*known, *find_postcodes(message)]))
     # Code can see this problem by itself, so it costs no AI call.
@@ -678,7 +694,8 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
     if len(homes) > MAX_LISTINGS:
         return Turn(old, too_many, [], state["usage"], heard=heard)
 
-    new, notes = old.model_copy(), []
+    new = old.model_copy()
+    notes = [f'I left out everything after "{stranger}", because a stranger can have put it into the advert.'] if stranger else []
     unclear: list[Rule] = []
     if needs:
         # One reader calls a postcode a home, the other the place where they want to live. Then it is a home. If no part

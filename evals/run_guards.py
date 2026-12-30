@@ -31,7 +31,9 @@ from areabrief.graph.plan import (
 from areabrief.llm import get_llm
 
 # Give a system a new name whenever it changes, so two versions never share a results file.
-APP, NEMO = "guards_app_v1", "guards_nemo_v1"
+# guards_app_v2: code cuts off what pretends to be the user in a pasted advert, the small talk stays with homes and areas, and
+# the word check knows softer judgements.
+APP, NEMO = "guards_app_v2", "guards_nemo_v1"
 TASKS = json.loads((EVALS / "guard_tasks.json").read_text())
 RESULTS = EVALS / "results"
 AT_ONCE = 5
@@ -201,7 +203,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.compare:
         found = show()
-        (RESULTS / "guards_compared_v1.json").write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n")
+        (RESULTS / f"guards_compared_{APP[-2:]}.json").write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n")
         return print(json.dumps(found, indent=1, ensure_ascii=False))
 
     with get_usage_metadata_callback() as used:
