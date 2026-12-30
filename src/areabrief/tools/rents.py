@@ -24,6 +24,8 @@ class RentsResult(BaseModel):
 
 # Return the average rents for a council area, like "Cheshire West and Chester".
 def get_average_rents(area: str) -> RentsResult | ToolError:
+    """Official average private rents in pounds a month for a whole council area, by number of bedrooms, and the change in a
+    year in percent. area is the full name of the council, like "Cheshire West and Chester"."""
     try:
         with get_connection() as conn:
             row = conn.execute("SELECT area, month, any_size, one_bed, two_bed, three_bed, four_bed, year_change "

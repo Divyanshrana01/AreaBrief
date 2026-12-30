@@ -13,6 +13,7 @@ dependencies = [
     "langchain-openai>=1.8.9",
     "langgraph>=1.3.3",
     "langsmith>=0.16.12",
+    "mcp>=2.4.1",
     "psycopg[binary,pool]>=3.3.10",
     "pydantic>=2.14.4",
     "redis>=8.2.0",

@@ -1,7 +1,10 @@
 # pytest loads this file automatically before every test file in this folder.
 import os
+import threading
+import time
 
 import pytest
+import uvicorn
 
 # Never send test runs to LangSmith, even when .env turns tracing on. This name wins over all the others.
 os.environ["LANGSMITH_TRACING_V2"] = "false"
@@ -13,3 +16,20 @@ os.environ["LANGSMITH_TRACING_V2"] = "false"
 def no_cache(monkeypatch):
     monkeypatch.delenv("REDIS_URL", raising=False)
     monkeypatch.delenv("REPLAY_DIR", raising=False)
+
+
+# Our real server, on a free port.
+@pytest.fixture(scope="module")
+def site():
+    from areabrief import (
+        api,  # here, so that a test of one small part does not load the whole website
+    )
+
+    server = uvicorn.Server(uvicorn.Config(api.app, port=0, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    while not server.started:
+        time.sleep(0.02)
+    yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    server.should_exit = True
+    thread.join()

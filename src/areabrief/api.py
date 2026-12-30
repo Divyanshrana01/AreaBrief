@@ -16,6 +16,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
+from areabrief import mcp_server
 from areabrief.adverts import MOST_HOMES, advert_rents, find_homes, in_short
 from areabrief.around import around, nearest
 from areabrief.db import get_connection
@@ -62,7 +63,11 @@ TABLES = ["rail_stations", "transport_stops", "grocery_stores", "collisions", "p
 @asynccontextmanager
 async def at_start(app: FastAPI) -> AsyncIterator[None]:
     to_thread.current_default_thread_limiter().total_tokens = AT_ONCE
-    yield
+    # Other AI apps can use our look-ups at /mcp.
+    plug = mcp_server.web_app()
+    app.routes[:] = [route for route in app.routes if route.path != "/mcp"] + plug.routes
+    async with plug.router.lifespan_context(plug):
+        yield
 
 
 # Remember who is asking, so everything that costs money counts for them.

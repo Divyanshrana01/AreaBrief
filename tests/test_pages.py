@@ -6,14 +6,11 @@
 import base64
 import json
 import os
-import threading
-import time
 from types import SimpleNamespace
 
 import httpx
 import openai
 import pytest
-import uvicorn
 from playwright.sync_api import Error, expect, sync_playwright
 from test_plan import FakeLLM, listings, needs
 
@@ -57,19 +54,6 @@ def cannot_run(reason: str) -> None:
     if os.environ.get("CI"):
         pytest.fail(reason)
     pytest.skip(reason)
-
-
-# Our real server, on a free port.
-@pytest.fixture(scope="module")
-def site():
-    server = uvicorn.Server(uvicorn.Config(api.app, port=0, log_level="warning"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    while not server.started:
-        time.sleep(0.02)
-    yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
-    server.should_exit = True
-    thread.join()
 
 
 @pytest.fixture(scope="module")
