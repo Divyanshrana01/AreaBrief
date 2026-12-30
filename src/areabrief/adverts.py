@@ -1,11 +1,13 @@
 # Finds real rooms to rent on student housing sites: opens their pages, copies out the homes, and keeps those that fit.
 # The AI only copies what a page says, and it has no tools, so an order hidden in a page can do nothing.
 # Code then checks every rent, postcode and link against the page, and decides what fits.
+import csv
 import hashlib
 import json
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal, NamedTuple
 
@@ -170,6 +172,12 @@ def _marks(text: str) -> set[str]:
     return telling(text) | set(re.findall(r"\b\d+\b", text))
 
 
+# The buildings of READ_SITES that have a name of their own, with their postcodes. Most pages with rents do not say where the building
+# is, and the map search once put one from Middlesbrough in Newcastle. A building that is not on the list is still searched for.
+with (Path(__file__).parent / "buildings.csv").open(newline="") as file:
+    KNOWN = {(row["site"], frozenset(_marks(row["name"]))): row["postcode"] for row in csv.DictReader(file)}
+
+
 # The home's own postcode. A page also holds those of offices and car parks, so it counts only if the home's own street
 # or name is written just before it, with no other postcode in between.
 def own_postcode(home: FoundHome, text: str) -> str:
@@ -286,7 +294,7 @@ def read_adverts(llm: ChatOpenAI, where: str) -> tuple[list[Advert], list[str]]:
 # Where a building is, and whether that is its own postcode (True) or only close to it (False).
 def where_is(building: tuple, adverts: list[Advert], where: str, centre: PostcodeResult | None) -> tuple[PostcodeResult | None, bool]:
     rooms = [one for one in adverts if one.building == building]
-    code = next((one.postcode for one in rooms if one.postcode), "")
+    code = KNOWN.get(building) or next((one.postcode for one in rooms if one.postcode), "")
     at = lookup_postcode(code) if code else None
     if isinstance(at, PostcodeResult):
         return at, True

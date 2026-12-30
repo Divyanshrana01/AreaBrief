@@ -4,6 +4,8 @@ from langchain_core.messages import AIMessage
 
 from areabrief import adverts, whereabouts
 from areabrief.adverts import (
+    KNOWN,
+    READ_SITES,
     FoundHome,
     PageHomes,
     advert_rents,
@@ -11,6 +13,7 @@ from areabrief.adverts import (
     in_short,
     is_on,
 )
+from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import ROOMS_FOUND, Rule, Slots
 from areabrief.schemas import ToolError
 from areabrief.tools import TEAM_TOOLS
@@ -47,6 +50,7 @@ def web(monkeypatch):
 
     fake = Web()
     monkeypatch.setattr(adverts, "search", lambda body: fake.pages)
+    monkeypatch.setattr(adverts, "KNOWN", {})  # the building in these tests has a made-up address
     monkeypatch.setattr(adverts, "lookup_postcode", place)
     monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M6 5JT") if name in ("Salford", "X1 Chapel Street") else None)
     monkeypatch.setattr(adverts, "find_house", lambda address, near, town="": None)
@@ -115,6 +119,24 @@ def test_a_building_found_by_name_is_approximate(web):
 
 
 # Rooms over the budget or of another type are left out and counted. Two pages about one building make one home.
+# The map search once put a building from Middlesbrough in Newcastle. So the buildings of these sites have a list of their own.
+def test_a_building_on_our_list(web, monkeypatch):
+    monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M9 9XX"))
+    web.pages[0] = web.pages[0] | {"raw_content": "Salford\ntrue Salford\n£180 a week\nStudent rooms at True Leeds\n£170 a week"}
+    web.homes[URL] = [ROOM.model_copy(update={"postcode": "", "street": ""}),
+                      ROOM.model_copy(update={"building": "True Leeds", "postcode": "", "street": "", "rent": 170})]
+    monkeypatch.setattr(adverts, "KNOWN", KNOWN)
+    # Leeds is not in Salford. Here every place we look up is far away when its postcode is the one in Leeds.
+    monkeypatch.setattr(adverts, "lookup_postcode", lambda code: place(code, 53.8 if code == "LS1 4GG" else 53.48))
+    assert [(home.name, home.postcode, home.exact) for home in find_homes(web, SALFORD).homes] == [("true Salford", "M50 3BG", True)]
+
+
+def test_the_list_of_buildings():
+    assert {site for site, _ in KNOWN} <= set(READ_SITES)
+    assert all(find_postcodes(code) == [code] for code in KNOWN.values())
+    assert KNOWN[("xeniastudents.com", frozenset({"rede"}))] == "TS1 1LY"
+
+
 # A house without a postcode is found by its number. The number can be in its name or in its street.
 @pytest.mark.parametrize("building, street, postcode, sure", [("12 Chapel Street", "", "M3 5DW", True), ("Oak House", "14 Chapel Street", "M3 5DZ", False)])
 def test_a_house_is_placed_by_its_number(web, monkeypatch, building, street, postcode, sure):
