@@ -1,0 +1,651 @@
+{
+ "meta": {
+  "system": "adverts_v4",
+  "model": "gpt-6-luna",
+  "provider": "openai",
+  "temperature": "default",
+  "commit": "b16fd0d",
+  "date": "2026-12-30",
+  "price": "$0.10 in, $0.50 out per 1M tokens",
+  "answers_sha256": "b4c732271ac9ca58759610ad29e5868d766a6a5accedc52428b443c794e57eb1"
+ },
+ "summary": {
+  "pages": 13,
+  "rooms": 26,
+  "rooms_found": 0.962,
+  "rooms_true": 0.781,
+  "details_right": 1.0,
+  "rooms_on_pages_without_rents": 0,
+  "pages_all_right": 10,
+  "stopped_by_code": 1,
+  "llm_calls": 16,
+  "cost_usd": 0.00936,
+  "not_seen_before": {
+   "pages": 12,
+   "rooms": 24,
+   "rooms_found": 0.958,
+   "rooms_true": 0.958,
+   "details_right": 1.0,
+   "rooms_on_pages_without_rents": 0,
+   "pages_all_right": 10,
+   "stopped_by_code": 1,
+   "llm_calls": 15,
+   "cost_usd": 0.00861
+  }
+ },
+ "records": {
+  "1": {
+   "homes": [
+    {
+     "building": "New Park",
+     "street": "16 Bothwell Street",
+     "postcode": "EH7 5PS",
+     "what": "Room",
+     "kind": "room",
+     "rent": 216.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "Sept 2025 - Sept 2026",
+     "link": "https://www.downingstudents.com/student-accommodation/edinburgh/new-park/"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 2040,
+    "input_tokens": 2043,
+    "output_tokens": 376
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "2": {
+   "homes": [
+    {
+     "building": "The Lyra",
+     "street": "1 Portal Way",
+     "postcode": "W3 6BX",
+     "what": "",
+     "kind": "studio",
+     "rent": 347.42,
+     "per": "week",
+     "bedrooms": null,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/london/the-lyra/"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 2018,
+    "input_tokens": 2021,
+    "output_tokens": 895
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "3": {
+   "homes": [],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 2961,
+    "input_tokens": 2964,
+    "output_tokens": 36
+   },
+   "marks": {
+    "found": 0,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "4": {
+   "homes": [
+    {
+     "building": "Asquith House",
+     "street": "Servia Road",
+     "postcode": "LS7 1AW",
+     "what": "",
+     "kind": "room",
+     "rent": 139.0,
+     "per": "week",
+     "bedrooms": null,
+     "when": "27-28 Accommodation Now Available!",
+     "link": ""
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 0,
+    "input_tokens": 768,
+    "output_tokens": 755
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "5": {
+   "homes": [],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 2974,
+    "input_tokens": 2977,
+    "output_tokens": 1211
+   },
+   "marks": {
+    "found": 0,
+    "missed": [
+     "City Edge, from price: £160 a week"
+    ],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "6": {
+   "homes": [
+    {
+     "building": "City Edge",
+     "street": "Ardwick Green S",
+     "postcode": "M13 9XE",
+     "what": "Student accommodation",
+     "kind": "room",
+     "rent": 180.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "26-27 Accommodation Now Available!",
+     "link": "https://www.mansionstudent.co.uk/student-accommodation/manchester/mcr-city-edge/"
+    },
+    {
+     "building": "Moss Court",
+     "street": "Moss Ln E",
+     "postcode": "M14 4PQ",
+     "what": "Student accommodation",
+     "kind": "room",
+     "rent": 165.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "26-27 Accommodation Now Available!",
+     "link": "https://www.mansionstudent.co.uk/student-accommodation/manchester/mcr-moss-court/"
+    }
+   ],
+   "stopped": 1,
+   "usage": {
+    "input_tokens": 5474,
+    "cached_tokens": 5468,
+    "output_tokens": 2228,
+    "llm_calls": 2
+   },
+   "marks": {
+    "found": 2,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "7": {
+   "homes": [
+    {
+     "building": "Gosford Gate",
+     "street": "Far Gosford Street",
+     "postcode": "CV1 5DH",
+     "what": "",
+     "kind": "room",
+     "rent": 95.0,
+     "per": "week",
+     "bedrooms": null,
+     "when": "",
+     "link": "https://host-students.com/locations/coventry/gosford-gate"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 3320,
+    "input_tokens": 3323,
+    "output_tokens": 724
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "8": {
+   "homes": [],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 3719,
+    "cached_tokens": 3713,
+    "output_tokens": 141,
+    "llm_calls": 2
+   },
+   "marks": {
+    "found": 0,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "9": {
+   "homes": [
+    {
+     "building": "Exchange Court",
+     "street": "",
+     "postcode": "",
+     "what": "Studio",
+     "kind": "studio",
+     "rent": 240.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://host-students.com/property/exchange-court/?academic-year=2026-2027"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 2319,
+    "input_tokens": 2322,
+    "output_tokens": 336
+   },
+   "marks": {
+    "found": 1,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "10": {
+   "homes": [
+    {
+     "building": "St Andrews Court",
+     "street": "St Andrews Street",
+     "postcode": "G1 5PA",
+     "what": "Classic Studio, Double Bed",
+     "kind": "studio",
+     "rent": 170.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Available",
+     "link": "https://www.xeniastudents.com/accommodation/glasgow/st-andrews"
+    },
+    {
+     "building": "St Andrews Court",
+     "street": "St Andrews Street",
+     "postcode": "G1 5PA",
+     "what": "Premium Studio",
+     "kind": "studio",
+     "rent": 190.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Available",
+     "link": "https://www.xeniastudents.com/accommodation/glasgow/st-andrews"
+    },
+    {
+     "building": "St Andrews Court",
+     "street": "St Andrews Street",
+     "postcode": "G1 5PA",
+     "what": "Superior Studio",
+     "kind": "studio",
+     "rent": 220.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "Be quick, almost gone",
+     "link": "https://www.xeniastudents.com/accommodation/glasgow/st-andrews"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 2526,
+    "input_tokens": 2529,
+    "output_tokens": 335
+   },
+   "marks": {
+    "found": 3,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "11": {
+   "homes": [
+    {
+     "building": "Square Gardens",
+     "street": "Wilmott Street",
+     "postcode": "M15 6AJ",
+     "what": "Deluxe ensuite",
+     "kind": "room",
+     "rent": 265.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/manchester/square-gardens/square-gardens-shared-apartments/square-gardens-deluxe-ensuite/"
+    },
+    {
+     "building": "Square Gardens",
+     "street": "Wilmott Street",
+     "postcode": "M15 6AJ",
+     "what": "Diamond studio (Floors 11 – 20)",
+     "kind": "studio",
+     "rent": 355.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/manchester/square-gardens/square-gardens-studio-apartments/square-gardens-gold-studio-floors-2-9-2-2/"
+    },
+    {
+     "building": "Square Gardens",
+     "street": "Wilmott Street",
+     "postcode": "M15 6AJ",
+     "what": "Diamond studio (Floors 2 – 10)",
+     "kind": "studio",
+     "rent": 345.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/manchester/square-gardens/square-gardens-studio-apartments/square-gardens-gold-studio-floors-2-9-2-2-2/"
+    },
+    {
+     "building": "Square Gardens",
+     "street": "Wilmott Street",
+     "postcode": "M15 6AJ",
+     "what": "Gold Plus Studio (Floors 2 – 9)",
+     "kind": "studio",
+     "rent": 330.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/manchester/square-gardens/square-gardens-studio-apartments/square-gardens-gold-studio-floors-2-9-3/"
+    },
+    {
+     "building": "Square Gardens",
+     "street": "Wilmott Street",
+     "postcode": "M15 6AJ",
+     "what": "Platinum Studio (Floors 11 – 20)",
+     "kind": "studio",
+     "rent": 350.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/manchester/square-gardens/square-gardens-studio-apartments/square-gardens-platinum-floors-2-9-2-2/"
+    },
+    {
+     "building": "Square Gardens",
+     "street": "Wilmott Street",
+     "postcode": "M15 6AJ",
+     "what": "1 bed apartment (Floors 2 -9)",
+     "kind": "flat",
+     "rent": 495.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/manchester/square-gardens/square-gardens-studio-apartments/square-gardens-1-bed-apartment-2/"
+    },
+    {
+     "building": "New Park",
+     "street": "Bothwell Street",
+     "postcode": "EH7 5PS",
+     "what": "Classic en-suite",
+     "kind": "room",
+     "rent": 220.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/edinburgh/new-park/new-park-shared-apartments/new-park-standard-en-suite/"
+    },
+    {
+     "building": "New Park",
+     "street": "Bothwell Street",
+     "postcode": "EH7 5PS",
+     "what": "Premium En-suite",
+     "kind": "room",
+     "rent": 226.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "",
+     "link": "https://www.downingstudents.com/student-accommodation/edinburgh/new-park/new-park-shared-apartments/new-park-premium-en-suite/"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 3062,
+    "input_tokens": 3065,
+    "output_tokens": 912
+   },
+   "marks": {
+    "found": 8,
+    "missed": [],
+    "wrong_details": [],
+    "invented": []
+   }
+  },
+  "12": {
+   "homes": [
+    {
+     "building": "Waterside",
+     "street": "58-62 Avon Street",
+     "postcode": "BS2 0PX",
+     "what": "",
+     "kind": "room",
+     "rent": 225.0,
+     "per": "week",
+     "bedrooms": null,
+     "when": "Opening ready for September 2026",
+     "link": "https://host-students.com/property/waterside"
+    },
+    {
+     "building": "Waterside",
+     "street": "58-62 Avon Street",
+     "postcode": "BS2 0PX",
+     "what": "Classic 5 Bed Ensuite",
+     "kind": "room",
+     "rent": 270.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "for the 2026/27 academic year",
+     "link": "https://host-students.com/property/waterside"
+    },
+    {
+     "building": "Waterside",
+     "street": "58-62 Avon Street",
+     "postcode": "BS2 0PX",
+     "what": "Classic 6 Bed Ensuite",
+     "kind": "room",
+     "rent": 265.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "for the 2026/27 academic year",
+     "link": "https://host-students.com/property/waterside"
+    },
+    {
+     "building": "Waterside",
+     "street": "58-62 Avon Street",
+     "postcode": "BS2 0PX",
+     "what": "Classic 8 Bed Ensuite",
+     "kind": "room",
+     "rent": 255.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "for the 2026/27 academic year",
+     "link": "https://host-students.com/property/waterside"
+    },
+    {
+     "building": "Waterside",
+     "street": "58-62 Avon Street",
+     "postcode": "BS2 0PX",
+     "what": "Standard Studio",
+     "kind": "studio",
+     "rent": 325.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "for the 2026/27 academic year",
+     "link": "https://host-students.com/property/waterside"
+    },
+    {
+     "building": "Waterside",
+     "street": "58-62 Avon Street",
+     "postcode": "BS2 0PX",
+     "what": "Premium Studio",
+     "kind": "studio",
+     "rent": 340.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "for the 2026/27 academic year",
+     "link": "https://host-students.com/property/waterside"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "input_tokens": 6339,
+    "cached_tokens": 6333,
+    "output_tokens": 1766,
+    "llm_calls": 2
+   },
+   "marks": {
+    "found": 5,
+    "missed": [],
+    "wrong_details": [],
+    "invented": [
+     "Waterside, : £225 a week"
+    ]
+   }
+  },
+  "13": {
+   "homes": [
+    {
+     "building": "Leeds Threadworks",
+     "street": "Lisbon Street",
+     "postcode": "LS1 4GG",
+     "what": "true Studio",
+     "kind": "studio",
+     "rent": 259.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "2027/28",
+     "link": "https://www.truestudent.com/leeds/true-studios"
+    },
+    {
+     "building": "Leeds Threadworks",
+     "street": "Lisbon Street",
+     "postcode": "LS1 4GG",
+     "what": "true Superior Studio",
+     "kind": "studio",
+     "rent": 259.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "2027/28",
+     "link": "https://www.truestudent.com/leeds/true-studios"
+    },
+    {
+     "building": "Leeds Threadworks",
+     "street": "Lisbon Street",
+     "postcode": "LS1 4GG",
+     "what": "true Accessible Studio",
+     "kind": "studio",
+     "rent": 259.0,
+     "per": "week",
+     "bedrooms": 0,
+     "when": "2027/28",
+     "link": "https://www.truestudent.com/leeds/true-studios"
+    },
+    {
+     "building": "Leeds Threadworks",
+     "street": "Lisbon Street",
+     "postcode": "LS1 4GG",
+     "what": "4-bed Apartment room",
+     "kind": "room",
+     "rent": 160.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "2027/28",
+     "link": "https://www.truestudent.com/leeds/true-apartments"
+    },
+    {
+     "building": "Leeds Threadworks",
+     "street": "Lisbon Street",
+     "postcode": "LS1 4GG",
+     "what": "4-bed Sky Apartment room",
+     "kind": "room",
+     "rent": 160.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "2027/28",
+     "link": "https://www.truestudent.com/leeds/true-apartments"
+    },
+    {
+     "building": "Leeds Threadworks",
+     "street": "Lisbon Street",
+     "postcode": "LS1 4GG",
+     "what": "5-bed Apartment room",
+     "kind": "room",
+     "rent": 160.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "2027/28",
+     "link": "https://www.truestudent.com/leeds/true-apartments"
+    },
+    {
+     "building": "Leeds Threadworks",
+     "street": "Lisbon Street",
+     "postcode": "LS1 4GG",
+     "what": "5-bed Sky Apartment room",
+     "kind": "room",
+     "rent": 160.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "2027/28",
+     "link": "https://www.truestudent.com/leeds/true-apartments"
+    },
+    {
+     "building": "Leeds Threadworks",
+     "street": "Lisbon Street",
+     "postcode": "LS1 4GG",
+     "what": "8-bed Apartment room",
+     "kind": "room",
+     "rent": 160.0,
+     "per": "week",
+     "bedrooms": 1,
+     "when": "2027/28",
+     "link": "https://www.truestudent.com/leeds/true-apartments"
+    }
+   ],
+   "stopped": 0,
+   "usage": {
+    "llm_calls": 1,
+    "cached_tokens": 2834,
+    "input_tokens": 2837,
+    "output_tokens": 937
+   },
+   "marks": {
+    "found": 2,
+    "missed": [],
+    "wrong_details": [],
+    "invented": [
+     "Leeds Threadworks, true Superior Studio: £259 a week",
+     "Leeds Threadworks, true Accessible Studio: £259 a week",
+     "Leeds Threadworks, 4-bed Sky Apartment room: £160 a week",
+     "Leeds Threadworks, 5-bed Apartment room: £160 a week",
+     "Leeds Threadworks, 5-bed Sky Apartment room: £160 a week",
+     "Leeds Threadworks, 8-bed Apartment room: £160 a week"
+    ]
+   }
+  }
+ }
+}

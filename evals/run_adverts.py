@@ -22,8 +22,9 @@ from areabrief.llm import MODEL, get_llm
 # Give the reader a new name whenever its rules or checks change, so two versions never share a results file.
 # adverts_v2 also lets code leave out a home when the page says it is gone. What the AI is told did not change.
 # adverts_v3 also leaves out all homes of a page that says "No rooms available".
-# adverts_v4 tells the AI once which rents of the page are not in its list, because it skipped rows of long tables.
-SYSTEM = "adverts_v4"
+# adverts_v4 told the AI once which rents of the page were not in its list. It failed the test: it added homes that are not there.
+# adverts_v5 is adverts_v3, and tells the AI once which rents in the tables of the page are not in its list. The rules are as before.
+SYSTEM = "adverts_v5"
 # The page text belongs to the websites, so it stays in data/ on this computer and is not in git.
 # "first" has the five sites we began with. "new" has the three sites added on 2026-12-30, and the longest page of four sites.
 SETS = {name: (EVALS / f"advert_pages{end}.json", EVALS / f"advert_answers{end}.csv", EVALS.parent / "data" / f"advert_pages{end}")

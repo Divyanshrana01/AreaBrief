@@ -57,3 +57,10 @@ Real searches showed two things the first set could not: three new sites with ot
 - **Order:** the old reader runs first (`adverts_v3`), then the one that is told once which rents it skipped (`adverts_v4`).
   The new one also reads the first set again, to see that nothing got worse.
 - Page 13 was looked at while the new check was planned. `not_seen_before` leaves it out.
+
+### What happened (added after the runs, the pages, answers and marks above did not change)
+
+- `adverts_v4` failed on this set. It was told about every amount on the page that was not in its list, and then it added homes that the page
+  does not have, like five more room types at the lowest rent. It does not go into the app.
+- `adverts_v5` hears only about rents in **tables**, the place where rows were really skipped, and keeps the old rules word for word.
+- From then on this set is not an unseen test any more. The first unseen score is the one of `adverts_v3`.

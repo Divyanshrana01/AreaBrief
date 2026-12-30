@@ -11,9 +11,9 @@ from areabrief.adverts import (
     advert_rents,
     copy_page,
     find_homes,
-    free_rents,
     in_short,
     is_on,
+    table_rents,
 )
 from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import ROOMS_FOUND, Rule, Slots
@@ -95,18 +95,15 @@ FULL = "### No rooms available\nJoin the waitlist\nHost - Livin 21-27 City Rd, C
 SAME = "Hill House\n#### Flat 1\n£275 p/w\nIt has a garden.\n#### Flat 2\nLet agreed\n£275 p/w"
 
 
-# The rents of homes that are still free. For a range it is the lowest one. Deposits, offers and other amounts are not rents.
-def test_free_rents():
-    assert free_rents(CARDS) == {185} and free_rents(ROWS) == {130} and free_rents(SAME) == {275}
-    text = ("| Edge | £135 pw |\n**From £1,170.50** per month\nStudios: from £245\u2013£260 per week\nFlats cost £180 to £215 a week\n"
-            "From £280.00 weekly\nFrom£175/per week(All bills)\nBook for £50\nSave £500 this week\nDeposit £99")
-    assert free_rents(text) == {135, 1170.5, 245, 180, 280, 175}
+# The rent is the first amount in a row: behind it can stand the same rent a month, the old rent or a discount.
+def test_table_rents():
+    assert table_rents(ROWS) == {148} and table_rents(CARDS) == set()
+    assert table_rents("| Edge | £135 pw | Gym |\n| Studio | £850 pcm£1,005 | Save £155/month |\n| Bed | £1,170.50 | £9 |\n| Bed | - |") == {135, 850, 1170.5}
 
 
-# The AI can skip rows of a long page. Code sees which rents are missing and asks once more, but not about a room that is gone.
-def test_the_ai_is_asked_again_about_a_skipped_rent():
-    page = "true Fabric £126 pw (£546 per month)\ntrue Edge £135 pw\ntrue Old £150 pw Sold out\nParking £20 a week"
-
+# The AI can skip rows of a long table, so it hears once which rents are not in its list.
+def test_the_ai_is_asked_again_about_a_skipped_row():
+    page = "| true Fabric | £126 pw |\n| true Edge | £135 pw |\n| true Old | £150 pw | Sold out |\n| Parking | £20 a week |\nStudios from £180 pw"
     asked = []
 
     class Llm:
@@ -119,9 +116,9 @@ def test_the_ai_is_asked_again_about_a_skipped_rent():
             return {"parsed": PageHomes(homes=[ROOM.model_copy(update={"rent": rent}) for rent in rents]), "raw": AIMessage(""), "parsing_error": None}
 
     homes, usage = copy_page(Llm(), URL, page)
-    # The parking place is still not in the list, and that is fine: it is asked about only once. £546 a month is the same room as £126 a week.
+    # The parking place is still not in the list, and that is fine: it is asked about only once.
     assert [home.rent for home in homes] == [126, 135] and usage["llm_calls"] == 2
-    assert "£20, £135." in asked[1] and "£150" not in asked[1] and "£126" not in asked[1]
+    assert "£20, £135." in asked[1]
 
 
 @pytest.mark.parametrize(("text", "building", "what", "rent", "free"), [
