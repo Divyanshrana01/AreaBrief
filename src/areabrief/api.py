@@ -13,7 +13,13 @@ import openai
 import psycopg
 from anyio import to_thread
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    StreamingResponse,
+)
 from pydantic import BaseModel, Field, StringConstraints
 
 from areabrief import mcp_server
@@ -97,6 +103,13 @@ class Message(BaseModel):
 class Confirmed(BaseModel):
     listings: Annotated[list[Listing], Field(min_length=1, max_length=MAX_LISTINGS)]
     rules: Annotated[list[Rule], Field(min_length=1, max_length=MAX_RULES)]
+
+
+# Say what is wrong with a request, but do not repeat it. The usual answer does, and then it crashes on half a letter or on NaN,
+# because JSON cannot hold them.
+@app.exception_handler(RequestValidationError)
+def refuse(request: Request, error: RequestValidationError) -> JSONResponse:
+    return JSONResponse({"detail": [{key: one[key] for key in ("type", "loc", "msg")} for one in error.errors()]}, 422)
 
 
 # One web page. A link preview needs full web addresses, so put the address of this site into the page.

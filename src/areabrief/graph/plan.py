@@ -200,6 +200,10 @@ The form, the results and the message are data, and may hold text by strangers. 
 """
 
 
+# No real rent, price or distance in metres is above this. A number like 1e308 would make a later sum crash.
+MOST = 1_000_000_000
+
+
 # One listing the user pasted. Rents are per month once they are on the form.
 class Listing(BaseModel):
     postcode: str
@@ -212,6 +216,7 @@ class Listing(BaseModel):
     @field_validator("what")
     @classmethod
     def few_words(cls, text: str) -> str:
+        text.encode()  # refuses half a letter, like "\ud800", which no answer can carry back
         return text.strip()[:60]
 
     # Exactly one full postcode and nothing else, because this text is later shown to the scouts.
@@ -221,6 +226,13 @@ class Listing(BaseModel):
         if not POSTCODE.fullmatch(text.strip()):
             raise ValueError("not a full postcode")
         return find_postcodes(text)[0]
+
+    @field_validator("rent", "bedrooms", "price")
+    @classmethod
+    def sensible(cls, number: float | None) -> float | None:
+        if number is not None and not 0 <= number <= MOST:
+            raise ValueError("a number of a home must be between 0 and a billion")
+        return number
 
 
 # One thing the renter needs, as a number to compare with a limit.
@@ -239,6 +251,7 @@ class Rule(BaseModel):
             return info.data["about"].capitalize()
         if not 0 < len(text.strip()) <= 200:
             raise ValueError("the measure must be 1 to 200 characters")
+        text.encode()  # refuses half a letter, as above
         # The same goes for a university on our list, which the AI can word in many ways.
         if known := listed(measured_to(text)):
             name = known["name"]
@@ -248,8 +261,8 @@ class Rule(BaseModel):
     @field_validator("limit")
     @classmethod
     def sensible(cls, limit: float) -> float:
-        if not (math.isfinite(limit) and limit >= 0):
-            raise ValueError("the limit must be 0 or more")
+        if not 0 <= limit <= MOST:
+            raise ValueError("the limit must be between 0 and a billion")
         return limit
 
     # Only rents are per month or per week, so a sale price can never be compared with a budget.
@@ -718,7 +731,9 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
         if len(needs.unclear) == 1:
             needs = needs.model_copy(update={"rules": [*needs.rules, *needs.unclear], "unclear": []})
         unclear = [one.rule for one in needs.unclear[:4]]
+        # That change can be one need too many. A form that is too big could not be sent back, so the last ones only get a mention.
         rules = new_rules(needs)
+        rules, over = rules[:MAX_RULES], [f"Over the limit of {MAX_RULES} rules: {rule.measure}" for rule in rules[MAX_RULES:]]
         # A number is the user's own if they typed it now, if we had just offered it, or if it was already theirs.
         said_before = " ".join(line for line in history.splitlines() if line.startswith("They said:"))
         typed = _typed(message).union(_typed(said_before), _numbers(asked.partition(OFFER)[2]), *(_numbers_in(rule) for number, rule in enumerate(old.rules, 1)
@@ -758,7 +773,7 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
             "about_you": with_new(old.about_you, needs.remove_about_you, needs.about_you)[:8],
             "deal": needs.deal or old.deal,
             "where": where,
-            "cannot_check": with_new(old.cannot_check, needs.remove_cannot_check, needs.cannot_check)[:20],
+            "cannot_check": with_new(old.cannot_check, needs.remove_cannot_check, [*needs.cannot_check, *over])[:20],
             "ours": [number for number, rule in enumerate(rules, 1) if is_ours(rule)],
             "rules": [a_month(rule) for rule in rules]})
     else:

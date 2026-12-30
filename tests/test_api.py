@@ -119,6 +119,14 @@ def test_bad_question():
     assert client.post("/brief", json={"question": "a" * 501}).status_code == 422
 
 
+# A refusal must not crash either. The usual one repeats what was sent, and half a letter or NaN cannot be written as JSON.
+@pytest.mark.parametrize("sent", ['{"question": "\\ud800"}', '{"question": NaN}', "Infinity", "{"])
+def test_strange_text_is_refused(sent):
+    reply = TestClient(api.app, raise_server_exceptions=False).post("/brief", content=sent, headers={"Content-Type": "application/json"})
+    assert reply.status_code == 422
+    assert set(reply.json()["detail"][0]) == {"type", "loc", "msg"}
+
+
 # A used-up limit and a bad model reply become clear messages, not a crash.
 def test_llm_errors(monkeypatch):
     response = httpx.Response(429, request=httpx.Request("POST", "https://example.test"))

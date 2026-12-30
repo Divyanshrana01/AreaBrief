@@ -374,7 +374,6 @@ def test_question_in_the_chat(visit, monkeypatch):
     expect(page.get_by_text("Source: data.police.uk")).to_be_visible()
 
 
-# When the AI is not there, the visitor is told, and gets their message back.
 # The AI likes long dashes, and so do the titles of other websites. On our pages they are commas.
 def test_no_long_dashes(visit):
     page = visit("/listings")
@@ -382,6 +381,15 @@ def test_no_long_dashes(visit):
     assert texts == ["Got it, 2 km works.", "Done, no station.", "2021 \u2013 2025", "7", "<b>5 km</b>"]
 
 
+# The page cuts what it remembers of a long chat, and that can leave half an emoji. The next message must still go through.
+def test_half_an_emoji_does_not_stop_the_chat(visit, monkeypatch):
+    pretend_ai(monkeypatch, needs=[needs()])
+    page = visit("/listings")
+    sent = """async () => (await post("/chat", {message: "hi \\u{1F600}", history: "\\u{1F600}".slice(1), slots: {about_you: ["\\u{1F600}".slice(0, 1)]}})).status"""
+    assert page.evaluate(sent) == 200
+
+
+# When the AI is not there, the visitor is told, and gets their message back.
 def test_chat_without_the_ai(visit, monkeypatch):
     def fail(**settings):
         raise openai.OpenAIError("no key")

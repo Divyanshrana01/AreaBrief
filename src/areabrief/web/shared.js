@@ -31,8 +31,9 @@ function el(tag, text, className) {
   return node;
 }
 
-// Send something to our server.
-const post = (address, body) => fetch(address, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+// Send something to our server. Cutting a long text can leave half an emoji, and the server does not take that, so it goes.
+const whole = (name, value) => typeof value === "string" ? value.replace(/\p{Cs}/gu, "") : value;
+const post = (address, body) => fetch(address, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body, whole)});
 // What to say when something went wrong. The browser gives a TypeError when it cannot reach the server.
 const problem = error => error instanceof TypeError ? "Could not reach AreaBrief. Check that the server is running." : error.message;
 

@@ -21,7 +21,7 @@ from areabrief.whereabouts import measured_to, university
 SIDE = 192
 # How far the map reaches from its middle, in metres. It gets wider when a home or the circle around a university needs it.
 AROUND_M = 5000
-# Wider than this, nothing on the map is "nearby" any more.
+# Wider than this, nothing on the map is "nearby" any more. The same goes for a need that allows a longer way.
 MOST_M = 20_000
 
 TABLES = {"station": "rail_stations WHERE", "store": "grocery_stores WHERE",
@@ -90,7 +90,7 @@ def count_near(places: Iterable[tuple[int, int]], metres: float, west: float, no
 def fit_map(rules: Sequence[Rule], middle: PostcodeResult | None, homes: Iterable[Sequence[float]] = ()) -> FitMap | None:
     needs = [need for rule in rules if (need := read_need(rule))]
     # Northern Ireland has its own map grid.
-    if not needs or middle is None or middle.postcode.startswith("BT"):
+    if not needs or middle is None or middle.postcode.startswith("BT") or max(need.metres for need in needs) > MOST_M:
         return None
     named = {need.name: university(need.name) for need in needs if need.name}
     if None in named.values():
@@ -111,7 +111,11 @@ def fit_map(rules: Sequence[Rule], middle: PostcodeResult | None, homes: Iterabl
         for need in needs:
             at, far = named.get(need.name), need.metres
             places = [(at.easting, at.northing)] if at else places_in(need.kind, west - far, north - 2 * half - far, west + 2 * half + far, north + far)
-            counts = count_near(places, far, west, north, step)
+            counts = count_near(places[::len(places) // 200 + 1], far, west, north, step)
+            # Mostly it only matters if there is a place near enough, not how many. So when these few cover the whole map, the
+            # thousands of others change nothing. If not, all of them are counted.
+            if need.enough(1) != need.enough(len(places)) or not all(map(all, counts)):
+                counts = count_near(places, far, west, north, step)
             met = [[ok and need.enough(count) for ok, count in zip(*lines, strict=True)] for lines in zip(met, counts, strict=True)]
     except psycopg.Error:
         return None  # the homes still show without it

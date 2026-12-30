@@ -240,10 +240,26 @@ def test_listing_needs_one_full_postcode():
 
 # A rule must stay short, its limit sensible and its unit right, wherever it came from.
 def test_bad_rules_are_rejected():
-    for change in ({"measure": ""}, {"measure": "a" * 201}, {"limit": -1}, {"limit": float("nan")},
+    for change in ({"measure": ""}, {"measure": "a" * 201}, {"limit": -1}, {"limit": float("nan")}, {"limit": 1e308},
                    {"unit": "£ a month"}, {"about": "rent"}):
         with pytest.raises(ValidationError):
             Rule(**{**STATION.model_dump(exclude={"text"}), **change})
+
+
+# The same for the numbers of a home. A number like 1e308 would make a later sum crash.
+@pytest.mark.parametrize("field", ["rent", "bedrooms", "price"])
+def test_bad_numbers_of_a_home_are_rejected(field):
+    for number in (-1, 10**10, float("inf"), float("nan")):
+        with pytest.raises(ValidationError):
+            Listing(**{"postcode": "LS6 3DS", "rent": 1, "per": "month", "bedrooms": 1, field: number})
+
+
+# Half a letter cannot be sent back to the browser, so the form does not take it.
+def test_half_a_letter_is_rejected():
+    with pytest.raises(ValidationError):
+        Listing(postcode="LS6 3DS", rent=1, per="month", bedrooms=1, what="a \ud800 flat")
+    with pytest.raises(ValidationError):
+        Rule(about="place", measure="Distance to \ud800", compare="at most", limit=1, unit="metres")
 
 
 # The AI often leaves the name of a rent rule empty. There is only one right name, so code writes it.
@@ -557,6 +573,15 @@ def test_an_unclear_change_is_asked_about():
 # With only one possible change there is nothing to ask, so it is made.
 def test_one_possible_change_is_not_unclear():
     assert plan.chat(FakeLLM([needs(unclear=[(2, FAR)])], [listings()]), MANY, "5 km").slots.rules == [RENT, FAR, SHOPS]
+
+
+# On a full form that change can be one need too many. The browser could never send such a form back, so the chat would be stuck.
+def test_a_full_form_stays_small_enough():
+    places = ["station", "tram stop", "bus stop", "museum", "library", "park", "school"]
+    rules = [STATION.model_copy(update={"measure": f"Distance to the nearest {place}"}) for place in places]
+    turn = plan.chat(FakeLLM([needs(unclear=[rules[6]])]), Slots(rules=rules[:6]), "1 km")
+    assert turn.slots.rules == rules[:6] and "nearest school" in turn.slots.cannot_check[0] and "nearest school" in turn.reply
+    Slots.model_validate(turn.slots.model_dump())
 
 
 # A number that is not on the form is sent back to the AI, not guessed at.

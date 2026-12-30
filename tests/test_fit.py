@@ -87,6 +87,30 @@ def test_the_bright_part(places):
     assert west < CHESTER.lon < east and south < CHESTER.lat < north
 
 
+# A few places can already cover the whole map. Then the thousands of others are not counted, because that would take seconds.
+def test_a_long_distance_is_quick(places, monkeypatch):
+    dice, counted, count = random.Random(1), [], fit.count_near
+    places["station"] = [(CHESTER.easting + dice.randint(-9000, 9000), CHESTER.northing + dice.randint(-9000, 9000)) for _ in range(20_000)]
+    monkeypatch.setattr(fit, "count_near", lambda some, *rest: counted.append(len(some)) or count(some, *rest))
+    far = STATION.model_copy(update={"limit": 7000})
+    assert {*"".join(fit.fit_map([far], CHESTER).rows)} == {"1"} and sum(counted) <= 200
+    # Nowhere is that far from every station.
+    assert {*"".join(fit.fit_map([far.model_copy(update={"compare": "at least"})], CHESTER).rows)} == {"0"}
+    # Where a few places leave a gap, all of them are counted. So is every shop, because their number matters.
+    counted.clear()
+    fit.fit_map([STATION.model_copy(update={"limit": 60})], CHESTER)
+    assert counted[-1] == 20_000
+    places["store"], shops = places["station"], SHOPS.model_copy(update={"measure": "Number of grocery stores within 5000 metres", "limit": 300})
+    assert "1" in "".join(fit.fit_map([shops], CHESTER).rows)
+
+
+# Nothing 30 km away is "nearby", and looking that far would read the stops of half the country.
+def test_too_far_to_be_nearby(places):
+    places["station"] = [(CHESTER.easting, CHESTER.northing)]
+    assert fit.fit_map([STATION.model_copy(update={"limit": 20_000})], CHESTER)
+    assert fit.fit_map([STATION.model_copy(update={"limit": 30_000})], CHESTER) is None
+
+
 # No map is better than one that leaves out a need, or that uses the wrong map grid.
 def test_no_map(places, monkeypatch):
     assert fit.fit_map([RENT], CHESTER) is None
