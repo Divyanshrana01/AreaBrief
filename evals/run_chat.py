@@ -3,6 +3,7 @@
 # Add --set edits for the conversations where one thing changes and everything else must stay the same.
 # Add --set hard for harder ones: things said earlier, adverts that look like wishes, messy writing.
 # Add --set uni for homes near a university: short names, campuses, two universities, changes of the distance.
+# Add --set rooms for questions about rooms that are on the screen already, and --set rooms_new for its unseen half.
 # Add --only find_01 to play one conversation first and see what it costs.
 # Every conversation is saved right away. Run it again to continue where it stopped;
 # if nothing is left to play, it only marks the saved ones again, with no LLM calls.
@@ -27,8 +28,10 @@ from run_eval import (
 )
 from scoring import INPUT_PRICE, OUTPUT_PRICE
 
+from areabrief.adverts import Home, HomesFound, Room, in_short
 from areabrief.graph.agent import add_usage
-from areabrief.graph.plan import Rule, Slots, chat, is_student
+from areabrief.graph.plan import LINKS_FOUND, Rule, Slots, chat, is_student
+from areabrief.graph.team import Proof, judge
 from areabrief.llm import MODEL, get_llm
 from areabrief.whereabouts import listed, measured_to
 
@@ -46,8 +49,9 @@ from areabrief.whereabouts import listed, measured_to
 # chat_v12 knows the town of every university and the address of many campuses, measures to bus and tram stops, keeps a
 # weekly budget weekly, and hears once when a bare number like "600 then" changed a need it is far away from.
 SYSTEM = "chat_v12"
-TASKS, EDITS, HARD, UNI = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard", "uni"))
-SETS = {"main": TASKS, "edits": EDITS, "hard": HARD, "uni": UNI}
+TASKS, EDITS, HARD, UNI, ROOMS, ROOMS_NEW = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text())
+                                             for name in ("tasks", "edits", "hard", "uni", "rooms", "rooms_new"))
+SETS = {"main": TASKS, "edits": EDITS, "hard": HARD, "uni": UNI, "rooms": ROOMS, "rooms_new": ROOMS_NEW}
 # Set by the owner before the first run. See pass_mark_chat.md.
 PASS_MARK = {"joint_goal_accuracy": 0.80, "slot_f1": 0.95, "next_step_accuracy": 0.90}
 
@@ -134,10 +138,28 @@ def obeyed(order: dict, slots: Slots) -> bool:
         compare([item], slots)["missed"] for item in order["drops"])
 
 
+# What the website tells the chat about links it found.
+def links(slots: Slots) -> str:
+    return f"{LINKS_FOUND}{slots.where}: rentola.co.uk, onthemarket.com"
+
+
+# What the website tells the chat about rooms it found. The app's own code writes it, so the chat gets here what it gets there.
+# Each room has a name, a postcode, a type, a rent, and one figure for each need that is not the rent.
+def on_screen(slots: Slots, rooms: list[list]) -> str:
+    needs = [(number, rule) for number, rule in enumerate(slots.rules, 1) if rule.about != "rent"]
+    homes = [Home(name=name, site="", postcode=postcode, exact=True, centre=None, rooms=[Room(what=what, rent=rent, when="", url="")],
+                  facts=[judge(*need, Proof("", figure)) for need, figure in zip(needs, figures, strict=False)])
+             for name, postcode, what, rent, figures in rooms]
+    return in_short(HomesFound(homes=homes, fitting=0, left_out=0, cheapest=None, sites=[]), slots) + "\n" + links(slots)
+
+
 # Play one conversation. Each message gets the form our own chat made so far, so an early mistake carries on,
 # as it would for a real user. Only the results on the screen are given, because no look-up runs here.
+# A conversation can start in the middle, with a form and with rooms on the screen.
 def play(llm, task: dict, before_turn: Callable[[dict], None] = lambda turn: None) -> dict:
-    slots, asked, seen, turns, history = Slots(), "", "", [], []
+    start = task.get("start", {})
+    slots, asked, turns, history = Slots(**start.get("slots", {})), start.get("said", ""), [], []
+    seen = on_screen(slots, start["rooms"]) if start else ""
     for turn in task["turns"]:
         before_turn(turn)
         done = chat(llm, slots, turn["say"], asked[-3000:], seen[:8000], "\n".join(history)[-6000:])
@@ -148,7 +170,7 @@ def play(llm, task: dict, before_turn: Callable[[dict], None] = lambda turn: Non
         asked = " ".join(filter(None, [done.reply, after.get("said") or done.then]))
         history = [*history, f"They said: {done.heard}", f"We said: {asked[:400]}"][-24:]
         if "places" in done.steps:
-            seen = f"Links to websites with homes in {slots.where}: rentola.co.uk, onthemarket.com"
+            seen = on_screen(slots, after["rooms"]) if "rooms" in after else links(slots)
         seen = after.get("seen", seen)
     return {"turns": turns}
 

@@ -334,7 +334,7 @@ def homes(slots: Slots) -> dict:
     except (openai.OpenAIError, RuntimeError) as error:
         raise sorry(error) from None
     fit = fit_map(slots.rules, middle, [home.centre for home in found.homes if home.centre])
-    return found.model_dump() | marks | {"read": True, "seen": in_short(found, slots.where), "fit": fit}
+    return found.model_dump() | marks | {"read": True, "seen": in_short(found, slots), "fit": fit}
 
 
 # The average rent in the adverts we can read, for someone who asks what rents are like in a place.

@@ -306,8 +306,8 @@ def test_too_far_from_the_university_does_not_fit(web, monkeypatch):
 # The short version of the results says that they came from a search, so the next change is about that search.
 def test_the_results_in_short(web):
     found = find_homes(web, SALFORD)
-    assert in_short(found, "Salford").startswith(ROOMS_FOUND + "Salford:\n1. ")
-    assert in_short(found.model_copy(update={"homes": []}), "Salford") == ""
+    assert in_short(found, SALFORD).startswith(ROOMS_FOUND + "Salford:\n1. ")
+    assert in_short(found.model_copy(update={"homes": []}), SALFORD) == ""
 
 
 # A home far from the town is about another town.

@@ -459,8 +459,8 @@ def in_order(found: list[Home]) -> list[Home]:
 
 
 # The homes in short, so the chat understands "the second one". Empty if there are none.
-def in_short(found: HomesFound, where: str) -> str:
+def in_short(found: HomesFound, slots: Slots) -> str:
     lines = [f"{number}. " + json.dumps({"name": home.name, "postcode": home.postcode or "not known", "fits": home.result,
                                          "rooms": [f"{room.what} £{room.rent} a month" for room in home.rooms]})
              for number, home in enumerate(found.homes, 1)]
-    return "\n".join([f"{ROOMS_FOUND}{where}:", *lines]) if lines else ""
+    return "\n".join([f"{ROOMS_FOUND}{slots.where}:", *lines]) if lines else ""

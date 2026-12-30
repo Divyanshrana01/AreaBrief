@@ -1,0 +1,845 @@
+[
+ {
+  "id": "new_01",
+  "category": "distance",
+  "notes": "Miles and a short name.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Liverpool",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 700,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to the University of Liverpool",
+      "compare": "at most",
+      "limit": 1609,
+      "unit": "metres"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Mount Pleasant House",
+     "L3 5TF",
+     "Studio",
+     690,
+     [
+      540
+     ]
+    ],
+    [
+     "Smithdown Rooms",
+     "L15 3JL",
+     "Room in 4 bed house",
+     455,
+     [
+      1590
+     ]
+    ],
+    [
+     "Kensington Court",
+     "L7 8XB",
+     "En-suite room",
+     510,
+     [
+      1180
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "so is the 3rd one actually within a mile of Liverpool uni",
+    "slots": [
+     "student: yes",
+     "town: liverpool",
+     "rent: at most 700",
+     "university: at most 1609 from University of Liverpool"
+    ],
+    "next": [],
+    "says": [
+     "1,180 | 1180"
+    ]
+   },
+   {
+    "say": "what about Smithdown Rooms",
+    "slots": [
+     "student: yes",
+     "town: liverpool",
+     "rent: at most 700",
+     "university: at most 1609 from University of Liverpool"
+    ],
+    "next": [],
+    "says": [
+     "1,590 | 1590"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_02",
+  "category": "look-up",
+  "notes": "One university was measured, the other one in the same town was not.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Manchester",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 850,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to Manchester Metropolitan University",
+      "compare": "at most",
+      "limit": 2000,
+      "unit": "metres"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Oxford Road Studios",
+     "M1 5QA",
+     "Studio",
+     840,
+     [
+      260
+     ]
+    ],
+    [
+     "Hulme Place",
+     "M15 5FS",
+     "En-suite room",
+     690,
+     [
+      780
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "whats the distance between 2 and manchester met",
+    "slots": [
+     "student: yes",
+     "town: manchester",
+     "rent: at most 850",
+     "university: at most 2000 from Manchester Metropolitan University"
+    ],
+    "next": [],
+    "says": [
+     "780"
+    ]
+   },
+   {
+    "say": "how far is it from the University of Manchester?",
+    "slots": [
+     "student: yes",
+     "town: manchester",
+     "rent: at most 850",
+     "university: at most 2000 from Manchester Metropolitan University"
+    ],
+    "next": [
+     "ask"
+    ],
+    "about": [
+     "m15 5fs",
+     "university of manchester"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_03",
+  "category": "compare",
+  "notes": "The home is named by its rent.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Edinburgh",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 950,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to the nearest bus stop",
+      "compare": "at most",
+      "limit": 300,
+      "unit": "metres"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to the University of Edinburgh",
+      "compare": "at most",
+      "limit": 2500,
+      "unit": "metres"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Causewayside Flats",
+     "EH9 1PH",
+     "Studio",
+     930,
+     [
+      110,
+      1320
+     ]
+    ],
+    [
+     "Gorgie Rooms",
+     "EH11 2NA",
+     "Room in 3 bed flat",
+     610,
+     [
+      85,
+      2480
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "how far would I have to walk to the bus from the cheaper one?",
+    "slots": [
+     "student: yes",
+     "town: edinburgh",
+     "rent: at most 950",
+     "bus stop: at most 300",
+     "university: at most 2500 from University of Edinburgh"
+    ],
+    "next": [],
+    "says": [
+     "85"
+    ]
+   },
+   {
+    "say": "and which one is further from the university?",
+    "slots": [
+     "student: yes",
+     "town: edinburgh",
+     "rent: at most 950",
+     "bus stop: at most 300",
+     "university: at most 2500 from University of Edinburgh"
+    ],
+    "next": [],
+    "says": [
+     "gorgie",
+     "2,480 | 2480"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_04",
+  "category": "compare",
+  "notes": "Two homes in one question, and a number of shops.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Leicester",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 600,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to De Montfort University",
+      "compare": "at most",
+      "limit": 1000,
+      "unit": "metres"
+     },
+     {
+      "about": "place",
+      "measure": "Number of grocery stores within 500 metres",
+      "compare": "at least",
+      "limit": 2,
+      "unit": ""
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Newarke Point",
+     "LE2 7TQ",
+     "En-suite room",
+     560,
+     [
+      330,
+      12
+     ]
+    ],
+    [
+     "Western Road House",
+     "LE3 0GA",
+     "Room in 5 bed house",
+     410,
+     [
+      870,
+      15
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "compare 1 and 2 for me, how far are they from DMU",
+    "slots": [
+     "student: yes",
+     "town: leicester",
+     "rent: at most 600",
+     "university: at most 1000 from De Montfort University",
+     "shops: at least 2 within 500"
+    ],
+    "next": [],
+    "says": [
+     "330",
+     "870"
+    ]
+   },
+   {
+    "say": "who has more shops around",
+    "slots": [
+     "student: yes",
+     "town: leicester",
+     "rent: at most 600",
+     "university: at most 1000 from De Montfort University",
+     "shops: at least 2 within 500"
+    ],
+    "next": [],
+    "says": [
+     "western",
+     "15"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_05",
+  "category": "look-up",
+  "notes": "The university was not measured. The home is named, not numbered.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Durham",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 750,
+      "unit": "£ a month"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Elvet Rooms",
+     "DH1 3HP",
+     "En-suite room",
+     720,
+     []
+    ],
+    [
+     "Gilesgate House",
+     "DH1 1QP",
+     "Room in 6 bed house",
+     495,
+     []
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "how close is Gilesgate House to Durham University",
+    "slots": [
+     "student: yes",
+     "town: durham",
+     "rent: at most 750"
+    ],
+    "next": [
+     "ask"
+    ],
+    "about": [
+     "dh1 1qp",
+     "durham university"
+    ]
+   },
+   {
+    "say": "what's the rent on the other one?",
+    "slots": [
+     "student: yes",
+     "town: durham",
+     "rent: at most 750"
+    ],
+    "next": [],
+    "says": [
+     "720"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_06",
+  "category": "distance",
+  "notes": "Nothing fits, and the need is changed after the figure.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Southampton",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 700,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to the University of Southampton",
+      "compare": "at most",
+      "limit": 800,
+      "unit": "metres"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Portswood Court",
+     "SO17 2NB",
+     "En-suite room",
+     640,
+     [
+      1130
+     ]
+    ],
+    [
+     "Burgess Road Rooms",
+     "SO16 3AY",
+     "Room in 5 bed house",
+     480,
+     [
+      905
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "you told me these don't fit. how far away is number 2 really?",
+    "slots": [
+     "student: yes",
+     "town: southampton",
+     "rent: at most 700",
+     "university: at most 800 from University of Southampton"
+    ],
+    "next": [],
+    "says": [
+     "905"
+    ]
+   },
+   {
+    "say": "ok then 1 km is fine",
+    "slots": [
+     "student: yes",
+     "town: southampton",
+     "rent: at most 700",
+     "university: at most 1000 from University of Southampton"
+    ],
+    "next": [
+     "places"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_07",
+  "category": "no figure",
+  "notes": "The last home is not on the map.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Glasgow",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 800,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to the nearest tram or underground stop",
+      "compare": "at most",
+      "limit": 600,
+      "unit": "metres"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Byres Road Studios",
+     "G12 8TL",
+     "Studio",
+     790,
+     [
+      240
+     ]
+    ],
+    [
+     "Partick House",
+     "G11 6AA",
+     "En-suite room",
+     655,
+     [
+      410
+     ]
+    ],
+    [
+     "Cessnock Rooms",
+     "",
+     "Room in 4 bed flat",
+     500,
+     [
+      null
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "is the last one close to the subway?",
+    "slots": [
+     "student: yes",
+     "town: glasgow",
+     "rent: at most 800",
+     "tram stop: at most 600"
+    ],
+    "next": [],
+    "says": [
+     "no data | not know | don't know | do not know | couldn't | could not | no figure | no distance | not on the map | unknown | isn't known | can't tell | cannot tell | isn't shown | not shown | isn't available | not available | don't have | do not have | wasn't | no measured"
+    ]
+   },
+   {
+    "say": "which of the other two is closer to it?",
+    "slots": [
+     "student: yes",
+     "town: glasgow",
+     "rent: at most 800",
+     "tram stop: at most 600"
+    ],
+    "next": [],
+    "says": [
+     "byres",
+     "240"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_08",
+  "category": "distance",
+  "notes": "A complaint about the map, and two figures for each home.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Exeter",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 700,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to the nearest railway station",
+      "compare": "at most",
+      "limit": 1000,
+      "unit": "metres"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to the University of Exeter",
+      "compare": "at most",
+      "limit": 1500,
+      "unit": "metres"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Longbrook House",
+     "EX4 6AB",
+     "En-suite room",
+     690,
+     [
+      310,
+      940
+     ]
+    ],
+    [
+     "Pennsylvania Rooms",
+     "EX4 6DT",
+     "Room in 7 bed house",
+     540,
+     [
+      870,
+      620
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "number 1 looks miles away from campus on your map. is it really inside what I asked for?",
+    "slots": [
+     "student: yes",
+     "town: exeter",
+     "rent: at most 700",
+     "station: at most 1000",
+     "university: at most 1500 from University of Exeter"
+    ],
+    "next": [],
+    "says": [
+     "940"
+    ]
+   },
+   {
+    "say": "how far is the other one from the train",
+    "slots": [
+     "student: yes",
+     "town: exeter",
+     "rent: at most 700",
+     "station: at most 1000",
+     "university: at most 1500 from University of Exeter"
+    ],
+    "next": [],
+    "says": [
+     "870"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_09",
+  "category": "look-up",
+  "notes": "Crashes were not measured, the distance was.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Coventry",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 650,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to Coventry University",
+      "compare": "at most",
+      "limit": 1000,
+      "unit": "metres"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Gosford Place",
+     "CV1 5DL",
+     "En-suite room",
+     640,
+     [
+      430
+     ]
+    ],
+    [
+     "Far Gosford House",
+     "CV1 5EA",
+     "Studio",
+     645,
+     [
+      710
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "how many crashes happen near number 1?",
+    "slots": [
+     "student: yes",
+     "town: coventry",
+     "rent: at most 650",
+     "university: at most 1000 from Coventry University"
+    ],
+    "next": [
+     "ask"
+    ],
+    "about": [
+     "cv1 5dl",
+     "collision | crash | accident"
+    ]
+   },
+   {
+    "say": "and remind me how far it is from the uni",
+    "slots": [
+     "student: yes",
+     "town: coventry",
+     "rent: at most 650",
+     "university: at most 1000 from Coventry University"
+    ],
+    "next": [],
+    "says": [
+     "430"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "new_10",
+  "category": "change",
+  "notes": "A change that is worded as a question.",
+  "start": {
+   "slots": {
+    "about_you": [
+     "Student"
+    ],
+    "where": "Bath",
+    "rules": [
+     {
+      "about": "rent",
+      "measure": "Rent",
+      "compare": "at most",
+      "limit": 900,
+      "unit": "£ a month"
+     },
+     {
+      "about": "place",
+      "measure": "Distance to the University of Bath",
+      "compare": "at most",
+      "limit": 3000,
+      "unit": "metres"
+     }
+    ]
+   },
+   "rooms": [
+    [
+     "Lower Bristol Road House",
+     "BA2 3DQ",
+     "Studio",
+     885,
+     [
+      2870
+     ]
+    ],
+    [
+     "Combe Down Rooms",
+     "BA2 5EG",
+     "Room in 4 bed house",
+     640,
+     [
+      1760
+     ]
+    ]
+   ],
+   "said": "Do you want to know more about one of these? You can also change what you need."
+  },
+  "turns": [
+   {
+    "say": "can you only show homes up to 2 km from the uni?",
+    "slots": [
+     "student: yes",
+     "town: bath",
+     "rent: at most 900",
+     "university: at most 2000 from University of Bath"
+    ],
+    "next": [
+     "places"
+    ],
+    "after": {
+     "rooms": [
+      [
+       "Combe Down Rooms",
+       "BA2 5EG",
+       "Room in 4 bed house",
+       640,
+       [
+        1760
+       ]
+      ]
+     ],
+     "said": "Do you want to know more about one of these? You can also change what you need."
+    }
+   },
+   {
+    "say": "how far is this one?",
+    "slots": [
+     "student: yes",
+     "town: bath",
+     "rent: at most 900",
+     "university: at most 2000 from University of Bath"
+    ],
+    "next": [],
+    "says": [
+     "1,760 | 1760"
+    ]
+   }
+  ]
+ }
+]

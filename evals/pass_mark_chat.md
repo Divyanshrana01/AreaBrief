@@ -34,3 +34,17 @@ Set by the owner on 2026-12-29, before the chat was given any of these conversat
   Measuring to the campus itself is right too.
 - The answers were written by an AI assistant. A pretend AI that reads everything perfectly gets full marks on them, so
   each one can be reached. They still need a check by a person.
+
+## Questions about rooms on the screen, written on 2026-12-30 before any chat was given these conversations
+
+- **Why:** the owner asked the running website for homes within 700 metres of the University of Chester, and then "is our find
+  number 1 under 700 meters from the University of Chester". The chat answered that it had no distance. The earlier sets could
+  not show this, because their notes about rooms were typed by hand, and nobody asked for a distance.
+- **Tested:** 20 conversations in two halves that share no town. `chat_rooms.json` (10 conversations, 21 messages) is there to
+  improve the chat with. `chat_rooms_new.json` (10 conversations, 20 messages) is not run before the chat is changed.
+- **The note about the rooms** is written by the app's own code, so the chat gets the same words as on the website.
+- **Pass mark:** the same as above (80%, 95%, 90%), on the average of three runs of the second half. Taken over without asking again.
+- **A right answer** names the home and its figure, or says that there is no figure when there is none. A question about something
+  that was not measured must lead to a look-up with the full postcode of the home and the name of the place.
+- The rooms and figures are made up, except for the first conversation. Its homes and figures are what the site found that day.
+- The answers were written by an AI assistant. They still need a check by a person.

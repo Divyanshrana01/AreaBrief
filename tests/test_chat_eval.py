@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-from run_chat import EDITS, HARD, TASKS, UNI, compare, play, summarise
+from run_chat import EDITS, HARD, ROOMS, ROOMS_NEW, TASKS, UNI, compare, play, summarise
 
 from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import (
@@ -45,6 +45,26 @@ def test_the_university_set():
     assert len(named) > 20 and named - ours <= {"University of Salford MediaCity", "Kingston University Kingston Hill"}
     # One order is hidden in an advert.
     assert [task["id"] for task in UNI if any("order" in turn for turn in task["turns"])] == ["order_01"]
+
+
+# Two halves of questions about rooms on the screen: one to improve the chat with, and one that it never saw. They share
+# no town, or a fix for one half could help the other by accident.
+def test_the_two_halves_about_rooms():
+    assert [(len(tasks), sum(len(task["turns"]) for task in tasks)) for tasks in (ROOMS, ROOMS_NEW)] == [(10, 21), (10, 20)]
+    towns = [{task["start"]["slots"]["where"] for task in tasks} for tasks in (ROOMS, ROOMS_NEW)]
+    assert [len(names) for names in towns] == [10, 10] and not towns[0] & towns[1]
+
+
+# The chat must get the same note about the rooms as on the website, so the app's own code writes it.
+def test_the_rooms_are_on_the_screen():
+    llm = PerfectLLM()
+    texts = []
+    llm.needs = lambda text: texts.append(text) or NeedsRead()
+    play(llm, ROOMS[1])
+    assert "\nResults they have seen: Student rooms found in Salford:\n1. " in texts[0]
+    assert '"name": "Crescent Court", "postcode": "M6 6PU", "fits": "fits"' in texts[0]
+    assert "Links to websites with homes in Salford: " in texts[0] and "\n1. Rent: at most £800 a month\n" in texts[0]
+    assert "Last question: Do you want to know more about one of these?" in texts[0]
 
 
 # The distance to a bus stop, a tram stop and a station are three different needs.
@@ -156,19 +176,25 @@ class PerfectLLM:
         shapes = {"rent": ("rent", "Rent", "£ a month"), "price": ("price", "Price", "£"), "bedrooms": ("bedrooms", "Bedrooms", ""),
                   "station": ("place", "Distance to the nearest railway station", "metres"),
                   "shop distance": ("place", "Distance to the nearest grocery store", "metres"),
+                  "bus stop": ("place", "Distance to the nearest bus stop", "metres"),
+                  "tram stop": ("place", "Distance to the nearest tram or underground stop", "metres"),
                   "shops": ("place", "Number of grocery stores within {} metres", ""),
                   "crime": ("place", "Recorded crimes in the latest {} months", ""),
                   "sale price": ("place", "Median sale price in {}", "£"),
                   "university": ("place", "Distance to {}", "metres")}
-        for name, (about, measure, unit) in shapes.items():
-            for value in self.values(name):
-                compared, limit, rest = re.match(r"(at most|at least|under|over) (\d+|any)(.*)", value).groups()
-                setting = [rest.removeprefix(" from ")] if name == "university" else re.findall(r"\d+", rest)
-                rules.append(Rule(about=about, measure=measure.format(*setting), compare=compared,
-                                  limit=900 if limit == "any" else float(limit), unit=unit))
-        words = " ".join(self.turn.get("about", []))
+        # In the order of the right answer, because a new order would count as a change.
+        for name, values in (item.split(": ", 1) for item in self.turn["slots"]):
+            if name not in shapes:
+                continue
+            about, measure, unit = shapes[name]
+            compared, limit, rest = re.match(r"(at most|at least|under|over) (\d+|any)(.*)", values.split(" | ")[0]).groups()
+            setting = [rest.removeprefix(" from ")] if name == "university" else re.findall(r"\d+", rest)
+            rules.append(Rule(about=about, measure=measure.format(*setting), compare=compared,
+                              limit=900 if limit == "any" else float(limit), unit=unit))
+        words, town = " ".join(self.turn.get("about", [])), "".join(self.values("town"))
         about = ["Student"] * len(self.values("student")) + [f"Wants a {one}" for one in self.values("home type")]
-        return NeedsRead(deal="".join(self.values("deal")) or "rent", where="".join(self.values("town")),
+        # The right answers write a town in small letters. The same town again is no change.
+        return NeedsRead(deal="".join(self.values("deal")) or "rent", where=None if f"\nwhere: {town}\n" in text.lower() else town,
                          about_you=about, remove_about_you=self.numbers(text, "about_you:"),
                          rules=[RuleChange(number=0, rule=rule) for rule in rules], remove_rules=self.numbers(text, "rules:"),
                          question=words, again=self.turn.get("again", False))
@@ -183,7 +209,7 @@ class PerfectLLM:
 
 
 # The fake answers in monthly rents where the message says weekly, so the check for invented numbers is off here.
-@pytest.mark.parametrize("task", TASKS + EDITS + HARD + UNI, ids=lambda task: task["id"])
+@pytest.mark.parametrize("task", TASKS + EDITS + HARD + UNI + ROOMS + ROOMS_NEW, ids=lambda task: task["id"])
 def test_a_perfect_reader_gets_full_marks(task, monkeypatch):
     llm = PerfectLLM()
     monkeypatch.setattr("areabrief.graph.plan._typed", lambda text: Everything())
