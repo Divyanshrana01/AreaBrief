@@ -25,7 +25,8 @@ const $ = id => document.getElementById(id);
 // from outside and must not run as code.
 function el(tag, text, className) {
   const node = document.createElement(tag);
-  if (text !== undefined && text !== null) node.textContent = text;
+  // The AI likes long dashes, and so do the titles of other websites. A comma reads better.
+  if (text !== undefined && text !== null) node.textContent = String(text).replace(/\s*\u2014\s*/g, ", ");
   if (className) node.className = className;
   return node;
 }

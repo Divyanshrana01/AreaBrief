@@ -389,6 +389,13 @@ def test_question_in_the_chat(visit, monkeypatch):
 
 
 # When the AI is not there, the visitor is told, and gets their message back.
+# The AI likes long dashes, and so do the titles of other websites. On our pages they are commas.
+def test_no_long_dashes(visit):
+    page = visit("/listings")
+    texts = page.evaluate("""() => ["Got it\u20142 km works.", "Done \u2014 no station.", "2021 \u2013 2025", 7, "<b>5 km</b>"].map(text => el("p", text).textContent)""")
+    assert texts == ["Got it, 2 km works.", "Done, no station.", "2021 \u2013 2025", "7", "<b>5 km</b>"]
+
+
 def test_chat_without_the_ai(visit, monkeypatch):
     def fail(**settings):
         raise openai.OpenAIError("no key")
