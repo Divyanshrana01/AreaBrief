@@ -24,9 +24,10 @@ from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import OFFER, VERDICT, Listing, Rule, ask, ideas, tokens_used
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolCall, ToolLog
-from areabrief.tools import TOOLS
+from areabrief.tools import TEAM_TOOLS
 from areabrief.tools.groceries import MAX_RADIUS_M
 from areabrief.tools.sale_prices import OUTSIDE
+from areabrief.tools.stops import KINDS
 from areabrief.whereabouts import measured_to, to_university
 
 
@@ -269,6 +270,8 @@ def look_up_for(need: str) -> LookUp | None:
     text = need.lower().replace(",", "")
     if text == "distance to the nearest railway station":
         return LookUp("nearest_stations", {}, "stations.1.distance_m")
+    if kind := next((kind for kind, words in KINDS.items() if text == f"distance to the nearest {words}"), None):
+        return LookUp("nearest_stops", {"kind": kind}, "stops.1.distance_m")
     if text == "distance to the nearest grocery store":
         return LookUp("nearby_groceries", {"radius_m": MAX_RADIUS_M}, "stores.1.distance_m")
     if found := re.fullmatch(r"number of grocery stores within (\d+) metres", text):
@@ -513,7 +516,7 @@ def wrong_in(summary: str, places: list[Place], rules: list[Rule]) -> list[str]:
 
 
 # Wires the team together. Make a new one for every question, because its clock starts here.
-def build_team(llm: ChatOpenAI, tools: dict[str, Callable] = TOOLS, seconds: float = SECONDS):
+def build_team(llm: ChatOpenAI, tools: dict[str, Callable] = TEAM_TOOLS, seconds: float = SECONDS):
     deadline = time.monotonic() + seconds
 
     # Start one scout for each listing. LangGraph runs them at the same time.

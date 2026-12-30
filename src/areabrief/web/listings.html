@@ -131,11 +131,13 @@
 <script>
 // 1234 becomes 1,234.
 const number = value => value.toLocaleString("en-GB");
+// Joins names the way people write them: "A, B and C".
+const and = new Intl.ListFormat("en-GB");
 // A figure with the unit of its rule: £675, 405 m, 12. A number and its unit stay on one line.
 const amount = (value, unit) => unit.startsWith("£") ? "£" + number(value) : unit === "metres" ? number(value) + "\u00a0m" : number(value);
 // What each look-up is about, in plain words.
 const LOOKING = {
-  nearest_stations: "stations", nearby_groceries: "grocery stores", get_sale_prices: "sale prices",
+  nearest_stations: "stations", nearest_stops: "bus and tram stops", nearby_groceries: "grocery stores", get_sale_prices: "sale prices",
   get_crime: "recorded crime", get_collisions: "road collisions",
 };
 // The words for each result, and the colour that goes with them. The words say it all without the colour.
@@ -143,11 +145,13 @@ const RESULTS = {
   "fits": ["Fits", "good"], "misses": ["Does not fit", "bad"], "not sure": ["Not sure", "part"],
   "no data": ["No data", "part"], "not confirmed": ["Not confirmed", "part"],
 };
-// The nearest shop and station also show on the map when a need or a question is about them:
+// The nearest shop, station and stop also show on the map when a need or a question is about them:
 // the words in the need, the look-up that answers such a question, and where the data comes from.
 const SPOTS = {
   store: ["grocery store", "nearby_groceries", "GEOLYTIX Retail Points"],
   station: ["railway station", "nearest_stations", "NaPTAN (DfT)"],
+  bus: ["bus stop", "nearest_stops", "NaPTAN (DfT)"],
+  tram: ["tram or underground stop", "nearest_stops", "NaPTAN (DfT)"],
 };
 // The kinds that some needs are about.
 const kindsIn = rules => Object.keys(SPOTS).filter(kind => rules.some(rule => rule.measure.includes(SPOTS[kind][0])));
@@ -299,7 +303,7 @@ function websites(found) {
   return groups;
 }
 
-// The nearest shop and station of each postcode, by postcode. They come from our own records, not from AI.
+// The nearest shop, station and stops of each postcode, by postcode. They come from our own records, not from AI.
 // The answer also works without them, so a problem here is only written to the log.
 async function nearby(codes, kinds) {
   if (!codes.length || !kinds.length) return {};
@@ -311,18 +315,18 @@ async function nearby(codes, kinds) {
       for (const spot of place.spots) spot.name = stationName(spot.name);
     }
     return found;
-  } catch (error) { console.error("No shops or stations for the map:", error); return {}; }
+  } catch (error) { console.error("No shops, stations or stops for the map:", error); return {}; }
 }
-// The name of the shop or station behind a figure, if that figure is the distance to it.
+// The name of the shop, station or stop behind a figure, if that figure is the distance to it.
 const nameOf = (rule, fact, place) => rule.unit === "metres" ? place?.spots.find(spot => rule.measure.includes(SPOTS[spot.kind][0]) && spot.metres === fact.value)?.name : "";
 
-// The name of a shop or station on the map. "Chester" alone could be the town.
-const spotName = ({kind, name}) => kind === "station" ? name + " station" : name;
+// The name of a shop, station or stop on the map. "Chester" alone could be the town, and "Hoole Way" the street.
+const spotName = ({kind, name}) => name + ({station: " station", bus: " bus stop"}[kind] ?? "");
 
-// The nearest shop and station of a postcode, one line for each, with the figure first.
+// The nearest shop, station and stops of a postcode, one line for each, with the figure first.
 const figures = (place, kinds) => kinds.map(kind => {
   const spot = place.spots.find(one => one.kind === kind), line = el("p", null, "figure");
-  // Only shops can be missing. The look-up for them stops at 5 km.
+  // Only a station is always there. The look-ups for shops and stops end at 5 km.
   if (spot) line.append(el("b", amount(spot.metres, "metres")), " to the nearest " + SPOTS[kind][0] + ", " + spot.name);
   else line.append("No " + SPOTS[kind][0] + " within 5 km of " + place.postcode);
   return line;
@@ -713,7 +717,7 @@ function drawTown(box, places, near = {}, marks = []) {
   box.append(stops, canvas, el("p", [
     homes.length ? "Each pin marks a postcode, not a front door. The home should be in or near the coloured buildings." : "",
     lost.length ? "Not on the map: " + lost.join(", ") + "." : "", ...marks.map(one => one.note)].filter(Boolean).join(" ")
-    + (kinds.length ? " Only the nearest " + kinds.map(([words]) => words).join(" and ") + (kinds.length > 1 ? " are" : " is") + " shown, in a straight line, from " + kinds.map(([, , source]) => source).join(" and ") + "." : "")
+    + (kinds.length ? " Only the nearest " + and.format(kinds.map(([words]) => words)) + (kinds.length > 1 ? " are" : " is") + " shown, in a straight line, from " + and.format(new Set(kinds.map(([, , source]) => source))) + "." : "")
     + " Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.", "small soft"));
   const map = new maplibregl.Map({container: canvas, style: STYLE, maxPitch: 65, minZoom: 5, center: pins[0].centre, zoom: 12,
     attributionControl: false,  // the map makers are named under the map

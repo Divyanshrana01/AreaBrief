@@ -1,4 +1,6 @@
 # Tests for finding a building or a street by name. Fake replies, so nothing is sent.
+import csv
+
 import pytest
 
 from areabrief import whereabouts
@@ -10,8 +12,10 @@ from areabrief.whereabouts import (
     centre_of,
     find_place,
     for_map,
+    listed,
     measured_to,
     spot_of,
+    telling,
     to_university,
     town_of,
 )
@@ -155,8 +159,23 @@ def test_universities_for_the_map(monkeypatch):
     assert campuses(needs) == [{"name": "University of Salford", "postcode": "M5 4WT", "centre": [-2.28, 53.48]}]
 
 
-# Every line of our list must be usable: a full postcode, and no two names with the same words.
+# Every line of our list must be usable: a full postcode, a town to look for homes in, and no two names with the same words.
 def test_the_list_of_universities():
-    lines = (whereabouts.LIST).read_text().splitlines()
-    assert lines[0] == "name,postcode" and len(UNIVERSITIES) == len(lines) - 1 > 150
-    assert all(whereabouts.find_postcodes(line.split(",")[1]) == [line.split(",")[1]] for line in lines[1:])
+    with whereabouts.LIST.open(newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert list(rows[0]) == ["name", "postcode", "town"] and len(UNIVERSITIES) == len(rows) > 200
+    assert all(whereabouts.find_postcodes(row["postcode"]) == [row["postcode"]] and row["town"].strip() for row in rows)
+
+
+# A campus has its own address, which can be in another town. The word "campus" and the order of the words do not matter.
+def test_a_campus_has_its_own_address():
+    assert listed("University of Exeter")["town"] == "Exeter"
+    for name in ("University of Exeter Penryn", "the Penryn campus of the University of Exeter", "University of Exeter Penryn Campus"):
+        assert (listed(name)["postcode"], listed(name)["town"]) == ("TR10 9FE", "Penryn")
+    assert listed("University of Exeter Moon campus") is None and listed("") is None
+
+
+# Small words are in every page, so they must never decide that a page is about Newcastle upon Tyne or Stoke-on-Trent.
+def test_small_words_do_not_name_a_town():
+    assert telling("Newcastle upon Tyne") == {"newcastle", "tyne"} and telling("Stoke-on-Trent") == {"stoke", "trent"}
+    assert telling("Newcastle-under-Lyme") == {"newcastle", "lyme"}

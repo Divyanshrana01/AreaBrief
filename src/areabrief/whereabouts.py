@@ -29,12 +29,13 @@ MOST_KM = 10
 # Two matches closer than this are parts of one street.
 SAME_STREET_KM = 1
 # Words that do not tell one place from another.
-FILLER = {"the", "at", "in", "of", "and", "flat", "apartment", "apartments", "student", "students", "accommodation", "house", "room", "rooms"}
+FILLER = {"the", "at", "in", "of", "and", "on", "upon", "under", "flat", "apartment", "apartments", "student", "students", "accommodation", "house", "room", "rooms"}
 SHORT = {"st": "street", "rd": "road", "ave": "avenue", "ln": "lane"}
 # The first half of a postcode, like "M5" or "EC1A".
 DISTRICT = re.compile(r"[A-Z]{1,2}\d[A-Z\d]?", re.IGNORECASE)
-# Each university with the postcode of its main address. England comes from the government's register Get Information
-# about Schools (December 2026, Open Government Licence). Wales and Scotland: the address each university gives itself.
+# Each university with the postcode of its main address, and the town to look for homes in. England comes from the
+# government's register Get Information about Schools (December 2026, Open Government Licence). Wales, Scotland and the
+# campuses, like "University of Salford MediaCity": the address each university gives itself.
 LIST = Path(__file__).parent / "universities.csv"
 
 _turn = threading.Lock()
@@ -47,9 +48,19 @@ def telling(name: str) -> set[str]:
     return {SHORT.get(word, word) for word in words if not word.isdigit()} - FILLER
 
 
-# The postcode of each university, found by the telling words of its name, in any order.
+# The words that name a university or one of its campuses, in any order.
+def _key(name: str) -> frozenset[str]:
+    return frozenset(telling(name) - {"campus"})
+
+
 with LIST.open(newline="") as file:
-    UNIVERSITIES = {frozenset(telling(row["name"])): row for row in csv.DictReader(file)}
+    UNIVERSITIES = {_key(row["name"]): row for row in csv.DictReader(file)}
+
+
+# The line of our list for a university or a campus: its name, postcode and town. None if the name is not on the list,
+# because a wrong address is worse than none.
+def listed(name: str) -> dict[str, str] | None:
+    return UNIVERSITIES.get(_key(name))
 
 
 def _ask(text: str) -> list[dict]:
@@ -181,10 +192,9 @@ def measured_to(measure: str) -> str:
     return found[1] if found else ""
 
 
-# The main address of a university. None if the name is not on our list, because a wrong address is worse than none.
-# shortcut: one address for each university. Add a line to the list for a campus in another town.
+# Where a university or a campus is. None if it is not on our list.
 def university(name: str) -> PostcodeResult | None:
-    row = UNIVERSITIES.get(frozenset(telling(name)))
+    row = listed(name)
     return spot_of(row["postcode"]) if row else None
 
 
@@ -194,8 +204,7 @@ def to_university(measure: str, easting: int, northing: int) -> tuple:
     name = measured_to(measure)
     at = university(name)
     if at is None:
-        known = frozenset(telling(name)) in UNIVERSITIES
-        return ("The postcode look-up failed, so we have no figure." if known else f"We do not know where {name} is.",)
+        return ("The postcode look-up failed, so we have no figure." if listed(name) else f"We do not know where {name} is.",)
     return f"{name}, {at.postcode}", round(hypot(easting - at.easting, northing - at.northing)), at.source
 
 

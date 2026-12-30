@@ -114,6 +114,13 @@ const ICONS = {
     <path d="M9.8 5.5h4.4q2 0 2 2v5.7q0 1.8-1.8 1.8H9.6q-1.8 0-1.8-1.8V7.5q0-2 2-2z" fill="${WHITE}"/><path d="M9.2 8h5.6v2.7H9.2z" fill="${INK}"/>
     <circle cx="10" cy="12.8" r=".9" fill="${INK}"/><circle cx="14" cy="12.8" r=".9" fill="${INK}"/>
     <path d="M9.4 16l-1.5 2.3M14.6 16l1.5 2.3" stroke="${WHITE}" stroke-width="1.4" stroke-linecap="round"/>`,
+  bus: `<circle cx="12" cy="12" r="10.8" fill="${WHITE}" stroke="${INK}" stroke-width="1.5"/>
+    <path d="M7.8 5.8h8.4q1.6 0 1.6 1.6v8.4H6.2V7.4q0-1.6 1.6-1.6zM7.4 15.8h2.1v2.1H7.4zM14.5 15.8h2.1v2.1h-2.1z" fill="${INK}"/><path d="M7.8 7.8h8.4v3.7H7.8z" fill="${WHITE}"/>
+    <circle cx="8.9" cy="13.7" r=".9" fill="${WHITE}"/><circle cx="15.1" cy="13.7" r=".9" fill="${WHITE}"/>`,
+  tram: `<circle cx="12" cy="12" r="11" fill="${INK}" stroke="${WHITE}" stroke-width="1.5"/>
+    <path d="M9.4 4.4h5.2M12 4.4v2.2M7.4 18.2h9.2" stroke="${WHITE}" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M9.6 6.6h4.8q1.8 0 1.8 1.8v5.8q0 1.8-1.8 1.8H9.6q-1.8 0-1.8-1.8V8.4q0-1.8 1.8-1.8z" fill="${WHITE}"/><path d="M9.2 8.7h5.6v3H9.2z" fill="${INK}"/>
+    <circle cx="10" cy="13.8" r=".8" fill="${INK}"/><circle cx="14" cy="13.8" r=".8" fill="${INK}"/>`,
   hit: `<circle cx="12" cy="12" r="11" fill="${GREY}" stroke="${WHITE}" stroke-width="1.5"/>${CAR}`,
   // A fatal collision has another shape as well as another colour, for people who cannot see red.
   fatal: `<path d="M12 2.2 22.6 21H1.4z" fill="${RED}" stroke="${WHITE}" stroke-width="1.7" stroke-linejoin="round"/>

@@ -7,6 +7,7 @@ from areabrief.db import get_connection
 from areabrief.schemas import ToolError
 from areabrief.tools import TOOLS
 from areabrief.tools.groceries import MAX_RADIUS_M
+from areabrief.tools.stops import KINDS
 
 # Half the width of the square we load records for, in metres. Wider than the 1 km circle so the map looks full.
 BOX_M = 2600
@@ -19,7 +20,7 @@ POINTS = {
     "stations": f"SELECT easting - %(e)s, northing - %(n)s, name FROM rail_stations WHERE {BOX}",
 }
 
-# The nearest shop and station. Measured, rounded and sorted the way the look-ups do it, so a map always agrees with an answer.
+# The nearest shop, station and stops. Measured, rounded and sorted the way the look-ups do it, so a map always agrees with an answer.
 NEAREST = """
 SELECT easting - %(e)s, northing - %(n)s, {name},
     round(sqrt((easting - %(e)s)::bigint ^ 2 + (northing - %(n)s)::bigint ^ 2))::int AS metres
@@ -28,6 +29,8 @@ FROM {table} ORDER BY metres, {name} LIMIT 1
 SPOTS = {
     "store": NEAREST.format(name="store_name", table="grocery_stores"),
     "station": NEAREST.format(name="name", table="rail_stations"),
+    # There are too many stops to measure them all, so only those in a square around the postcode.
+    **{kind: NEAREST.format(name="name", table=f"transport_stops WHERE kind = '{kind}' AND {BOX}") for kind in KINDS},
 }
 
 
@@ -101,7 +104,7 @@ def around(postcode: str) -> dict | ToolError:
     }
 
 
-# The nearest shop and station of each postcode, with their place on the map. A postcode we do not know is left out.
+# The nearest shop, station and stops of each postcode, with their place on the map. A postcode we do not know is left out.
 def nearest(postcodes: list[str]) -> dict | ToolError:
     found = {}
     try:
@@ -113,9 +116,10 @@ def nearest(postcodes: list[str]) -> dict | ToolError:
                     continue
                 spots = []
                 for kind, sql in SPOTS.items():
-                    x, y, name, metres = conn.execute(sql, {"e": place.easting, "n": place.northing}).fetchone()
-                    # The look-up for shops goes no further than this.
-                    if kind != "store" or metres <= MAX_RADIUS_M:
+                    row = conn.execute(sql, {"e": place.easting, "n": place.northing, "b": MAX_RADIUS_M}).fetchone()
+                    # The look-ups for shops and stops go no further than this.
+                    if row and (kind == "station" or row[3] <= MAX_RADIUS_M):
+                        x, y, name, metres = row
                         spots.append({"kind": kind, "name": name, "metres": metres, "centre": to_lon_lat(place.lat, place.lon, x, y)})
                 found[postcode] = {"postcode": place.postcode, "centre": [place.lon, place.lat], "spots": spots}
     except psycopg.Error:

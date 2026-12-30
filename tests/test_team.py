@@ -302,6 +302,8 @@ def test_challenger_picks_the_closest_deciding_figures():
 # Every way in which the chat writes a need leads to one look-up, with its settings and the field that holds the figure.
 @pytest.mark.parametrize("need, tool, settings, field", [
     ("Distance to the nearest railway station", "nearest_stations", {}, "stations.1.distance_m"),
+    ("Distance to the nearest bus stop", "nearest_stops", {"kind": "bus"}, "stops.1.distance_m"),
+    ("Distance to the nearest tram or underground stop", "nearest_stops", {"kind": "tram"}, "stops.1.distance_m"),
     # As far as we can look, so "none" really means that there is none.
     ("Distance to the nearest grocery store", "nearby_groceries", {"radius_m": 5000}, "stores.1.distance_m"),
     ("Number of grocery stores within 1,500 metres", "nearby_groceries", {"radius_m": 1500}, "total"),

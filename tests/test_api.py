@@ -16,7 +16,7 @@ from areabrief.around import to_lon_lat
 from areabrief.graph.plan import LINKS_FOUND, Rule, Slots, Turn
 from areabrief.homes import Link, PlacesToLook
 from areabrief.schemas import Briefing, ToolError
-from areabrief.tools import TOOLS, groceries, stations
+from areabrief.tools import TEAM_TOOLS, groceries, stations, stops
 from areabrief.tools.postcode import PostcodeResult
 
 client = TestClient(api.app)
@@ -201,7 +201,7 @@ def test_around_facts(monkeypatch):
     assert "Northern Ireland" in around.around("BT1 5GS").error
 
 
-# The map of the chat shows the nearest shop and station. They must be the ones the look-ups give, or the map and the
+# The map of the chat shows the nearest shop, station and stops. They must be the ones the look-ups give, or the map and the
 # words would not agree. The small tables below are temporary, and hide the real ones only for this connection.
 def test_nearest(monkeypatch):
     url = os.environ.get("DATABASE_URL")
@@ -213,28 +213,33 @@ def test_nearest(monkeypatch):
     places = {"ch1 2hu": town, "LL55 4UL": hills, "BT1 5GS": belfast}
     monkeypatch.setitem(around.TOOLS, "lookup_postcode", lambda code: places.get(code, ToolError(error="not found")))
     with psycopg.connect(url) as conn:
-        for module in (around, groceries, stations):
+        for module in (around, groceries, stations, stops):
             monkeypatch.setattr(module, "get_connection", lambda: nullcontext(conn))
         conn.execute("CREATE TEMP TABLE grocery_stores (store_name text, easting int, northing int, retailer text DEFAULT 'x', fascia text, size_band text)")
         conn.execute("CREATE TEMP TABLE rail_stations (name text, easting int, northing int, atco_code text DEFAULT 'x')")
         # Two shops are 30 m away, so the first name counts.
         conn.execute("INSERT INTO grocery_stores VALUES ('Tesco', 340030, 366000), ('Aldi', 340000, 366030), ('Lidl', 340900, 366000)")
         conn.execute("INSERT INTO rail_stations VALUES ('Chester Rail Station', 340300, 366401), ('Bache Rail Station', 340000, 368000)")
+        conn.execute("CREATE TEMP TABLE transport_stops (name text, kind text, easting int, northing int, atco_code text DEFAULT 'x')")
+        # The far tram stop is inside the square we search, and still more than 5 km away.
+        conn.execute("INSERT INTO transport_stops VALUES ('Frodsham Street', 'bus', 340100, 366000), ('Far Tram Stop', 'tram', 344900, 370900)")
 
         found = around.nearest(["ch1 2hu", "LL55 4UL", "BT1 5GS", "ZZ99 9ZZ"])
         assert list(found) == ["ch1 2hu", "LL55 4UL"]
         near, far = found.values()
         assert (near["postcode"], near["centre"]) == ("CH1 2HU", [-2.89, 53.19])
-        shop, station = near["spots"]
+        shop, station, bus = near["spots"]
         assert (shop["kind"], shop["name"], shop["metres"]) == ("store", "Aldi", 30)
         assert (station["kind"], station["name"], station["metres"]) == ("station", "Chester Rail Station", 501)
         assert station["centre"] == to_lon_lat(53.19, -2.89, 300, 401)
+        assert (bus["kind"], bus["name"], bus["metres"]) == ("bus", "Frodsham Street", 100)
         for place, spots in ((town, near["spots"]), (hills, far["spots"])):
             shops = groceries.nearby_groceries(place.easting, place.northing, groceries.MAX_RADIUS_M).stores[:1]
             trains = stations.nearest_stations(place.easting, place.northing, 1).stations
+            buses, trams = (stops.nearest_stops(place.easting, place.northing, kind).stops[:1] for kind in ("bus", "tram"))
             assert [(one["name"], one["metres"]) for one in spots] == [
-                *((one.store_name, one.distance_m) for one in shops), *((one.name, one.distance_m) for one in trains)]
-        # No shop within the distance that the look-up covers. A station always has a nearest one.
+                *((one.store_name, one.distance_m) for one in shops), *((one.name, one.distance_m) for one in [*trains, *buses, *trams])]
+        # No shop or stop within the distance that the look-ups cover. A station always has a nearest one.
         assert [one["kind"] for one in far["spots"]] == ["station"]
 
 
@@ -313,7 +318,7 @@ def test_check(monkeypatch):
 
     monkeypatch.setattr(api, "get_llm", lambda **kwargs: NoAI())
     home = PostcodeResult(postcode="LS6 3DS", easting=1, northing=1, lat=53.8, lon=-1.5, local_authority="Leeds")
-    monkeypatch.setitem(TOOLS, "lookup_postcode", lambda postcode: home)
+    monkeypatch.setitem(TEAM_TOOLS, "lookup_postcode", lambda postcode: home)
     lines = client.post("/check", json=CONFIRMED).text.splitlines()
     place, writing, answer = [json.loads(line) for line in lines]
     assert (place["event"], place["place"]["result"]) == ("place", "fits")

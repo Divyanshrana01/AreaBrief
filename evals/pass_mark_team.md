@@ -35,3 +35,10 @@ What to know when reading the result:
   2026-12-29 are used, because nothing in it has changed.
 - **What to know when reading the result:** every need in these questions uses a fixed wording. So this test no longer says
   anything about the AI scouts and the challenger. Their last scores are those of `team_v1`.
+
+## team_v3, written on 2026-12-30 before its first run
+
+- **What changed:** the team can also measure the distance to the nearest bus stop and to the nearest tram or underground
+  stop. Nothing changed in how it handles the other needs.
+- **Same questions, same right answers, same pass mark.** No question asks for a bus or a tram stop. So this run only shows
+  that nothing else broke. The new look-ups have their own tests, and were compared with the government's file by hand.

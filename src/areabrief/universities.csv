@@ -1,164 +1,224 @@
-name,postcode
-Abertay University,DD1 1HG
-Aberystwyth University,SY23 3FL
-Anglia Ruskin University,CM1 1SQ
-Arts University Bournemouth,BH12 5HH
-Arts University Plymouth,PL4 8AT
-Aston University,B4 7ET
-Bangor University,LL57 2DG
-Bath Spa University,BA2 9BN
-Birkbeck University of London,WC1E 7HX
-Birmingham City University,B5 5JU
-Birmingham Newman University,B32 3NT
-Bishop Grosseteste University,LN1 3DY
-Bournemouth University,BH12 5BB
-Brunel University London,UB8 3PH
-Buckinghamshire New University,HP11 2JZ
-Canterbury Christ Church University,CT1 1QU
-Cardiff Metropolitan University,CF5 2YB
-Cardiff University,CF10 3AT
-City St George's University of London,EC1V 0HB
-City University London,EC1V 0HB
-Courtauld Institute of Art,WC2R 0RN
-Coventry University,CV1 5FB
-Cranfield University,MK43 0AL
-De Montfort University,LE1 9BH
-Durham University,DH1 3LE
-Edge Hill University,L39 4QP
-Edinburgh Napier University,EH11 4BN
-Falmouth University,TR11 4RH
-Glasgow Caledonian University,G4 0BA
-Glasgow School of Art,G3 6RQ
-Goldsmiths University of London,SE14 6NW
-Guildhall School of Music and Drama,EC2Y 8DT
-Harper Adams University,TF10 8NB
-Heriot-Watt University,EH14 4AS
-Imperial College London,SW7 2AZ
-Institute of Cancer Research,SW3 6JB
-Keele University,ST5 5BG
-King's College London,SE1 8WA
-Kingston University,KT1 1LQ
-Lancaster University,LA1 4YW
-Leeds Arts University,LS2 9AQ
-Leeds Beckett University,LS1 3HE
-Leeds Conservatoire,LS2 7PD
-Leeds Trinity University,LS18 5HD
-Lincoln Bishop University,LN1 3DY
-Liverpool Hope University,L16 9JD
-Liverpool Institute for Performing Arts,L1 9HF
-Liverpool John Moores University,L3 5UX
-London Business School,NW1 4SA
-London Metropolitan University,N7 8DB
-London School of Economics,WC2A 2AD
-London School of Economics and Political Science,WC2A 2AD
-London School of Hygiene & Tropical Medicine,WC1E 7HT
-London South Bank University,SE1 0AA
-Loughborough University,LE11 3TU
-Manchester Metropolitan University,M15 6BH
-Middlesex University,NW4 4BT
-Newcastle University,NE1 7RU
-Northumbria University,NE1 8ST
-Norwich University of the Arts,NR2 4SN
-Nottingham Trent University,NG1 4BU
-Open University,MK7 6AA
-Oxford Brookes University,OX3 0BP
-Plymouth Marjon University,PL6 8BH
-Queen Margaret University,EH21 6UU
-Queen Mary University of London,E1 4NS
-Ravensbourne University London,SE10 0EW
-Robert Gordon University,AB10 7QB
-Rose Bruford College,DA15 9DF
-Royal Academy of Music,NW1 5HT
-Royal Agricultural University,GL7 6JS
-Royal Central School of Speech and Drama,NW3 3HY
-Royal College of Art,SW7 2EU
-Royal College of Music,SW7 2BS
-Royal Conservatoire of Scotland,G2 3DB
-Royal Holloway,TW20 0EX
-Royal Holloway University of London,TW20 0EX
-Royal Northern College of Music,M13 9RD
-Royal Veterinary College,NW1 0TU
-Scotland's Rural College,EH9 3JG
-Sheffield Hallam University,S1 1WB
-SOAS University of London,WC1H 0XG
-Solent University,SO14 0YN
-Southampton Solent University,SO14 0YN
-St George's University of London,SW17 0RE
-St Mary's University Twickenham,TW1 4SX
-Swansea University,SA2 8PP
-Teesside University,TS1 3BA
-Trinity Laban,SE8 3DZ
-Trinity Laban Conservatoire of Music and Dance,SE8 3DZ
-University College Birmingham,B3 1JB
-University College London,WC1E 6BT
-University for the Creative Arts,GU9 7DS
-University of Aberdeen,AB24 3FX
-University of Bath,BA2 7AY
-University of Bedfordshire,LU1 3JU
-University of Birmingham,B15 2TT
-University of Bolton,BL3 5AB
-University of Bradford,BD7 1DP
-University of Brighton,BN2 4AT
-University of Bristol,BS8 1QU
-University of Buckingham,MK18 1EG
-University of Cambridge,CB2 1TN
-University of Central Lancashire,PR1 2HE
-University of Chester,CH1 4BJ
-University of Chichester,PO19 6PE
-University of Cumbria,CA1 2HH
-University of Derby,DE22 1GB
-University of Dundee,DD1 4HN
-University of East Anglia,NR4 7TJ
-University of East London,E16 2RD
-University of Edinburgh,EH8 9YL
-University of Essex,CO4 3SQ
-University of Exeter,EX4 4QJ
-University of Glasgow,G12 8QQ
-University of Gloucestershire,GL50 2RH
-University of Greater Manchester,BL3 5AB
-University of Greenwich,SE10 9LS
-University of Hertfordshire,AL10 9AB
-University of Huddersfield,HD1 3DH
-University of Hull,HU6 7RX
-University of Kent,CT2 7NZ
-University of Lancashire,PR1 2HE
-University of Leeds,LS2 9JT
-University of Leicester,LE1 7RH
-University of Lincoln,LN6 7TS
-University of Liverpool,L69 7ZX
-University of London,WC1E 7HU
-University of Manchester,M13 9PL
-University of Northampton,NN1 5PH
-University of Nottingham,NG7 2RD
-University of Oxford,OX1 2JD
-University of Plymouth,PL4 8AA
-University of Portsmouth,PO1 2EG
-University of Reading,RG6 6UR
-University of Roehampton,SW15 5PJ
-University of Salford,M5 4WT
-University of Sheffield,S10 2TN
-University of South Wales,CF37 1DL
-University of Southampton,SO17 1BJ
-University of St Andrews,KY16 9AJ
-University of Staffordshire,ST4 2DE
-University of Stirling,FK9 4LA
-University of Strathclyde,G1 1XQ
-University of Suffolk,IP4 1QJ
-University of Sunderland,SR1 3SD
-University of Surrey,GU2 7XH
-University of Sussex,BN1 9RH
-University of the Arts London,WC1V 7EY
-University of the Highlands and Islands,IV3 5SQ
-University of the West of England,BS16 1QY
-University of the West of Scotland,PA1 2BE
-University of Wales Trinity Saint David,SA31 3EP
-University of Warwick,CV4 8UW
-University of West London,W5 5RF
-University of Westminster,W1B 2HW
-University of Winchester,SO22 4NR
-University of Wolverhampton,WV1 1LY
-University of Worcester,WR2 6AJ
-University of York,YO10 5DD
-UWE Bristol,BS16 1QY
-Wrexham University,LL11 2AW
-York St John University,YO31 7EX
+name,postcode,town
+Abertay University,DD1 1HG,Dundee
+Aberystwyth University,SY23 3FL,Aberystwyth
+Anglia Ruskin University,CM1 1SQ,Chelmsford
+Anglia Ruskin University Cambridge,CB1 1PT,Cambridge
+Anglia Ruskin University Chelmsford,CM1 1SQ,Chelmsford
+Anglia Ruskin University Peterborough,PE1 5BW,Peterborough
+Arts University Bournemouth,BH12 5HH,Bournemouth
+Arts University Plymouth,PL4 8AT,Plymouth
+Aston University,B4 7ET,Birmingham
+Bangor University,LL57 2DG,Bangor
+Bath Spa University,BA2 9BN,Bath
+Birkbeck University of London,WC1E 7HX,London
+Birmingham City University,B5 5JU,Birmingham
+Birmingham Newman University,B32 3NT,Birmingham
+Bishop Grosseteste University,LN1 3DY,Lincoln
+Bournemouth University,BH12 5BB,Bournemouth
+Brunel University London,UB8 3PH,London
+Buckinghamshire New University,HP11 2JZ,High Wycombe
+Canterbury Christ Church University,CT1 1QU,Canterbury
+Cardiff Metropolitan University,CF5 2YB,Cardiff
+Cardiff University,CF10 3AT,Cardiff
+City St George's University of London,EC1V 0HB,London
+City University London,EC1V 0HB,London
+Courtauld Institute of Art,WC2R 0RN,London
+Coventry University,CV1 5FB,Coventry
+Cranfield University,MK43 0AL,Bedford
+De Montfort University,LE1 9BH,Leicester
+Durham University,DH1 3LE,Durham
+Edge Hill University,L39 4QP,Ormskirk
+Edinburgh Napier University,EH11 4BN,Edinburgh
+Falmouth University,TR11 4RH,Falmouth
+Glasgow Caledonian University,G4 0BA,Glasgow
+Glasgow School of Art,G3 6RQ,Glasgow
+Goldsmiths University of London,SE14 6NW,London
+Guildhall School of Music and Drama,EC2Y 8DT,London
+Harper Adams University,TF10 8NB,"Newport, Shropshire"
+Heriot-Watt University,EH14 4AS,Edinburgh
+Imperial College London,SW7 2AZ,London
+Institute of Cancer Research,SW3 6JB,London
+Keele University,ST5 5BG,Newcastle-under-Lyme
+King's College London,SE1 8WA,London
+King's College London Denmark Hill,SE5 8AF,London
+King's College London Guy's,SE1 1UL,London
+King's College London Strand,WC2R 2LS,London
+King's College London Waterloo,SE1 8WA,London
+Kingston University,KT1 1LQ,Kingston upon Thames
+Kingston University Kingston Hill,KT2 7LB,Kingston upon Thames
+Kingston University Knights Park,KT1 2QJ,Kingston upon Thames
+Kingston University Penrhyn Road,KT1 2EE,Kingston upon Thames
+Kingston University Roehampton Vale,SW15 3DW,London
+Lancaster University,LA1 4YW,Lancaster
+Leeds Arts University,LS2 9AQ,Leeds
+Leeds Beckett University,LS1 3HE,Leeds
+Leeds Beckett University City,LS1 3HE,Leeds
+Leeds Beckett University Headingley,LS6 3QS,Leeds
+Leeds Conservatoire,LS2 7PD,Leeds
+Leeds Trinity University,LS18 5HD,Leeds
+Lincoln Bishop University,LN1 3DY,Lincoln
+Liverpool Hope University,L16 9JD,Liverpool
+Liverpool Institute for Performing Arts,L1 9HF,Liverpool
+Liverpool John Moores University,L3 5UX,Liverpool
+London Business School,NW1 4SA,London
+London Metropolitan University,N7 8DB,London
+London School of Economics,WC2A 2AD,London
+London School of Economics and Political Science,WC2A 2AD,London
+London School of Hygiene & Tropical Medicine,WC1E 7HT,London
+London South Bank University,SE1 0AA,London
+Loughborough University,LE11 3TU,Loughborough
+Manchester Metropolitan University,M15 6BH,Manchester
+Middlesex University,NW4 4BT,London
+Newcastle University,NE1 7RU,Newcastle upon Tyne
+Northumbria University,NE1 8ST,Newcastle upon Tyne
+Northumbria University City,NE1 8ST,Newcastle upon Tyne
+Northumbria University Coach Lane,NE7 7XA,Newcastle upon Tyne
+Norwich University of the Arts,NR2 4SN,Norwich
+Nottingham Trent University,NG1 4BU,Nottingham
+Nottingham Trent University Brackenhurst,NG25 0QF,Southwell
+Nottingham Trent University City,NG1 4BU,Nottingham
+Nottingham Trent University Clifton,NG11 8NS,Nottingham
+Open University,MK7 6AA,Milton Keynes
+Oxford Brookes University,OX3 0BP,Oxford
+Plymouth Marjon University,PL6 8BH,Plymouth
+Queen Margaret University,EH21 6UU,Edinburgh
+Queen Mary University of London,E1 4NS,London
+Ravensbourne University London,SE10 0EW,London
+Robert Gordon University,AB10 7QB,Aberdeen
+Rose Bruford College,DA15 9DF,London
+Royal Academy of Music,NW1 5HT,London
+Royal Agricultural University,GL7 6JS,Cirencester
+Royal Central School of Speech and Drama,NW3 3HY,London
+Royal College of Art,SW7 2EU,London
+Royal College of Music,SW7 2BS,London
+Royal Conservatoire of Scotland,G2 3DB,Glasgow
+Royal Holloway,TW20 0EX,Egham
+Royal Holloway University of London,TW20 0EX,Egham
+Royal Northern College of Music,M13 9RD,Manchester
+Royal Veterinary College,NW1 0TU,London
+Scotland's Rural College,EH9 3JG,Edinburgh
+Sheffield Hallam University,S1 1WB,Sheffield
+Sheffield Hallam University City,S1 1WB,Sheffield
+Sheffield Hallam University Collegiate,S10 2BP,Sheffield
+SOAS University of London,WC1H 0XG,London
+Solent University,SO14 0YN,Southampton
+Southampton Solent University,SO14 0YN,Southampton
+St George's University of London,SW17 0RE,London
+St Mary's University Twickenham,TW1 4SX,London
+Swansea University,SA2 8PP,Swansea
+Swansea University Bay,SA1 8EN,Swansea
+Swansea University Singleton Park,SA2 8PP,Swansea
+Teesside University,TS1 3BA,Middlesbrough
+Trinity Laban,SE8 3DZ,London
+Trinity Laban Conservatoire of Music and Dance,SE8 3DZ,London
+University College Birmingham,B3 1JB,Birmingham
+University College London,WC1E 6BT,London
+University College London East,E20 2AE,London
+University for the Creative Arts,GU9 7DS,Farnham
+University of Aberdeen,AB24 3FX,Aberdeen
+University of Bath,BA2 7AY,Bath
+University of Bedfordshire,LU1 3JU,Luton
+University of Birmingham,B15 2TT,Birmingham
+University of Bolton,BL3 5AB,Bolton
+University of Bradford,BD7 1DP,Bradford
+University of Brighton,BN2 4AT,Brighton
+University of Brighton Falmer,BN1 9PH,Brighton
+University of Brighton Moulsecoomb,BN2 4AT,Brighton
+University of Bristol,BS8 1QU,Bristol
+University of Buckingham,MK18 1EG,Buckingham
+University of Cambridge,CB2 1TN,Cambridge
+University of Central Lancashire,PR1 2HE,Preston
+University of Chester,CH1 4BJ,Chester
+University of Chester Exton Park,CH1 4BJ,Chester
+University of Chester Queen's Park,CH4 7AD,Chester
+University of Chester Wheeler,CH1 1SL,Chester
+University of Chichester,PO19 6PE,Chichester
+University of Cumbria,CA1 2HH,Carlisle
+University of Cumbria Ambleside,LA22 9BB,Ambleside
+University of Cumbria Carlisle,CA1 2HH,Carlisle
+University of Cumbria Lancaster,LA1 3JD,Lancaster
+University of Derby,DE22 1GB,Derby
+University of Dundee,DD1 4HN,Dundee
+University of East Anglia,NR4 7TJ,Norwich
+University of East London,E16 2RD,London
+University of East London Docklands,E16 2RD,London
+University of East London Stratford,E15 4LZ,London
+University of Edinburgh,EH8 9YL,Edinburgh
+University of Essex,CO4 3SQ,Colchester
+University of Essex Colchester,CO4 3SQ,Colchester
+University of Essex Loughton,IG10 3RY,Loughton
+University of Essex Southend,SS1 1LW,Southend-on-Sea
+University of Exeter,EX4 4QJ,Exeter
+University of Exeter Penryn,TR10 9FE,Penryn
+University of Exeter St Luke's,EX1 2LU,Exeter
+University of Glasgow,G12 8QQ,Glasgow
+University of Gloucestershire,GL50 2RH,Cheltenham
+University of Gloucestershire City,GL1 1AW,Gloucester
+University of Gloucestershire Francis Close Hall,GL50 4AZ,Cheltenham
+University of Gloucestershire Oxstalls,GL2 9HW,Gloucester
+University of Gloucestershire Park,GL50 2RH,Cheltenham
+University of Greater Manchester,BL3 5AB,Bolton
+University of Greenwich,SE10 9LS,London
+University of Greenwich Avery Hill,SE9 2UG,London
+University of Greenwich Medway,ME4 4TB,Chatham
+University of Hertfordshire,AL10 9AB,Hatfield
+University of Huddersfield,HD1 3DH,Huddersfield
+University of Hull,HU6 7RX,Hull
+University of Kent,CT2 7NZ,Canterbury
+University of Kent Canterbury,CT2 7NZ,Canterbury
+University of Kent Medway,ME4 4AG,Chatham
+University of Lancashire,PR1 2HE,Preston
+University of Leeds,LS2 9JT,Leeds
+University of Leicester,LE1 7RH,Leicester
+University of Lincoln,LN6 7TS,Lincoln
+University of Liverpool,L69 7ZX,Liverpool
+University of London,WC1E 7HU,London
+University of Manchester,M13 9PL,Manchester
+University of Northampton,NN1 5PH,Northampton
+University of Nottingham,NG7 2RD,Nottingham
+University of Nottingham Jubilee,NG8 1BB,Nottingham
+University of Nottingham Sutton Bonington,LE12 5RD,Loughborough
+University of Oxford,OX1 2JD,Oxford
+University of Plymouth,PL4 8AA,Plymouth
+University of Portsmouth,PO1 2EG,Portsmouth
+University of Reading,RG6 6UR,Reading
+University of Roehampton,SW15 5PJ,London
+University of Salford,M5 4WT,Salford
+University of Salford Frederick Road,M6 6PU,Salford
+University of Salford MediaCity,M50 2HE,Salford
+University of Salford Peel Park,M5 4WT,Salford
+University of Sheffield,S10 2TN,Sheffield
+University of South Wales,CF37 1DL,Pontypridd
+University of South Wales Cardiff,CF24 2FN,Cardiff
+University of South Wales Newport,NP20 2BP,Newport
+University of South Wales Treforest,CF37 1DL,Pontypridd
+University of Southampton,SO17 1BJ,Southampton
+University of St Andrews,KY16 9AJ,St Andrews
+University of Staffordshire,ST4 2DE,Stoke-on-Trent
+University of Stirling,FK9 4LA,Stirling
+University of Strathclyde,G1 1XQ,Glasgow
+University of Suffolk,IP4 1QJ,Ipswich
+University of Sunderland,SR1 3SD,Sunderland
+University of Surrey,GU2 7XH,Guildford
+University of Sussex,BN1 9RH,Brighton
+University of the Arts London,WC1V 7EY,London
+University of the Highlands and Islands,IV3 5SQ,Inverness
+University of the West of England,BS16 1QY,Bristol
+University of the West of England Frenchay,BS16 1QY,Bristol
+University of the West of England Glenside,BS16 1DD,Bristol
+University of the West of Scotland,PA1 2BE,Paisley
+University of Wales Trinity Saint David,SA31 3EP,Carmarthen
+University of Warwick,CV4 8UW,Coventry
+University of West London,W5 5RF,London
+University of Westminster,W1B 2HW,London
+University of Westminster Cavendish,W1W 6UW,London
+University of Westminster Harrow,HA1 3TP,London
+University of Westminster Marylebone,NW1 5LS,London
+University of Westminster Regent Street,W1B 2HW,London
+University of Winchester,SO22 4NR,Winchester
+University of Wolverhampton,WV1 1LY,Wolverhampton
+University of Worcester,WR2 6AJ,Worcester
+University of York,YO10 5DD,York
+UWE Bristol,BS16 1QY,Bristol
+Wrexham University,LL11 2AW,Wrexham
+York St John University,YO31 7EX,York

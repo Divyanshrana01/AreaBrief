@@ -5,6 +5,7 @@ from areabrief.tools.groceries import nearby_groceries
 from areabrief.tools.postcode import lookup_postcode
 from areabrief.tools.sale_prices import get_sale_prices
 from areabrief.tools.stations import nearest_stations
+from areabrief.tools.stops import nearest_stops
 
 # Tool name -> function. The LLM asks for a tool by name, and this finds the function to run.
 TOOLS = {
@@ -18,3 +19,6 @@ TOOLS = {
         nearby_groceries,
     ]
 }
+# The team that checks homes can also measure to bus and tram stops. The agent that answers questions cannot:
+# its test questions were written without that look-up.
+TEAM_TOOLS = TOOLS | {"nearest_stops": nearest_stops}

@@ -22,7 +22,7 @@ from areabrief.graph.plan import Listing, Rule
 from areabrief.graph.team import Fact
 from areabrief.homes import Link, PlacesToLook
 from areabrief.schemas import Briefing, Finding
-from areabrief.tools import TOOLS
+from areabrief.tools import TEAM_TOOLS
 from areabrief.tools.postcode import PostcodeResult
 
 BROWSER = os.environ.get("TEST_BROWSER", "chrome")
@@ -30,9 +30,11 @@ MAP_LIBRARY = "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=700, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most", limit=1000, unit="metres")
+BUS = STATION.model_copy(update={"measure": "Distance to the nearest bus stop", "limit": 400})
 CHESTER, NORTH, UNIVERSITY = [-2.8921, 53.1924], [-2.8915, 53.1967], [-2.8993, 53.2003]
 SPOTS = [{"kind": "store", "name": "Tesco Chester", "metres": 162, "centre": [-2.8914, 53.1910]},
-         {"kind": "station", "name": "Chester Rail Station", "metres": 961, "centre": [-2.8796, 53.1967]}]
+         {"kind": "station", "name": "Chester Rail Station", "metres": 961, "centre": [-2.8796, 53.1967]},
+         {"kind": "bus", "name": "Hoole Way", "metres": 48, "centre": [-2.8917, 53.1927]}]
 # What the front page gets for one postcode: the same shape as /around, with one record of each kind.
 AROUND = {
     "postcode": "CH1 2HU", "local_authority": "Cheshire West and Chester", "easting": 340494, "northing": 366521, "centre": CHESTER,
@@ -124,7 +126,7 @@ def pretend_records(monkeypatch):
         lon, lat = CHESTER if postcode == "CH1 2HU" else NORTH
         return PostcodeResult(postcode=postcode, easting=1, northing=1, lat=lat, lon=lon, local_authority="Cheshire West and Chester")
 
-    monkeypatch.setitem(TOOLS, "lookup_postcode", look_up)
+    monkeypatch.setitem(TEAM_TOOLS, "lookup_postcode", look_up)
     monkeypatch.setattr(api, "around", lambda code: AROUND | {"postcode": code})
     monkeypatch.setattr(api, "nearest", lambda codes: {code: {"postcode": code, "centre": CHESTER, "spots": SPOTS} for code in codes})
     monkeypatch.setattr(api, "town_of", lambda where: where)
@@ -166,28 +168,30 @@ def fits_the_screen(page) -> bool:
 # The goal of the whole project: say what you need, and see the rooms that fit in a list and on a map.
 @pytest.mark.parametrize("width", (1280, 375))
 def test_search_shows_the_homes_on_a_map(visit, monkeypatch, width):
-    pretend_ai(monkeypatch, needs=[needs(RENT, STATION, about_you=["Student"], where="Chester")])
+    pretend_ai(monkeypatch, needs=[needs(RENT, STATION, BUS, about_you=["Student"], where="Chester")])
+    bus = Fact(rule=3, result="fits", label="Nearest bus stop", value=48, source="NaPTAN")
     near = Fact(rule=2, result="fits", label="Nearest railway station", value=961, source="NaPTAN")
     far = Fact(rule=2, result="misses", label="Nearest railway station", value=1820, source="NaPTAN")
     monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(
-        homes=[rooms("Alexander House", 612, "CH1 2HU", CHESTER, [near]), rooms("Garden Lane", 650, "CH1 4LL", NORTH, [far])],
+        homes=[rooms("Alexander House", 612, "CH1 2HU", CHESTER, [near, bus]), rooms("Garden Lane", 650, "CH1 4LL", NORTH, [far, bus])],
         fitting=1, left_out=2, cheapest=780, sites=["a.example"]))
     page = visit("/listings", width)
-    send(page, "I'm a student looking in Chester, up to £700 a month, a station within 1 km")
+    send(page, "I'm a student looking in Chester, up to £700 a month, a station within 1 km and a bus stop within 400 m")
 
     expect(page.get_by_role("heading", name="1 building fits what you need in Chester")).to_be_visible()
     expect(page.locator(".homes li")).to_have_count(2)
     expect(page.locator(".homes li").first).to_contain_text("£612 a month")
-    expect(page.locator(".homes li").first).to_contain_text("961\u00a0m, Chester")
+    expect(page.locator(".homes li").first).to_contain_text("961\u00a0m, Chester. Nearest bus stop: 48\u00a0m, Hoole Way")
     # The map is there, it has finished loading, and it has a pin for both homes and for the university.
     expect(page.locator(".town canvas")).to_be_visible()
     page.wait_for_function("maps.at(-1).map.loaded()")
     expect(page.locator(".pin")).to_have_count(3)
     expect(page.locator(".pin.here")).to_contain_text("University of Chester")
-    # A press on the second home leaves only that one, with its nearest station. Nobody asked for shops, so there are none.
+    expect(page.get_by_text("Only the nearest railway station and bus stop are shown, in a straight line, from NaPTAN (DfT).")).to_be_visible()
+    # A press on the second home leaves only that one, with its nearest station and bus stop. Nobody asked for shops, so there are none.
     page.get_by_role("button", name="2", exact=True).click()
     expect(page.locator(".pin:not([hidden])")).to_have_count(1)
-    expect(page.locator(".spot span")).to_have_text(["961\u00a0mChester station"])
+    expect(page.locator(".spot span")).to_have_text(["961\u00a0mChester station", "48\u00a0mHoole Way bus stop"])
     # Other websites are offered too, and the box is empty and ready for the next message.
     expect(page.get_by_text("More websites to look at")).to_be_visible()
     expect(page.get_by_label("Your message")).to_have_value("")

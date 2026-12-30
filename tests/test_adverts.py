@@ -13,7 +13,7 @@ from areabrief.adverts import (
 )
 from areabrief.graph.plan import ROOMS_FOUND, Rule, Slots
 from areabrief.schemas import ToolError
-from areabrief.tools import TOOLS
+from areabrief.tools import TEAM_TOOLS
 from areabrief.tools.postcode import PostcodeResult
 from areabrief.tools.sale_prices import SalePricesResult, YearStats
 from areabrief.tools.stations import Station, StationsResult
@@ -51,7 +51,7 @@ def web(monkeypatch):
     monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M6 5JT") if name in ("Salford", "X1 Chapel Street") else None)
     monkeypatch.setattr(adverts, "centre_of", lambda where: place("M6 5JT"))
     monkeypatch.setattr(adverts, "town_of", lambda where: "Salford")
-    monkeypatch.setitem(TOOLS, "nearest_stations", lambda easting, northing: StationsResult(
+    monkeypatch.setitem(TEAM_TOOLS, "nearest_stations", lambda easting, northing: StationsResult(
         easting=easting, northing=northing, stations=[Station(name="Salford Crescent Rail Station", atco_code="1", distance_m=fake.metres)]))
     return fake
 
@@ -173,10 +173,10 @@ def test_every_need_is_measured(web, monkeypatch):
     def prices(postcode_sector, years, property_type):
         return SalePricesResult(sector=postcode_sector, years=[YearStats(year=2025, sales=9, median=150_000, min=1, max=2)], property_type=None)
 
-    monkeypatch.setitem(TOOLS, "get_sale_prices", prices)
+    monkeypatch.setitem(TEAM_TOOLS, "get_sale_prices", prices)
     asked = []
-    monkeypatch.setitem(TOOLS, "get_crime", lambda **where: asked.append(where) or ToolError(error="timeout"))
-    monkeypatch.setitem(TOOLS, "nearby_groceries", lambda **where: ToolError(error="timeout"))
+    monkeypatch.setitem(TEAM_TOOLS, "get_crime", lambda **where: asked.append(where) or ToolError(error="timeout"))
+    monkeypatch.setitem(TEAM_TOOLS, "nearby_groceries", lambda **where: ToolError(error="timeout"))
     needs = [("Median sale price in 2025", "£"), ("Recorded crimes in the latest 12 months", ""), ("Number of grocery stores within 800 metres", ""), ("Pubs nearby", "")]
     rules = [Rule(about="place", measure=words, compare="at most", limit=140_000, unit=unit) for words, unit in needs]
     home = find_homes(web, Slots(where="Salford", rules=rules)).homes[0]

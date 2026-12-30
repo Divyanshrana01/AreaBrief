@@ -9,6 +9,7 @@ from areabrief.citations import CitationCheck, _as_number
 from areabrief.schemas import Briefing, FieldBriefing, FieldFinding
 from areabrief.toollog import ToolCall, ToolLog
 from areabrief.tools.sale_prices import ALL_YEARS
+from areabrief.tools.stops import KINDS
 
 # A postcode or the start of one: "CH1", "CH1 2", "CH1 2HU". Its digits are not figures.
 PLACE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?(\s*\d([A-Z]{2})?)?\b", re.IGNORECASE)
@@ -98,6 +99,10 @@ def _label(call: ToolCall, field: str, log: ToolLog) -> tuple[str, str | None, s
         if last == "distance_m":
             name = result["stations"][int(parts[1]) - 1]["name"]
             return f"Straight-line distance from {_place(call, log)} to {name}", "m", set()
+
+    if call.tool == "nearest_stops" and parts[0] == "stops" and last == "distance_m":
+        name = result["stops"][int(parts[1]) - 1]["name"]
+        return f"Straight-line distance from {_place(call, log)} to {name}, a {KINDS[result['kind']]}", "m", set()
 
     if call.tool == "nearby_groceries":
         if field == "total":

@@ -47,6 +47,14 @@ def test_the_university_set():
     assert [task["id"] for task in UNI if any("order" in turn for turn in task["turns"])] == ["order_01"]
 
 
+# The distance to a bus stop, a tram stop and a station are three different needs.
+def test_stops_are_not_stations():
+    kinds = ["bus stop", "tram or underground stop", "railway station"]
+    rules = [STATION.model_copy(update={"measure": f"Distance to the nearest {kind}"}) for kind in kinds]
+    right = ["bus stop: at most 1000", "tram stop: at most 1000", "station: at most 1000"]
+    assert compare(right, Slots(rules=rules)) == {"right": ["bus stop", "tram stop", "station"], "missed": [], "invented": []}
+
+
 # The worked example: 2 slots right, 1 invented, 1 missed.
 def test_one_wrong_slot():
     slots = Slots(where="Chester", rules=[RENT, STATION.model_copy(update={"limit": 500})])

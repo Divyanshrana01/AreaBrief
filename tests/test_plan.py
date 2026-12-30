@@ -122,6 +122,30 @@ def test_weekly_budget():
     assert slots.rules[0].text == "Rent: at most £650 a month" and slots.ours == []
 
 
+# Someone who gave their budget by the week means a week again when they only say a new number.
+def test_a_weekly_budget_stays_weekly():
+    said = "They said: Room, £110 a week\nWe said: Got it: Rent: at most £477 a month."
+
+    def rent(message, limit, history=said, unit="£ a month"):
+        changed = RENT.model_copy(update={"limit": limit, "unit": unit})
+        old = Slots(rules=[RENT.model_copy(update={"limit": 477})])
+        return plan.chat(FakeLLM([needs((1, changed))]), old, message, "", "", history).slots.rules[0].limit
+
+    assert rent("£120 is ok", 120) == 520 and rent("£120 is ok", 120, unit="£ a week") == 520
+    # The number itself can show that it is for a month now, and so can their words.
+    assert rent("500 is ok", 500) == 500 and rent("£120 a month then", 120) == 120
+    # Nobody spoke of weeks, or only we did.
+    assert rent("£120 is ok", 120, "They said: Room, £477 a month\nWe said: that is £110 a week") == 120
+
+
+# "Half a mile" is 804.5 metres. Half a metre says nothing, so distances are whole numbers.
+def test_distances_are_whole_metres():
+    half = Rule(**STATION.model_dump(exclude={"text"}) | {"limit": 804.5})
+    assert half.limit == 804 and "804 metres" in half.text
+    turn = plan.chat(FakeLLM([needs(half)]), Slots(), "half a mile from a station")
+    assert turn.slots.ours == []
+
+
 # Numbers the user did not type are marked, and stay marked or unmarked in later turns.
 def test_numbers_we_chose_are_marked():
     shops = Rule(about="place", measure="Number of grocery stores within 800 metres", compare="at least", limit=3, unit="")
@@ -342,6 +366,8 @@ def test_a_change_is_about_the_last_results():
     ("Distance to the University of Liverpool John Moores University", "Distance to Liverpool John Moores University"),
     ("distance to Chester University", "Distance to the University of Chester"),
     ("Distance to the University College London", "Distance to University College London"),
+    ("Distance to the University of Salford MediaCity campus", "Distance to the University of Salford MediaCity"),
+    ("Distance to the MediaCity campus of the University of Salford", "Distance to the University of Salford MediaCity"),
     ("Distance to Hogwarts", "Distance to Hogwarts"),
     ("Distance to the nearest railway station", "Distance to the nearest railway station"),
 ])
@@ -361,6 +387,54 @@ def test_an_unknown_university_is_sent_back_once():
     llm = FakeLLM([needs(UNI.model_copy(update={"measure": "Distance to UCL"})), needs(UNI)])
     plan.chat(llm, Slots(where="London"), "within 3 km of ucl")
     assert 'no address for "UCL". Write the full name of that university. If' in llm.seen[NeedsRead][1]
+    # With a campus that is not on the list, the names that share the most words come first.
+    llm = FakeLLM([needs(UNI.model_copy(update={"measure": "Distance to Leeds Beckett University Sky campus"})), needs(UNI)])
+    plan.chat(llm, Slots(where="Leeds"), "within 3 km of beckett, sky campus")
+    assert ", like Leeds Beckett University or Leeds Beckett University City or" in llm.seen[NeedsRead][1]
+
+
+def near(name, limit=1000):
+    return Rule(about="place", measure=f"Distance to {name}", compare="at most", limit=limit, unit="metres")
+
+
+# The town of a university is on our list, so nobody has to name it. Then the search for homes can start.
+def test_the_town_comes_from_the_university():
+    turn = plan.chat(FakeLLM([needs(near("Northumbria University"))]), Slots(rules=[RENT]), "It's Northumbria")
+    assert turn.slots.where == "Newcastle upon Tyne" and turn.steps == ["places"]
+    assert "looking in Newcastle upon Tyne" in turn.reply
+    # A campus can be in another town than the university.
+    turn = plan.chat(FakeLLM([needs(near("the University of Exeter Penryn"))]), Slots(), "near the Penryn campus")
+    assert turn.slots.where == "Penryn"
+    # The town they name themselves counts, and so does taking a town away.
+    assert plan.chat(FakeLLM([needs(UNI, where="Wrexham")]), Slots(), "live in Wrexham, near Chester uni").slots.where == "Wrexham"
+    old = Slots(where="Chester", rules=[UNI])
+    assert plan.chat(FakeLLM([needs(where="")]), old, "not Chester").slots.where == ""
+
+
+# With another university the town moves along, but not away from a town that they chose themselves.
+def test_the_town_moves_with_the_university():
+    trent, derby = near("Nottingham Trent University"), near("the University of Derby")
+
+    def town(old_town, message="going to Derby uni instead", **found):
+        old = Slots(where=old_town, rules=[trent])
+        return plan.chat(FakeLLM([needs((1, derby), **found)]), old, message).slots.where
+
+    assert town("Nottingham") == "Derby" and town("Leicester") == "Leicester"
+    # The AI may repeat the old town, which says nothing. It counts if they said it.
+    assert town("Nottingham", where="Nottingham") == "Derby"
+    assert town("Nottingham", "Derby uni now, but I stay in Nottingham", where="Nottingham") == "Nottingham"
+    # Another distance to the same university moves nothing.
+    old = Slots(where="Nottingham", rules=[trent])
+    assert plan.chat(FakeLLM([needs((1, near("Nottingham Trent University", 500)))]), old, "500 m").slots.where == "Nottingham"
+
+
+# Someone who checks a home they found did not ask for new ones, so a university in their needs starts no search.
+def test_a_university_starts_no_search_next_to_a_home():
+    old = Slots(rules=[RENT], listings=[FLAT])
+    turn = plan.chat(FakeLLM([needs(UNI)], [listings()]), old, "and within 3 km of Chester uni")
+    assert turn.slots.where == "" and turn.steps == ["check"]
+    turn = plan.chat(FakeLLM([needs(UNI, look=True)], [listings()]), old, "find me others within 3 km of Chester uni")
+    assert turn.slots.where == "Chester" and turn.steps == ["places"]
 
 
 # Another type of home needs another search. Other facts about the user, or the same type in new words, do not.
@@ -577,6 +651,58 @@ def test_an_advert_read_as_where_is_asked_about():
     # The last try is never spent on a reminder, because that would throw a usable answer away.
     llm = FakeLLM([needs((9, RENT)), needs(RENT, where="BD7 1DP")], [listings(not_listings=["BD7 1DP"])])
     assert plan.chat(llm, Slots(), "I want to live near BD7 1DP, up to £700").slots.where == "BD7 1DP"
+
+
+# One reader calls it a home and the other the place where they want to live. Then it is a home, and the message is its advert.
+def test_a_home_is_not_also_a_wish():
+    wish = needs(RENT.model_copy(update={"limit": 475}), **AS_WISHES | {"adverts": []})
+    turn = plan.chat(FakeLLM([wish, wish], [listings(AD_HOME)]), Slots(), STUDIO_AD)
+    assert turn.slots == Slots(listings=[AD_HOME]) and turn.steps == []
+    # A home that was on the form already says nothing about this message.
+    old = Slots(listings=[AD_HOME])
+    turn = plan.chat(FakeLLM([needs(where="BD7 1DP")], [listings()]), old, "I want to live near BD7 1DP")
+    assert turn.slots.where == "BD7 1DP"
+
+
+# "600 then" is about the need whose number it is closest to. The AI hears that once, when it changed another one.
+def test_a_bare_number_is_about_the_closest_need():
+    rent, further = RENT.model_copy(update={"limit": 550}), RENT.model_copy(update={"limit": 600})
+    old, nearer = Slots(where="Hull", rules=[rent, STATION]), STATION.model_copy(update={"limit": 600})
+    llm = FakeLLM([needs((2, nearer)), needs((1, further))])
+    assert plan.chat(llm, old, "600 then").slots.rules == [further, STATION]
+    assert "600 is closest to 1. Rent: at most £550 a month" in llm.seen[NeedsRead][1]
+    # Its second answer stands, because the last question can be about the station.
+    llm = FakeLLM([needs((2, nearer)), needs((2, nearer))])
+    assert plan.chat(llm, old, "600 then").slots.rules == [rent, nearer] and len(llm.seen[NeedsRead]) == 2
+
+    # Nothing is sent back when they name the need, when it is the closest one, or when the need is new.
+    def tries(found, message, form=old):
+        llm = FakeLLM([found])
+        plan.chat(llm, form, message)
+        return len(llm.seen[NeedsRead])
+
+    assert tries(needs((2, nearer)), "600 for the station") == tries(needs((1, further)), "600 then") == 1
+    assert tries(needs((2, STATION.model_copy(update={"limit": 1500}))), "1.5 then") == 1
+    assert tries(needs(STATION), "1000", Slots(where="Hull", rules=[rent])) == 1
+
+
+# The AI says "800 is ok too" could be the rent or the distance. The rent of £750 is closer, so there is nothing to ask.
+def test_a_bare_number_is_not_unclear():
+    near, dearer = STATION.model_copy(update={"limit": 800}), RENT.model_copy(update={"limit": 800})
+    old = Slots(where="Hull", rules=[STATION, RENT.model_copy(update={"limit": 750})])
+    turn = plan.chat(FakeLLM([needs(unclear=[(1, near), (2, dearer)])]), old, "800 is ok too")
+    assert turn.slots.rules == [STATION, dearer] and turn.steps == ["places"] and not turn.chips
+    # With a unit it can be both, and with two needs that are equally close too. Then we ask.
+    shop = STATION.model_copy(update={"measure": "Distance to the nearest grocery store"})
+    old, nearer = Slots(where="Hull", rules=[STATION, shop]), shop.model_copy(update={"limit": 800})
+    for message in ("make it 800 metres", "make it 800"):
+        turn = plan.chat(FakeLLM([needs(unclear=[(1, near), (2, nearer)])]), old, message)
+        assert turn.slots.rules == [STATION, shop] and len(turn.chips) == 2
+    # We have just changed the shop, so "it" is the shop. If our last message named both, we still ask.
+    just = f"Changed: {shop.text} (was at most 500 metres). Anything else?"
+    for asked, rules in ((just, [STATION, nearer]), (f"Got it: {STATION.text}; {shop.text}.", [STATION, shop])):
+        turn = plan.chat(FakeLLM([needs(unclear=[(1, near), (2, nearer)])]), old, "make it 800 metres", asked)
+        assert turn.slots.rules == rules and bool(turn.chips) == (rules[1] is shop)
 
 
 # Earlier messages help the AI understand "my first budget". A number from them is still the user's own.

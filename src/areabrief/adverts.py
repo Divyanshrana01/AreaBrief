@@ -35,6 +35,7 @@ from areabrief.graph.team import (
 )
 from areabrief.homes import NOT_A_START, search, site_of
 from areabrief.toollog import ToolLog
+from areabrief.tools import TEAM_TOOLS
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
 from areabrief.whereabouts import (
     MOST_KM,
@@ -237,7 +238,7 @@ def measured(rule: Rule, at: PostcodeResult | None) -> Proof:
         return Proof(f"{need}: not checked")
     # One search makes dozens of look-ups, so do not send a trace of each.
     with tracing_context(enabled=False):
-        proof = measure(Job(rule.measure, rule.unit, at.postcode), wanted, at.model_dump(), ToolLog())
+        proof = measure(Job(rule.measure, rule.unit, at.postcode), wanted, at.model_dump(), ToolLog(TEAM_TOOLS))
     why = proof.label[0].lower() + proof.label[1:].rstrip(".")
     return proof._replace(label=need if proof.value is not None else f"{need}: {why}")
 

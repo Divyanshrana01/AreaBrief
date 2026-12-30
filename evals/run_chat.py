@@ -30,7 +30,7 @@ from scoring import INPUT_PRICE, OUTPUT_PRICE
 from areabrief.graph.agent import add_usage
 from areabrief.graph.plan import Rule, Slots, chat, is_student
 from areabrief.llm import MODEL, get_llm
-from areabrief.whereabouts import UNIVERSITIES, measured_to, telling
+from areabrief.whereabouts import listed, measured_to
 
 # Give the chat a new name whenever it changes, so two versions never share a results file.
 # chat_v1 rewrote the whole form after every message. From chat_v2 on the AI gives back only what changes.
@@ -43,7 +43,9 @@ from areabrief.whereabouts import UNIVERSITIES, measured_to, telling
 # chat_v9 gives rents in fewer words. What the AI is told did not change.
 # chat_v10 measures the distance to a university, and looks for new homes when asked, also with old ones on the form.
 # chat_v11 says so when it measures to the main address instead of the campus they named, and gives a university one name.
-SYSTEM = "chat_v11"
+# chat_v12 knows the town of every university and the address of many campuses, measures to bus and tram stops, keeps a
+# weekly budget weekly, and hears once when a bare number like "600 then" changed a need it is far away from.
+SYSTEM = "chat_v12"
 TASKS, EDITS, HARD, UNI = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard", "uni"))
 SETS = {"main": TASKS, "edits": EDITS, "hard": HARD, "uni": UNI}
 # Set by the owner before the first run. See pass_mark_chat.md.
@@ -68,9 +70,13 @@ def need(rule: Rule) -> tuple[str, str]:
         return "shops", f"{limit} within {' '.join(re.findall(r'[0-9]+', text))}"
     if "distance" in text and "grocery" in text:
         return "shop distance", limit
+    if "distance" in text and "bus stop" in text:
+        return "bus stop", limit
+    if "distance" in text and "tram" in text:
+        return "tram stop", limit
     if "distance" in text and "station" in text:
         return "station", limit
-    if known := UNIVERSITIES.get(frozenset(telling(measured_to(rule.measure)))):
+    if known := listed(measured_to(rule.measure)):
         return "university", f"{limit} from {known['name']}"
     return "other", f"{limit} {rule.measure}"
 
