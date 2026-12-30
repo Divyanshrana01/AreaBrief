@@ -23,16 +23,18 @@ MOST_LINKS = 6
 # Companies that run student housing. Add a site here to include it.
 STUDENT_SITES = [
     "iqstudentaccommodation.com", "unitestudents.com", "truestudent.com", "sanctuary-students.com", "hellostudent.co.uk",
-    "xeniastudents.com", "primestudentliving.com", "x1salesandlettings.com", "hoots.co.uk",
+    "xeniastudents.com", "primestudentliving.com", "x1salesandlettings.com", "hoots.co.uk", "downingstudents.com",
+    "mansionstudent.co.uk", "host-students.com",
 ]
 # These sites do not allow automated tools, so we leave them out. PrimeLocation belongs to Zoopla.
-# Vita Student does not allow links to its site without written consent.
-LEFT_OUT = ["rightmove.co.uk", "zoopla.co.uk", "primelocation.com", "onthemarket.com", "vitastudent.com", "openrent.co.uk", "openrent.com"]
+# Vita Student does not allow links to its site without written consent, and Collegiate only allows links to its home page.
+LEFT_OUT = ["rightmove.co.uk", "zoopla.co.uk", "primelocation.com", "onthemarket.com", "vitastudent.com", "collegiate-ac.com",
+            "openrent.co.uk", "openrent.com"]
 
 # An address with a long number or code is one advert. Those go out of date quickly, so we skip them.
 ONE_ADVERT = re.compile(r"\d{5,}|/[0-9a-f]{8,}(/|$)")
-# Blog posts and guides have no homes, and a link to page 19 of a list is a bad place to start.
-NOT_A_START = re.compile(r"/blog\b|\bguide\b|[?&]page=\d", re.IGNORECASE)
+# Blog posts, advice and guides have no homes, and a link to page 19 of a list is a bad place to start.
+NOT_A_START = re.compile(r"/(blog|advice|information|news)\b|\bguide\b|[?&]page=\d", re.IGNORECASE)
 # Towns whose name starts with another town's name.
 OTHER_TOWN = re.compile(r"\w+[\s-]le[\s-]\w+|newcastle[\s-]under[\s-]lyme", re.IGNORECASE)
 # Words that a page with homes on it has in its name. Guides about a town do not.

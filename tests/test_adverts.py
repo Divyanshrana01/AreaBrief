@@ -88,6 +88,8 @@ CARDS = "# true Studios\ntrue Studio\nFrom £185 a week\n[See true Studio](a)\nS
 ROWS = ("# Court House\nBook from £130.00 per week\n#### Classic Studio\nSOLD OUT\n| Bed | Rent | Free |\n| --- | --- | --- |\n"
         "| Single Bed | £130.00 | Sold Out |\n| Double Bed | £148.00 | Almost gone |\nSold Out\n[Be quick, almost gone\n"
         "#### Premium Studio\nfrom: £155.00](b)\n| Single Bed | £163.00 | Sold Out |")
+# Host writes it once, at the top of the page of a building.
+FULL = "### No rooms available\nJoin the waitlist\nHost - Livin 21-27 City Rd, Cardiff, CF24 3BJ\nStudios available from £145 pw."
 SAME = "Hill House\n#### Flat 1\n£275 p/w\nIt has a garden.\n#### Flat 2\nLet agreed\n£275 p/w"
 
 
@@ -99,6 +101,7 @@ SAME = "Hill House\n#### Flat 1\n£275 p/w\nIt has a garden.\n#### Flat 2\nLet a
     (ROWS, "Court House", "Premium Studio, single bed", 163, False),
     # Two flats with one rent: only the one that is gone is left out.
     (SAME, "Hill House", "Flat 1", 275, True), (SAME, "Hill House", "Flat 2", 275, False),
+    (FULL, "Livin", "Studio", 145, False), (FULL.split("waitlist")[1], "Livin", "Studio", 145, True),
 ])
 def test_a_home_that_is_gone_is_left_out(text, building, what, rent, free):
     assert is_on(ROOM.model_copy(update={"building": building, "what": what, "rent": rent}), text) is free
@@ -129,6 +132,18 @@ def test_a_building_on_our_list(web, monkeypatch):
     # Leeds is not in Salford. Here every place we look up is far away when its postcode is the one in Leeds.
     monkeypatch.setattr(adverts, "lookup_postcode", lambda code: place(code, 53.8 if code == "LS1 4GG" else 53.48))
     assert [(home.name, home.postcode, home.exact) for home in find_homes(web, SALFORD).homes] == [("true Salford", "M50 3BG", True)]
+
+
+# One page can list the buildings of many towns, each town under its own heading. A building of another town is not looked for in yours.
+def test_a_building_of_another_town(web, monkeypatch):
+    # The search always finds something with that name, also in the wrong town.
+    monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M9 9XX" if name == "City House" else "M8 8XX"))
+    url = "https://www.downingstudents.com/student-accommodation"
+    web.pages = [{"url": url, "title": "", "raw_content": "### Salford\nCity House from £140 per week.\n[View Salford homes](a)\n"
+                                                          "### Exeter\nThe Kingfisher from £150 per week.\n[View Exeter homes](b)"}]
+    web.homes = {url: [ROOM.model_copy(update={"building": name, "street": "16 Lisbon Street", "postcode": "", "rent": rent})
+                       for name, rent in (("City House", 140), ("The Kingfisher", 150))]}
+    assert [home.name for home in find_homes(web, SALFORD).homes] == ["City House"]
 
 
 def test_the_list_of_buildings():

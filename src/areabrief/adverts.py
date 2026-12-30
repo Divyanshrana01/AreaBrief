@@ -51,10 +51,12 @@ from areabrief.whereabouts import (
     town_of,
 )
 
-# Sites whose own terms do not forbid automated reading. Checked on 2026-12-29: read a site's terms before adding it.
-# For X1 and Hoots no website terms were found, so we show facts and a link only, never their text or pictures.
-READ_SITES = ["truestudent.com", "hellostudent.co.uk", "xeniastudents.com", "x1salesandlettings.com", "hoots.co.uk"]
-MOST_PAGES = 8
+# Sites whose own terms do not forbid automated reading. Checked on 2026-12-29 and 30: read a site's terms before adding it.
+# From X1 on, no website terms were found, so we show facts and a link only, never their text or pictures.
+# Hello Student may be read too, but its pages do not show their rents to a reader, so it would only take up places in the search.
+READ_SITES = ["truestudent.com", "xeniastudents.com", "x1salesandlettings.com", "hoots.co.uk", "downingstudents.com",
+              "mansionstudent.co.uk", "host-students.com"]
+MOST_PAGES = 20  # all that one search finds
 MOST_HOMES = 8
 # How many homes to show when nothing fits.
 MOST_CLOSE = 3
@@ -70,6 +72,8 @@ FEWEST_ADVERTS = 3
 
 # Words that say a home is gone. Not "let" alone, because adverts say "to let".
 GONE = re.compile(r"\b(sold[ -]?out|fully (booked|let)|let agreed)\b", re.IGNORECASE)
+# The same for all homes on a page.
+ALL_GONE = re.compile(r"\bno rooms available\b", re.IGNORECASE)
 
 COPY_RULES = """You copy the homes to rent from one web page into a list. Copy only what the page says. Leave a part empty \
 if the page does not say it. Never guess.
@@ -195,8 +199,10 @@ def own_postcode(home: FoundHome, text: str) -> str:
 def in_town(home: FoundHome, url: str, text: str, town: set[str]) -> bool:
     if town & telling(f"{url} {home.building} {home.street}".replace("-", " ")):
         return True
-    spots = [match.start() for match in re.finditer(re.escape(home.building), text, re.IGNORECASE)]
-    return any(town & telling(text[max(0, spot - 80):spot + len(home.building) + 80]) for spot in spots)
+    # Look at the words around its name, but not past a heading: there a part about another town can begin.
+    around = [(text[max(0, name.start() - 80):name.start()].rpartition("\n#")[2], text[name.start():name.end() + 80].partition("\n#")[0])
+              for name in re.finditer(re.escape(home.building), text, re.IGNORECASE)]
+    return any(town & telling(before + after) for before, after in around)
 
 
 # Every amount in pounds in a text.
@@ -208,6 +214,8 @@ def _pounds(text: str) -> set[float]:
 # A rent can be on the page more than once, so only the places that fit the name of the room best decide.
 # shortcut: made for the layouts of READ_SITES. A site that writes "Sold out" below the rent needs its own rule.
 def is_gone(home: FoundHome, text: str) -> bool:
+    if ALL_GONE.search(text):
+        return True
     lines, heading, places = text.split("\n"), "", []
     for number, line in enumerate(lines):
         heading = line if line.startswith("#") else heading
@@ -299,11 +307,13 @@ def where_is(building: tuple, adverts: list[Advert], where: str, centre: Postcod
     if isinstance(at, PostcodeResult):
         return at, True
     home = rooms[0].home
-    if centre is None:
+    # A site can list the buildings of many towns on one page. Never look here for one that the page does not put in this town:
+    # another building may have the same name.
+    if centre is None or not any(one.in_town for one in rooms):
         return None, False
     # A house number says more than the name of a street, which can be long.
     for address in (home.building, home.street):
-        found = find_house(address, centre, where if any(one.in_town for one in rooms) else "")
+        found = find_house(address, centre, where)
         if found:
             return found
     return find_place(home.building, where, near=centre) or (find_place(home.street, where, near=centre) if home.street else None), False

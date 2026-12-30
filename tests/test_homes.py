@@ -114,8 +114,11 @@ def test_failures(web, monkeypatch):
 
 
 # A guide on a student site is a worse place to start than its page of rooms, even with a shorter address.
-def test_guides_are_not_a_start(web):
-    web.students = [page("https://hoots.co.uk/life-in-chester", "A Guide to Student life in Chester"),
+@pytest.mark.parametrize("address, title", [
+    ("https://hoots.co.uk/life-in-chester", "A Guide to Student life in Chester"), ("https://hoots.co.uk/advice/chester", "Living in Chester"),
+    ("https://hoots.co.uk/information/chester", "Rent in Chester"), ("https://hoots.co.uk/news/chester", "Chester wins")])
+def test_guides_are_not_a_start(web, address, title):
+    web.students = [page(address, title),
                     page("https://hoots.co.uk/student-accommodation/chester", "Rooms in Chester")]
     assert places_to_look(STUDENT).students[0].title == "Rooms in Chester"
 
