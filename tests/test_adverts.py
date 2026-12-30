@@ -9,7 +9,9 @@ from areabrief.adverts import (
     FoundHome,
     PageHomes,
     advert_rents,
+    copy_page,
     find_homes,
+    free_rents,
     in_short,
     is_on,
 )
@@ -93,6 +95,35 @@ FULL = "### No rooms available\nJoin the waitlist\nHost - Livin 21-27 City Rd, C
 SAME = "Hill House\n#### Flat 1\n£275 p/w\nIt has a garden.\n#### Flat 2\nLet agreed\n£275 p/w"
 
 
+# The rents of homes that are still free. For a range it is the lowest one. Deposits, offers and other amounts are not rents.
+def test_free_rents():
+    assert free_rents(CARDS) == {185} and free_rents(ROWS) == {130} and free_rents(SAME) == {275}
+    text = ("| Edge | £135 pw |\n**From £1,170.50** per month\nStudios: from £245\u2013£260 per week\nFlats cost £180 to £215 a week\n"
+            "From £280.00 weekly\nFrom£175/per week(All bills)\nBook for £50\nSave £500 this week\nDeposit £99")
+    assert free_rents(text) == {135, 1170.5, 245, 180, 280, 175}
+
+
+# The AI can skip rows of a long page. Code sees which rents are missing and asks once more, but not about a room that is gone.
+def test_the_ai_is_asked_again_about_a_skipped_rent():
+    page = "true Fabric £126 pw (£546 per month)\ntrue Edge £135 pw\ntrue Old £150 pw Sold out\nParking £20 a week"
+
+    asked = []
+
+    class Llm:
+        def with_structured_output(self, shape, **settings):
+            return self
+
+        def invoke(self, messages):
+            asked.append(messages[-1][1].partition("rejected")[2])
+            rents = [126] if len(asked) == 1 else [126, 135]
+            return {"parsed": PageHomes(homes=[ROOM.model_copy(update={"rent": rent}) for rent in rents]), "raw": AIMessage(""), "parsing_error": None}
+
+    homes, usage = copy_page(Llm(), URL, page)
+    # The parking place is still not in the list, and that is fine: it is asked about only once. £546 a month is the same room as £126 a week.
+    assert [home.rent for home in homes] == [126, 135] and usage["llm_calls"] == 2
+    assert "£20, £135." in asked[1] and "£150" not in asked[1] and "£126" not in asked[1]
+
+
 @pytest.mark.parametrize(("text", "building", "what", "rent", "free"), [
     (CARDS, "true Studios", "true Studio", 185, True), (CARDS, "true Studios", "true Accessible Studio", 265, False),
     # The lowest rent is also at the top of the page, without the words. The row about this room decides.
@@ -144,6 +175,13 @@ def test_a_building_of_another_town(web, monkeypatch):
     web.homes = {url: [ROOM.model_copy(update={"building": name, "street": "16 Lisbon Street", "postcode": "", "rent": rent})
                        for name, rent in (("City House", 140), ("The Kingfisher", 150))]}
     assert [home.name for home in find_homes(web, SALFORD).homes] == ["City House"]
+
+
+# One site still serves a brochure from 2015, with the rents of that year.
+@pytest.mark.parametrize("url", ["https://www.mansionstudent.co.uk/wp-content/uploads/2015/05/Brochure.pdf", "https://host-students.com/files/prices.PDF"])
+def test_an_old_brochure_is_not_read(web, url):
+    web.pages, web.homes = [web.pages[0] | {"url": url}], {url: [ROOM]}
+    assert find_homes(web, SALFORD).homes == []
 
 
 def test_the_list_of_buildings():

@@ -74,10 +74,15 @@ FEWEST_ADVERTS = 3
 GONE = re.compile(r"\b(sold[ -]?out|fully (booked|let)|let agreed)\b", re.IGNORECASE)
 # The same for all homes on a page.
 ALL_GONE = re.compile(r"\bno rooms available\b", re.IGNORECASE)
+# An amount in pounds. RENT is one with the words of a rent behind it, like "£135 pw", and RANGE is one like "£245 to £260".
+POUNDS = r"£\s?(\d[\d,]*(?:\.\d+)?)"
+RENT = re.compile(POUNDS + r"\W{0,4}(?:pp?pw|p/?w|pcm|p/?m|(?:(?:a|per|each) )?(?:week|month)(?:ly)?)\b", re.IGNORECASE)
+RANGE = re.compile(POUNDS + r"\s*(?:[-\u2013\u2014]|to)\s*£?\s?\d[\d,]*(?:\.\d+)?")
 
 COPY_RULES = """You copy the homes to rent from one web page into a list. Copy only what the page says. Leave a part empty \
 if the page does not say it. Never guess.
-- One entry for each room type or flat that has its own rent. If only the building has a rent, one entry for the building.
+- One entry for each room type or flat that has its own rent, also when they are rows of a table or stand in a list. If only \
+the building has a rent, one entry for the building.
 - "building": the name of the building, or its house number and street, without a flat number. It is never the name of a \
 room type. If a brand has one building in the town and no other name, use the brand and the town, like "true Leeds".
 - "street": the street of that building, only if the page gives it. "postcode": the full postcode of that building. \
@@ -85,7 +90,8 @@ Never use the address of an office, a car park, a shop or a university.
 - "what": the room type or flat in a few words, like "Premium Studio" or "Flat 3, 1 bed".
 - "kind": "room" for a room in a shared flat or house, also when the kitchen is shared. "studio", "flat" and "house" are \
 for a whole home. A house that is let room by room is a "room".
-- "rent": the number only. "per": "week" for pw, p/w or pppw, and "month" for pcm. Deposits, offers, vouchers and fees are not rent.
+- "rent": the number only. "per": "week" for pw, p/w or pppw, and "month" for pcm. For a range like "£245 to £260", \
+the lowest, in one entry for all the room types that share it. Deposits, offers, vouchers and fees are not rent.
 - "bedrooms": 0 for a studio, 1 for a room.
 - "when": the words that say when it is free, like "Available for 27/28", copied exactly.
 - "link": the address of that home's own page, if the page links to it.
@@ -153,7 +159,21 @@ def tidy_page(text: str) -> str:
 
 # Let the AI copy the homes from one page. Also returns the tokens used. The advert test calls this too.
 def copy_page(llm: ChatOpenAI, url: str, text: str) -> tuple[list[FoundHome], dict[str, int]]:
-    found, usage = ask(llm, PageHomes, COPY_RULES, f"Address of the page: {url}\n\nThe page:\n{text}", lambda found: [])
+    asked = False
+
+    # The AI can skip rows of a long page. It hears that once, because some rents on a page belong to no home.
+    def skipped(found: PageHomes) -> list[str]:
+        nonlocal asked
+        # "£138 per week (£598 per month)" is one rent, so the same room a month is not skipped.
+        left = sorted(free_rents(text) - {rent for home in found.homes for rent in (home.rent, rent_a_month(home))})
+        if asked or not left:
+            return []
+        asked = True
+        rents = ", ".join(f"£{rent:g}" for rent in left)
+        return [(f"these rents on the page are not in your list: {rents}. Give the full list again, and add every home that has one of "
+                 "them. A parking place, an offer or a home that is gone is still left out")]
+
+    found, usage = ask(llm, PageHomes, COPY_RULES, f"Address of the page: {url}\n\nThe page:\n{text}", skipped)
     if found is None:
         raise ValueError("the page could not be read")
     return found.homes, usage
@@ -206,8 +226,24 @@ def in_town(home: FoundHome, url: str, text: str, town: set[str]) -> bool:
 
 
 # Every amount in pounds in a text.
-def _pounds(text: str) -> set[float]:
-    return {float(one.replace(",", "")) for one in re.findall(r"£\s?(\d[\d,]*(?:\.\d+)?)", text)}
+def _pounds(text: str, amount: str | re.Pattern = POUNDS) -> set[float]:
+    return {float(one.replace(",", "")) for one in re.findall(amount, text)}
+
+
+# The line of a rent and up to two lines above it, where "Sold out" can stand. It stops at a line about another home.
+def _near(lines: list[str], number: int) -> str:
+    near = [lines[number]]
+    for above in reversed(lines[max(0, number - 2):number]):
+        if "£" in above:
+            break
+        near.append(above)
+    return " ".join(near)
+
+
+# The rents on a page of homes that are still free. For a range it is the lowest.
+def free_rents(text: str) -> set[float]:
+    lines = RANGE.sub(r"£\1", text).split("\n")
+    return set().union(*(_pounds(line, RENT) for number, line in enumerate(lines) if not GONE.search(_near(lines, number))))
 
 
 # Does the page say that this home is gone? The words count if they are in the line of its rent or up to two lines above.
@@ -221,12 +257,8 @@ def is_gone(home: FoundHome, text: str) -> bool:
         heading = line if line.startswith("#") else heading
         if home.rent not in _pounds(line):
             continue
-        near = [line]
-        for above in reversed(lines[max(0, number - 2):number]):
-            if "£" in above:
-                break  # that line is about another home
-            near.append(above)
-        places.append((len(_marks(home.what) & _marks(" ".join([heading, *near]))), bool(GONE.search(" ".join(near)))))
+        near = _near(lines, number)
+        places.append((len(_marks(home.what) & _marks(f"{heading} {near}")), bool(GONE.search(near))))
     best = max((fit for fit, _ in places), default=0)
     return bool(places) and all(gone for fit, gone in places if fit == best)
 
