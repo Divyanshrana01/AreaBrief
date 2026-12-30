@@ -737,3 +737,14 @@ def test_only_needs_on_the_form_can_be_unclear():
     far = STATION.model_copy(update={"limit": 1050})
     turn = plan.chat(FakeLLM([needs(unclear=[(1, dearer), far])], [listings()]), FULL, "make it 1050")
     assert turn.slots.rules == [dearer] and "Which one" not in turn.reply
+
+
+# The page shows the form on a card before the first search. "notes" is what that card does not say.
+def test_notes_are_not_about_the_form():
+    llm = FakeLLM([needs(STATION, where="Hull")])
+    turn = plan.chat(llm, Slots(), "Hull, near a station")
+    assert "Got it" in turn.reply and "I chose the number" in turn.reply and turn.notes == ""
+    # A question about two needs must still be asked.
+    old, wide = Slots(rules=[STATION, SHOPS]), SHOPS.model_copy(update={"measure": "Number of grocery stores within 5000 metres"})
+    turn = plan.chat(FakeLLM([needs(where="Hull", unclear=[(1, FAR), (2, wide)])]), old, "Hull, within 5 km")
+    assert turn.steps == ["places"] and turn.notes.startswith("Which one do you mean?") and turn.notes in turn.reply

@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from areabrief.adverts import MOST_HOMES, advert_rents, find_homes, in_short
 from areabrief.around import around, nearest
+from areabrief.fit import fit_map
 from areabrief.graph.agent import build_graph, route_after_agent, route_after_postcodes
 from areabrief.graph.plan import (
     MAX_LISTINGS,
@@ -30,7 +31,7 @@ from areabrief.homes import PlacesToLook, places_to_look
 from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
-from areabrief.whereabouts import campuses, for_map, spot_of, town_of
+from areabrief.whereabouts import campuses, centre_of, for_map, spot_of, town_of
 
 WEB = Path(__file__).parent / "web"
 # shortcut: read from the repo folder, so a hosted copy must include evals/ too.
@@ -262,16 +263,19 @@ def places(slots: Slots) -> PlacesToLook:
 def homes(slots: Slots) -> dict:
     if not slots.where:
         raise HTTPException(422, "Say which town or area you want to live in first.")
-    # The place itself and the university they named, so the map has something to show without any homes too.
+    # The place itself, the university they named, and where all needs nearby are met, so the map has something to show
+    # without any homes too.
     marks = {"place": for_map(slots.where), "campuses": campuses(rule.measure for rule in slots.rules)}
+    middle = centre_of(slots.where)
     # The sites we may read are for students only.
     if not is_student(slots) or slots.deal != "rent":
-        return {"homes": [], "read": False} | marks
+        return {"homes": [], "read": False, "fit": fit_map(slots.rules, middle)} | marks
     try:
         found = find_homes(get_llm(max_retries=1), slots)
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from None
-    return found.model_dump() | marks | {"read": True, "seen": in_short(found, slots.where)}
+    fit = fit_map(slots.rules, middle, [home.centre for home in found.homes if home.centre])
+    return found.model_dump() | marks | {"read": True, "seen": in_short(found, slots.where), "fit": fit}
 
 
 # The average rent in the adverts we can read, for someone who asks what rents are like in a place.
@@ -310,9 +314,11 @@ def team_events(confirmed: Confirmed) -> Iterator[dict]:
         yield {"event": "error", "message": what_went_wrong(error)}
         return
     text, chips = next_step(state["places"], confirmed.rules)
+    shown = [place for place in state["places"] if place.centre]
+    fit = fit_map(confirmed.rules, spot_of(shown[0].listing.postcode), [place.centre for place in shown]) if shown else None
     yield {"event": "answer", "headline": state["headline"], "summary": state["summary"], "next": text, "chips": chips,
            "seen": table(state["places"], confirmed.rules), "places": [place.model_dump() for place in state["places"]],
-           "campuses": campuses(rule.measure for rule in confirmed.rules)}
+           "campuses": campuses(rule.measure for rule in confirmed.rules), "fit": fit and fit.model_dump()}
 
 
 @app.post("/check")

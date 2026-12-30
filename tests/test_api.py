@@ -13,6 +13,7 @@ from langchain_core.messages import AIMessage
 
 from areabrief import api, around
 from areabrief.around import to_lon_lat
+from areabrief.fit import FitMap
 from areabrief.graph.plan import LINKS_FOUND, Rule, Slots, Turn
 from areabrief.homes import Link, PlacesToLook
 from areabrief.schemas import Briefing, ToolError
@@ -319,6 +320,8 @@ def test_check(monkeypatch):
     monkeypatch.setattr(api, "get_llm", lambda **kwargs: NoAI())
     home = PostcodeResult(postcode="LS6 3DS", easting=1, northing=1, lat=53.8, lon=-1.5, local_authority="Leeds")
     monkeypatch.setitem(TEAM_TOOLS, "lookup_postcode", lambda postcode: home)
+    monkeypatch.setattr(api, "spot_of", lambda postcode: home)
+    monkeypatch.setattr(api, "fit_map", lambda *asked: FitMap(words=str(asked == ([Rule(**RULE)], home, [(-1.5, 53.8)])), reach_km=5, corners=[], rows=[], bright=None))
     lines = client.post("/check", json=CONFIRMED).text.splitlines()
     place, writing, answer = [json.loads(line) for line in lines]
     assert (place["event"], place["place"]["result"]) == ("place", "fits")
@@ -328,7 +331,7 @@ def test_check(monkeypatch):
     # What to say next, and the results in short, so the next message can be about them.
     assert "LS6 3DS" in answer["next"] and answer["chips"] and "£600" not in answer["seen"] and "600" in answer["seen"]
     assert answer["places"][0]["centre"] == [-1.5, 53.8]  # longitude first, as web maps want it
-    assert answer["campuses"] == []
+    assert answer["campuses"] == [] and answer["fit"]["words"] == "True"
 
 
 # The page sends the rules back, so they are checked again here. Bad ones never reach an agent.
@@ -360,19 +363,25 @@ def test_map_file():
 
 # Only students who want to rent get rooms from the student sites, because we may read no others.
 def test_homes(monkeypatch):
-    from areabrief.adverts import HomesFound
+    from areabrief.adverts import Home, HomesFound
+    homes = [Home(name=name, site="a.uk", postcode="", exact=False, centre=centre, rooms=[], facts=[]) for name, centre in (("A", [-1.5, 53.8]), ("B", None))]
     monkeypatch.setattr(api, "get_llm", lambda **settings: None)
-    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=[], fitting=0, left_out=2, cheapest=780, sites=["hoots.co.uk"]))
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=homes, fitting=0, left_out=2, cheapest=780, sites=["hoots.co.uk"]))
     monkeypatch.setattr(api, "for_map", lambda where: {"name": where})
+    monkeypatch.setattr(api, "centre_of", lambda where: "the middle of " + where)
+    monkeypatch.setattr(api, "fit_map", lambda rules, middle, homes=(): [len(rules), middle, homes])
     student = {"where": "Leeds", "about_you": ["Student"]}
     found = client.post("/homes", json=student).json()
     # The map always gets the place they look in, so there is a map without any homes too.
     assert found["read"] is True and found["place"] == {"name": "Leeds"}
+    # It shows where the needs nearby are met, and is wide enough for every home we could place.
+    assert found["fit"] == [0, "the middle of Leeds", [[-1.5, 53.8]]]
     # The map also shows the university they named.
     monkeypatch.setattr(api, "campuses", lambda measures: [{"name": name} for name in measures])
     uni = {"about": "place", "measure": "Distance to the University of Leeds", "compare": "at most", "limit": 2000, "unit": "metres"}
     assert client.post("/homes", json=student | {"rules": [uni]}).json()["campuses"] == [{"name": uni["measure"]}]
-    assert client.post("/homes", json={"where": "Leeds"}).json() == {"homes": [], "read": False, "place": {"name": "Leeds"}, "campuses": []}
+    assert client.post("/homes", json={"where": "Leeds"}).json() == {
+        "homes": [], "read": False, "place": {"name": "Leeds"}, "campuses": [], "fit": [0, "the middle of Leeds", []]}
     assert client.post("/homes", json=student | {"deal": "buy"}).json()["read"] is False
     assert client.post("/homes", json={"about_you": ["Student"]}).status_code == 422
 

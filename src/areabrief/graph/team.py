@@ -384,12 +384,15 @@ def work(llm: ChatOpenAI, log: ToolLog, jobs: list[Job], homes: dict[str, dict],
     return proofs, usage, "It reached its limit, so this check stopped early."
 
 
+# What each comparison means.
+MEETS = {"at most": operator.le, "under": operator.lt, "at least": operator.ge, "over": operator.gt}
+
+
 # Does the figure meet the rule?
 def judge(number: int, rule: Rule, proof: Proof) -> Fact:
     if proof.value is None:
         return Fact(rule=number, result="no data", label=proof.label)
-    meets = {"at most": operator.le, "under": operator.lt, "at least": operator.ge, "over": operator.gt}[rule.compare]
-    return Fact(rule=number, result="fits" if meets(proof.value, rule.limit) else "misses", **proof._asdict())
+    return Fact(rule=number, result="fits" if MEETS[rule.compare](proof.value, rule.limit) else "misses", **proof._asdict())
 
 
 # The rent, the price and the bedrooms are in the listing itself, so no look-up is needed.

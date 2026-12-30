@@ -3,6 +3,7 @@
 # this costs nothing and gives the same answers every time.
 # It needs Google Chrome, and the internet for the map library. Without them these tests are skipped, but never on GitHub.
 # To use another browser: TEST_BROWSER=firefox uv run pytest tests/test_pages.py
+import base64
 import json
 import os
 import threading
@@ -16,9 +17,11 @@ import uvicorn
 from playwright.sync_api import Error, expect, sync_playwright
 from test_plan import FakeLLM, listings, needs
 
-from areabrief import api
+from areabrief import api, fit
 from areabrief.adverts import Home, HomesFound, Room
-from areabrief.graph.plan import Listing, Rule
+from areabrief.around import to_lon_lat
+from areabrief.fit import FitMap
+from areabrief.graph.plan import Listing, NeedsRead, Rule
 from areabrief.graph.team import Fact
 from areabrief.homes import Link, PlacesToLook
 from areabrief.schemas import Briefing, Finding
@@ -35,6 +38,9 @@ CHESTER, NORTH, UNIVERSITY = [-2.8921, 53.1924], [-2.8915, 53.1967], [-2.8993, 5
 SPOTS = [{"kind": "store", "name": "Tesco Chester", "metres": 162, "centre": [-2.8914, 53.1910]},
          {"kind": "station", "name": "Chester Rail Station", "metres": 961, "centre": [-2.8796, 53.1967]},
          {"kind": "bus", "name": "Hoole Way", "metres": 48, "centre": [-2.8917, 53.1927]}]
+# Where the needs nearby are met: a small bright part in the middle of the map.
+FIT = FitMap(words="at most 1,000 m to the nearest railway station", reach_km=4, rows=["0000", "0110", "0110", "0000"],
+             corners=[[-2.95, 53.23], [-2.83, 53.23], [-2.83, 53.16], [-2.95, 53.16]], bright=[[-2.92, 53.177], [-2.86, 53.213]])
 # What the front page gets for one postcode: the same shape as /around, with one record of each kind.
 AROUND = {
     "postcode": "CH1 2HU", "local_authority": "Cheshire West and Chester", "easting": 340494, "northing": 366521, "centre": CHESTER,
@@ -132,6 +138,8 @@ def pretend_records(monkeypatch):
     monkeypatch.setattr(api, "town_of", lambda where: where)
     monkeypatch.setattr(api, "for_map", lambda where: {"name": where, "postcode": "", "centre": CHESTER})
     monkeypatch.setattr(api, "campuses", lambda measures: [{"name": "University of Chester", "postcode": "CH1 4BJ", "centre": UNIVERSITY}])
+    monkeypatch.setattr(api, "centre_of", lambda where: None)
+    monkeypatch.setattr(api, "fit_map", lambda rules, middle, homes=(): FIT if any(rule.about == "place" for rule in rules) else None)
     monkeypatch.setattr(api, "places_to_look", lambda slots: PlacesToLook(
         where=slots.where, students=[Link(title="Student rooms in Chester", url="https://a.example/chester", site="a.example")], areas=[]))
 
@@ -145,9 +153,10 @@ class PretendAI(FakeLLM):
 
 
 # The chat with prepared AI answers. Code decides everything else, as on the real site.
-def pretend_ai(monkeypatch, **replies) -> None:
+def pretend_ai(monkeypatch, **replies) -> PretendAI:
     fake = PretendAI(**replies)
     monkeypatch.setattr(api, "get_llm", lambda **settings: fake)
+    return fake
 
 
 def rooms(name: str, rent: int, code: str, centre: list[float], facts: list[Fact]) -> Home:
@@ -158,6 +167,29 @@ def rooms(name: str, rent: int, code: str, centre: list[float], facts: list[Fact
 def send(page, message: str) -> None:
     page.get_by_label("Your message").fill(message)
     page.get_by_label("Your message").press("Enter")
+
+
+# Say yes to the card that comes before the first search.
+def say_yes(page) -> None:
+    page.get_by_role("button", name="Search").click()
+
+
+# How bright some places on the newest map are, from 0 to 255. It reads the colours from a picture of the screen.
+def brightness(page, *centres: list[float]) -> list[int]:
+    picture = base64.b64encode(page.locator(".town canvas").last.screenshot()).decode()
+    return page.evaluate("""async ([picture, centres]) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + picture;
+        await image.decode();
+        const {map} = maps.at(-1), pen = document.createElement("canvas").getContext("2d");
+        [pen.canvas.width, pen.canvas.height] = [image.width, image.height];
+        pen.drawImage(image, 0, 0);
+        const times = image.width / map.getCanvas().clientWidth;
+        return centres.map(centre => {
+            const {x, y} = map.project(centre);
+            return Math.round(pen.getImageData(x * times, y * times, 1, 1).data.slice(0, 3).reduce((sum, one) => sum + one) / 3);
+        });
+    }""", [picture, centres])
 
 
 # On a narrow screen nothing may stick out at the side.
@@ -177,6 +209,7 @@ def test_search_shows_the_homes_on_a_map(visit, monkeypatch, width):
         fitting=1, left_out=2, cheapest=780, sites=["a.example"]))
     page = visit("/listings", width)
     send(page, "I'm a student looking in Chester, up to £700 a month, a station within 1 km and a bus stop within 400 m")
+    say_yes(page)
 
     expect(page.get_by_role("heading", name="1 building fits what you need in Chester")).to_be_visible()
     expect(page.locator(".homes li")).to_have_count(2)
@@ -188,6 +221,8 @@ def test_search_shows_the_homes_on_a_map(visit, monkeypatch, width):
     expect(page.locator(".pin")).to_have_count(3)
     expect(page.locator(".pin.here")).to_contain_text("University of Chester")
     expect(page.get_by_text("Only the nearest railway station and bus stop are shown, in a straight line, from NaPTAN (DfT).")).to_be_visible()
+    # The part of the town that fits stays bright, and the words say what that means.
+    expect(page.get_by_text("The bright part of this map fits what you need nearby: at most 1,000 m to the nearest railway station.")).to_be_visible()
     # A press on the second home leaves only that one, with its nearest station and bus stop. Nobody asked for shops, so there are none.
     page.get_by_role("button", name="2", exact=True).click()
     expect(page.locator(".pin:not([hidden])")).to_have_count(1)
@@ -198,6 +233,103 @@ def test_search_shows_the_homes_on_a_map(visit, monkeypatch, width):
     assert fits_the_screen(page)
 
 
+# The part that does not fit is darker, by day and by night, also outside of the square that we checked.
+# There is one station in the middle, so the edge must lie 1,000 metres from it on every side.
+@pytest.mark.parametrize("mode", ("day", "night"))
+def test_the_rest_of_the_map_is_in_the_shade(visit, monkeypatch, mode):
+    here = PostcodeResult(postcode="CH1 2HU", easting=340494, northing=366521, lat=CHESTER[1], lon=CHESTER[0], local_authority="Chester")
+    monkeypatch.setattr(fit, "places_in", lambda kind, *box: [(here.easting, here.northing)])
+    monkeypatch.setattr(api, "fit_map", lambda rules, middle, homes=(): fit.fit_map(rules, here))
+    monkeypatch.setattr(api, "campuses", lambda measures: [])  # its flag would hide a part of the edge
+    pretend_ai(monkeypatch, needs=[needs(STATION, where="Chester")])
+    page = visit("/listings")
+    page.evaluate("mode => wear(mode)", mode)
+    send(page, "Chester, a station within 1 km")
+    say_yes(page)
+    expect(page.get_by_text("The bright part of this map fits")).to_be_visible()
+    expect(page.get_by_text("I checked up to 5 km from the middle.")).to_be_visible()
+    page.wait_for_function("maps.at(-1)?.map.loaded()")
+
+    def seen_at(metres: int, zoom: float) -> list[int]:
+        page.evaluate("([center, zoom]) => maps.at(-1).map.jumpTo({center, zoom})", [CHESTER, zoom])
+        page.wait_for_function("maps.at(-1).map.loaded()")
+        around = [(metres, 0), (0, metres), (-metres, 0), (0, -metres)]
+        return brightness(page, *(to_lon_lat(CHESTER[1], CHESTER[0], x, y) for x, y in around))
+
+    inside, outside, beyond = seen_at(930, 13), seen_at(1070, 13), seen_at(5500, 10)[:1]
+    assert min(inside) > max(outside) * 1.2 and max(outside + beyond) - min(outside + beyond) <= 3
+
+
+# Before the first search, a card shows what we understood, and only that. It searches after a yes, pressed or typed.
+def test_the_first_search_waits_for_a_yes(visit, monkeypatch):
+    dearer, searches = RENT.model_copy(update={"limit": 750}), []
+    ai = pretend_ai(monkeypatch, needs=[
+        needs(RENT, STATION, about_you=["Student"], where="Chester", cannot_check=["Quiet street"]), needs((1, dearer)), needs((1, RENT))])
+
+    def find(llm, slots):
+        searches.append(slots.rules[0].limit)
+        return HomesFound(homes=[], fitting=0, left_out=0, cheapest=None, sites=["a.example"])
+
+    monkeypatch.setattr(api, "find_homes", find)
+    page = visit("/listings", 375)
+    send(page, "I'm a student looking in Chester, up to £700 a month, near a station, on a quiet street")
+    card = page.locator(".card").last
+    expect(card.get_by_role("heading", name="Shall I search with this?")).to_be_visible()
+    expect(card.locator("li")).to_have_text(["To rent in Chester", "Student", "Rent: at most £700 a month",
+        "Distance to the nearest railway station: at most 1,000 metres (my choice)", "Quiet street (I have no data for this)"])
+    expect(page.get_by_text("Got it")).to_have_count(0)  # the card says it already
+    assert fits_the_screen(page)
+
+    # "Change something" leads to the message box. The change gives a new card, and the old one can no longer be pressed.
+    card.get_by_role("button", name="Change something").click()
+    expect(page.get_by_label("Your message")).to_be_focused()
+    send(page, "750")
+    expect(page.locator(".card").last).to_contain_text("Rent: at most £750 a month")
+    expect(page.get_by_role("button", name="Search")).to_have_count(1)
+    assert searches == []
+
+    # A typed yes needs no AI. After that, a change searches at once.
+    send(page, "Yes please")
+    expect(page.get_by_text("More websites to look at").or_(page.get_by_role("heading", name="Places to look in Chester"))).to_be_visible()
+    assert searches == [750] and len(ai.seen[NeedsRead]) == 2
+    send(page, "no, 700")
+    page.wait_for_function("!busy")
+    assert searches == [750, 700]
+    expect(page.locator(".card")).to_have_count(2)
+
+
+# One need can be the only thing that keeps homes out. If the number was our choice, or if nothing fits, offer another one.
+def test_offers_an_easier_need(visit, monkeypatch):
+    def fact(metres: int) -> Fact:
+        return Fact(rule=2, result="fits" if metres <= 1000 else "misses", label="Nearest railway station", value=metres, source="NaPTAN")
+
+    ai = pretend_ai(monkeypatch, needs=[needs(RENT, STATION, about_you=["Student"], where="Chester"), needs(about_you=["No car"])])
+    homes = [rooms(f"House {metres}", 612, "CH1 2HU", CHESTER, [fact(metres)]) for metres in (961, 1152, 1331, 4800)]
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=homes, fitting=1, left_out=0, cheapest=None, sites=["a.example"]))
+    page = visit("/listings")
+    send(page, "I'm a student looking in Chester, up to £700 a month, near a station")
+    say_yes(page)
+    # The one that is nearly 5 km away is not "near" any more, so it does not count.
+    expect(page.get_by_text("2 of these homes would also fit with at most 1,400\u00a0m to the nearest railway station. The 1,000\u00a0m was my choice.")).to_be_visible()
+    page.get_by_role("button", name="Yes, change it").click()
+    page.wait_for_function("!busy")
+    assert "New message:\nChange it to: Distance to the nearest railway station at most 1,400 metres" in ai.seen[NeedsRead][-1]
+
+
+# The sites with rooms are for students only. Someone who names a university may be one, so they are asked.
+def test_asks_if_they_are_a_student(visit, monkeypatch):
+    pretend_ai(monkeypatch, needs=[needs(RENT, where="Chester"), needs(about_you=["Not a student"])])
+    page = visit("/listings")
+    send(page, "a room near the University of Chester, up to £700")
+    say_yes(page)
+    expect(page.get_by_text("Are you a student?")).to_be_visible()
+    expect(page.get_by_role("button", name="Yes, I'm a student")).to_be_visible()
+    # Nobody is asked twice.
+    send(page, "no, look again please")
+    page.wait_for_function("!busy")
+    expect(page.locator(".turn").last).not_to_contain_text("Are you a student?")
+
+
 # No rooms is an answer too. The map then shows the postcode itself, with the station they asked for.
 def test_search_without_rooms_still_shows_the_place(visit, monkeypatch):
     pretend_ai(monkeypatch, needs=[needs(RENT, STATION, about_you=["Student"], where="CH1 2HU")], listings=[listings(not_listings=["CH1 2HU"])])
@@ -206,6 +338,8 @@ def test_search_without_rooms_still_shows_the_place(visit, monkeypatch):
     monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=[], fitting=0, left_out=0, cheapest=None, sites=["a.example"]))
     page = visit("/listings")
     send(page, "I'm a student, a room near CH1 2HU up to £700 a month, a station within 1 km")
+    expect(page.locator(".card li").first).to_have_text("To rent near CH1 2HU")
+    say_yes(page)
     expect(page.get_by_role("heading", name="I found no student rooms that fit near CH1 2HU")).to_be_visible()
     expect(page.get_by_text("961\u00a0m to the nearest railway station, Chester")).to_be_visible()
     expect(page.locator(".pin.here")).to_have_text("CH1 2HU ")
@@ -293,6 +427,7 @@ def test_pages_without_the_map_library(visit, monkeypatch):
         homes=[rooms("Alexander House", 612, "CH1 2HU", CHESTER, [])], fitting=1, left_out=0, cheapest=None, sites=["a.example"]))
     page = visit("/listings", map_library=False)
     send(page, "I'm a student looking in Chester, up to £700 a month")
+    say_yes(page)
     expect(page.locator(".homes li")).to_have_count(1)
     expect(page.get_by_text("The map could not start in this browser.")).to_be_visible()
     page.problems.clear()

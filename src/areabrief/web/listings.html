@@ -49,6 +49,11 @@
   .ideas .chip { margin-left: calc(-1 * var(--out)); }
   .ideas p .chip { margin: 6px 0 0 calc(-1 * var(--out)); }
 
+  /* What we understood, before the first search */
+  .card { display: grid; justify-items: start; gap: 14px; margin: 0 calc(-1 * var(--out)); padding: 18px calc(var(--out) - 1px); border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+  .card ul { display: grid; gap: 6px; }
+  .card .ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+
   /* The message box. It is as wide as the widest box, so nothing shows beside it while it scrolls below.
      The page fades out above it, so the text there is not cut off by a hard edge. */
   .dock { position: sticky; bottom: 0; z-index: 5; margin: 0 calc(-1 * var(--out)); padding: 5px var(--out) 14px; background: var(--page); }
@@ -161,6 +166,7 @@ let slots = {about_you: [], deal: "rent", where: "", rules: [], listings: [], ca
 let asked = "", seen = "", told = "";  // what we said last, the last results in short, and answers since then, so "the first one" makes sense
 let history = [];  // the last messages in short, so "my first budget" makes sense. Adverts are left out
 let busy = false;
+let agreed = false, waiting = null;  // did the user say yes to a search yet, and what to say after the one that waits for it
 
 // Short names for ideas, because the words on a button must fit on one line. The whole sentence is still what is sent.
 const SHORT = [
@@ -200,16 +206,79 @@ function say(turn, text, ideas = []) {
 }
 
 
-// One turn: send the message, say what was understood, fetch the results, then suggest what to do next.
-async function send(message) {
-  if (busy || !message) return;
+// Do one piece of work. Until it is done, nothing else can be sent.
+async function work(job) {
   busy = true;
   document.querySelectorAll(".ideas").forEach(list => list.remove());  // old ideas no longer fit
   $("ask").querySelector(".go").disabled = true;
+  try { await job(); } finally {
+    busy = false;
+    $("ask").querySelector(".go").disabled = false;
+    // On a phone, focus would open the keyboard over the answer.
+    if (matchMedia("(hover: hover)").matches) $("message").focus({preventScroll: true});
+  }
+}
+
+// Do one step of a turn, in a block of its own. Gives back what to say after it, or nothing if the step has no words of its own.
+async function run(turn, step, question) {
+  const block = el("div", null, "block");
+  turn.append(block);
+  try { return await {check, places: findPlaces, ask: answer}[step](block, question); }
+  catch (error) {
+    block.replaceChildren(el("p", problem(error)));
+    // The words must say what to do again, because "try again" could mean the search or the check.
+    return {then: "", chips: [["Try again", {check: "Check my homes again", places: "Look for homes again", ask: question}[step]]]};
+  }
+}
+
+// The end of a turn: suggest what to do next, and remember in short what was said.
+function finish(turn, heard, spoken, {then, chips}) {
+  say(turn, then, chips);
+  asked = [...spoken, then].filter(Boolean).join(" ");
+  history = [...history, "They said: " + heard, "We said: " + asked.slice(0, 400)].slice(-24);
+}
+
+// The first search waits for a yes, because it takes a while and people want to see that they were understood.
+// The card shows only what we know. What is still missing is not on it.
+const SURE = "Shall I search with this?";
+function askFirst(turn, after) {
+  const card = el("div", null, "card"), list = el("ul", null, "plain"), choice = el("div", null, "ideas");
+  const lines = ["To " + slots.deal + (/\d/.test(slots.where) ? " near " : " in ") + slots.where, ...slots.about_you,
+    ...slots.rules.map((rule, index) => rule.text + (slots.ours.includes(index + 1) ? " (my choice)" : "")),
+    ...slots.cannot_check.map(need => need + " (I have no data for this)")];
+  list.append(...lines.map(text => el("li", text)));
+  const yes = el("button", "Search", "go"), no = el("button", "Change something", "quiet");
+  yes.type = no.type = "button";
+  yes.addEventListener("click", () => { if (!busy) work(() => search(turn, "Yes, search.")); });
+  no.addEventListener("click", () => { $("message").placeholder = "What should I change?"; $("message").focus(); });
+  choice.append(yes, no);
+  card.append(el("h2", SURE), list, choice);
+  turn.append(card);
+  waiting = after;
+}
+// The search they have just said yes to.
+async function search(turn, heard) {
+  const usual = waiting;
+  [agreed, waiting] = [true, null];
+  finish(turn, heard, [], await run(turn, "places") ?? usual);
+}
+// Someone may also type their yes. That needs no AI to understand.
+const YES = /^(yes|yeah|yep|ok|okay|sure|correct|perfect|great|go|go ahead|search|do it|that('|’)?s (right|it)|(looks|sounds) (good|right))\b[\s,.!]*(please|thanks|thank you|search|go|go ahead|do it)?[\s.!]*$/i;
+
+// One turn: send the message, say what was understood, fetch the results, then suggest what to do next.
+function send(message) {
+  if (busy || !message) return;
   const turn = el("section", null, "turn asked"), thinking = el("p", "Reading your message", "soft");
-  turn.append(el("div", message, "you"), thinking);
+  turn.append(el("div", message, "you"));
   $("log").append(turn);
   turn.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"});
+  $("message").placeholder = "Tell me what you need";
+  if (waiting && YES.test(message)) return work(() => search(turn, message));
+  turn.append(thinking);
+  return work(() => reply(turn, message, thinking));
+}
+
+async function reply(turn, message, thinking) {
   const spoken = [];
   let understood = false;
   try {
@@ -217,21 +286,18 @@ async function send(message) {
     understood = true;
     slots = found.slots;
     thinking.remove();
-    if (found.reply) { say(turn, found.reply); spoken.push(found.reply); }
-    let {then, chips} = found;
+    // Before the first search, a card shows the needs, so the words above it leave them out. The card stays until they say
+    // yes, or paste homes to check instead.
+    const places = found.steps.includes("places"), first = !agreed && slots.where && (places || (waiting && !found.steps.includes("check")));
+    const words = first && places ? found.notes : found.reply;
+    if (words) say(turn, words);
+    if (found.reply) spoken.push(found.reply);
+    let next = found;
     for (const step of found.steps) {
-      const block = el("div", null, "block");
-      turn.append(block);
-      try {
-        // Checking the homes gives its own suggestion, because it depends on how they did.
-        const next = await {check, places: findPlaces, ask: answer}[step](block, found.question);
-        if (next && step === found.steps.at(-1)) ({then, chips} = next);
-      } catch (error) {
-        block.replaceChildren(el("p", problem(error)));
-        // The words must say what to do again, because "try again" could mean the search or the check.
-        const again = {check: "Check my homes again", places: "Look for homes again", ask: found.question}[step];
-        if (step === found.steps.at(-1)) ({then, chips} = {then: "", chips: [["Try again", again]]});
-      }
+      if (first && step === "places") continue;
+      // Checking the homes gives its own suggestion, because it depends on how they did.
+      const own = await run(turn, step, found.question);
+      if (own && step === found.steps.at(-1)) next = own;
     }
     if (found.rents_in) {
       const block = el("div", null, "block");
@@ -242,19 +308,12 @@ async function send(message) {
       try { spoken.push(await advertRents(block, found.rents_in, found.rents_beds)); }
       catch (error) { block.replaceChildren(el("p", problem(error))); }
     }
-    say(turn, then, chips);
-    if (then) spoken.push(then);
-    asked = spoken.join(" ");
-    history = [...history, "They said: " + found.heard, "We said: " + asked.slice(0, 400)].slice(-24);
+    if (first) { askFirst(turn, places ? found : waiting); finish(turn, found.heard, [...spoken, SURE], {}); }
+    else { waiting = null; finish(turn, found.heard, spoken, next); }
   } catch (error) {
     thinking.remove();
     say(turn, problem(error));
     if (!understood) $("message").value ||= message;  // so nothing has to be typed again
-  } finally {
-    busy = false;
-    $("ask").querySelector(".go").disabled = false;
-    // On a phone, focus would open the keyboard over the answer.
-    if (matchMedia("(hover: hover)").matches) $("message").focus({preventScroll: true});
   }
 }
 // The Send button, or Enter, sends the message and empties the box.
@@ -371,13 +430,27 @@ function rooms(box, found, rules, near, marks, lines) {
   box.append(...(found.read ? [el("h2", title)] : []), ...(fitting > homes.length ? [el("p", "Here are the " + homes.length + " cheapest.")] : []),
     ...lines, mapped, ...(homes.length ? [list] : []), ...(more ? [el("p", more)] : []), ...(homes.length ? [warning] : []));
   if (marks.length || homes.some(home => home.centre))
-    tryTown(mapped, homes.map((home, index) => ({...home, tag: String(index + 1), listing: {postcode: home.postcode || home.name}})), near, marks);
+    tryTown(mapped, homes.map((home, index) => ({...home, tag: String(index + 1), listing: {postcode: home.postcode || home.name}})), near, marks, found.fit);
   else mapped.append(el("p", "I could not find " + slots.where + " on the map.", "small soft"));
+}
+
+// One distance can be the only thing that keeps homes out. If its number was my choice, or if nothing fits, offer one that
+// lets them in. Homes more than twice as far away do not count, because that is not the same need any more.
+function easier({homes, fitting}, rules, ours) {
+  const missed = homes.map(home => home.facts.filter(fact => fact.result === "misses")).filter(facts => facts.length === 1).map(([fact]) => fact);
+  const [best] = rules.map((rule, index) => ({rule, mine: ours.includes(index + 1), far: missed.filter(fact => fact.rule === index + 1 && fact.value <= 2 * rule.limit).map(fact => fact.value)}))
+    .filter(({rule, mine, far}) => rule.unit === "metres" && rule.compare === "at most" && far.length && (mine || !fitting))
+    .sort((one, other) => other.far.length - one.far.length);
+  if (!best) return null;
+  const {rule, mine, far} = best, metres = Math.ceil(Math.max(...far) / 100) * 100;
+  return {then: far.length + " of these homes would " + (fitting ? "also " : "") + "fit with at most " + amount(metres, "metres") + " to " + rule.measure.replace("Distance to ", "")
+    + ". " + (mine ? "The " + amount(rule.limit, "metres") + " was my choice. " : "") + "Do you want to change it?",
+    chips: ["Change it to: " + rule.measure + " at most " + number(metres) + " metres"]};
 }
 
 // Look for homes: real rooms on the student sites we may read, and links to other websites.
 async function findPlaces(box) {
-  const now = el("p", "Looking for homes in " + slots.where, "soft"), {rules} = structuredClone(slots), kinds = kindsIn(rules);
+  const now = el("p", "Looking for homes in " + slots.where, "soft"), {rules, ours} = structuredClone(slots), kinds = kindsIn(rules);
   box.append(now);
   // Reading adverts takes longer the first time, so say what is going on.
   const slow = setTimeout(() => { now.textContent = "Opening the student sites, reading their adverts and finding each building on the map. This can take half a minute"; }, 3000);
@@ -412,6 +485,11 @@ async function findPlaces(box) {
     const rent = "£" + number(first.rooms[0].rent) + " a month";
     return {then: "The cheapest of these is " + rent + ". Do you want to change your budget?", chips: ["Up to " + rent]};
   }
+  const other = found?.homes.length && easier(found, rules, ours);
+  if (other) return other;
+  // The sites with rooms are for students only. Someone who named a university may be one, and does not know that it matters.
+  if (found && !found.read && found.campuses.length && slots.deal === "rent" && !slots.about_you.some(fact => /student/i.test(fact)))
+    return {then: "Are you a student? Then I can also look for rooms on student housing sites.", chips: ["Yes, I'm a student"]};
   if (first) {
     const known = found.homes.find(home => home.postcode && home.result !== "misses") ?? found.homes.find(home => home.postcode);
     return {then: "Do you want to know more about one of these? You can also change what you need.",
@@ -547,7 +625,7 @@ function show(box, answer, rules, near) {
   box.replaceChildren(el("h2", answer.headline), answer.summary ? el("p", answer.summary) : "", mapped, table,
     ...answer.places.filter(place => place.stopped).map(place => el("p", place.listing.postcode + ": " + place.stopped)),
     el("p", "Distances are straight lines, not walking routes. Past sale prices are for the postcode sector. Rents, asking prices and bedrooms come from the listing and are not checked.", "small soft"), more);
-  if (answer.campuses?.length || answer.places.some(place => place.centre)) tryTown(mapped, answer.places, near, answer.campuses?.map(campus));
+  if (answer.campuses?.length || answer.places.some(place => place.centre)) tryTown(mapped, answer.places, near, answer.campuses?.map(campus), answer.fit);
   else mapped.remove();
 }
 
@@ -654,6 +732,27 @@ function byPostcode(places) {
   return {homes, lost: [...new Set(places.filter(place => !place.centre).map(place => place.listing.postcode))]};
 }
 
+// Where every need nearby is met, the map stays bright. The rest lies in the shade, and so does everything around the
+// part we checked. That takes a picture three times as wide as that part. These are its corners.
+function shadeCorners({corners}) {
+  // Worked out on the flat map, because one degree north is not the same length everywhere on it.
+  const flat = corners.map(corner => maplibregl.MercatorCoordinate.fromLngLat(corner)), middle = axis => flat.reduce((sum, one) => sum + one[axis], 0) / flat.length;
+  return flat.map(({x, y}) => new maplibregl.MercatorCoordinate(3 * x - 2 * middle("x"), 3 * y - 2 * middle("y")).toLngLat().toArray());
+}
+// The shade fades out close to the ground, where people look at single buildings.
+function addShade(map, fit) {
+  const pen = document.createElement("canvas").getContext("2d"), size = fit.rows.length, [dark, strong] = isNight() ? [warm(4, 3), .6] : [warm(5, 14), .34];
+  pen.canvas.width = pen.canvas.height = 3 * size;
+  pen.fillStyle = dark;
+  pen.fillRect(0, 0, 3 * size, 3 * size);
+  fit.rows.forEach((row, y) => [...row].forEach((one, x) => { if (one === "1") pen.clearRect(x + size, y + size, 1, 1); }));
+  map.addSource("unfit", {type: "image", url: pen.canvas.toDataURL(), coordinates: shadeCorners(fit)});
+  map.addLayer({id: "unfit", type: "raster", source: "unfit", paint: {"raster-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, strong, 16, 0], "raster-fade-duration": 0}});
+}
+// What the bright part means, in words.
+const brightWords = ({words, rows, bright}) => (!bright ? "No place on this map fits everything you need nearby: "
+  : rows.some(row => row.includes("0")) ? "The bright part of this map fits what you need nearby: " : "Every place on this map fits what you need nearby: ") + words + ".";
+
 // Everything on the street map that is ours: the ring around each point, and the buildings in their colours for day or night.
 function addLayers(map, pins) {
   for (const id of ["city", "focus"]) map.addSource(id, {type: "geojson", data: collection([])});
@@ -705,7 +804,8 @@ function raiseBuildings(map, pins, spots) {
 
 // Draw the map: a pin for each postcode, a button for each place, and the buildings around them. There must be one place at least.
 // "near" has the nearest shop and station of a postcode. "marks" are the places that belong to the user.
-function drawTown(box, places, near = {}, marks = []) {
+// "fit" says where every need nearby is met.
+function drawTown(box, places, near = {}, marks = [], fit = null) {
   const {homes, lost} = byPostcode(places);
   // The user's own places get a pin and a button too.
   const pins = [...homes, ...marks.map(({name, centre, wide}) => ({postcode: name, centre, wide, label: "", look: "here", tag: name}))];
@@ -713,13 +813,19 @@ function drawTown(box, places, near = {}, marks = []) {
   const spots = pins.flatMap(one => one.spots), kinds = [...new Set(spots.map(spot => spot.kind))].map(kind => SPOTS[kind]);
 
   // A map with nothing but a town can be lower.
-  const stops = el("div", null, "stops"), canvas = el("div", null, pins.every(one => one.wide) ? "town wide" : "town");
-  box.append(stops, canvas, el("p", [
+  const stops = el("div", null, "stops"), canvas = el("div", null, !fit?.bright && pins.every(one => one.wide) ? "town wide" : "town");
+  box.append(stops, canvas, fit ? el("p", brightWords(fit)) : "", el("p", [
     homes.length ? "Each pin marks a postcode, not a front door. The home should be in or near the coloured buildings." : "",
-    lost.length ? "Not on the map: " + lost.join(", ") + "." : "", ...marks.map(one => one.note)].filter(Boolean).join(" ")
+    lost.length ? "Not on the map: " + lost.join(", ") + "." : "", ...marks.map(one => one.note),
+    fit ? "I checked up to " + fit.reach_km + " km from the middle." : ""].filter(Boolean).join(" ")
     + (kinds.length ? " Only the nearest " + and.format(kinds.map(([words]) => words)) + (kinds.length > 1 ? " are" : " is") + " shown, in a straight line, from " + and.format(new Set(kinds.map(([, , source]) => source))) + "." : "")
     + " Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.", "small soft"));
+  // Nobody can move the map past the end of the shade. Its picture is slightly turned, so of its four corners
+  // the two in the middle count.
+  const shaded = fit?.bright && fit.rows.some(row => row.includes("0"));
+  const ends = i => shadeCorners(fit).map(corner => corner[i]).sort((a, b) => a - b).slice(1, 3);
   const map = new maplibregl.Map({container: canvas, style: STYLE, maxPitch: 65, minZoom: 5, center: pins[0].centre, zoom: 12,
+    maxBounds: shaded ? [0, 1].map(corner => [ends(0)[corner], ends(1)[corner]]) : null,
     attributionControl: false,  // the map makers are named under the map
     cooperativeGestures: true});  // scrolling moves the page, not the map
   map.addControl(new maplibregl.NavigationControl({visualizePitch: true}));
@@ -772,7 +878,9 @@ function drawTown(box, places, near = {}, marks = []) {
     const view = frame([centre, ...spots.map(spot => spot.centre)], {bearing: -20, maxZoom: 17.5});
     return {...view, zoom: view.zoom - .3, pitch: 45};
   };
-  const everything = () => ({...frame(pins.map(one => one.centre), {maxZoom: 16.5}), pitch: 0, bearing: 0});
+  // Without any homes, the bright part is what there is to see.
+  const area = homes.length ? [] : fit?.bright ?? [], whole = pins.length > 1 || area.length > 0;
+  const everything = () => ({...frame([...pins.map(one => one.centre), ...area], {maxZoom: 16.5}), pitch: 0, bearing: 0});
 
   // One button for each place, and one to see them all.
   const stop = (text, move) => {
@@ -784,7 +892,7 @@ function drawTown(box, places, near = {}, marks = []) {
     stops.append(button);
     return go;
   };
-  if (pins.length > 1) stop("Show all", () => { choose(); fly(map, everything(), 2200); });
+  if (whole) stop("Show all", () => { choose(); fly(map, everything(), 2200); });
   // The user's own place is there to compare the homes with, so all pins stay when it is chosen.
   for (const one of pins) one.go = stop(one.tag, () => { choose(homes.includes(one) || one.spots.length ? one : null); fly(map, close(one), 2600); });
   // From north to south, so the pole of a pin further back is drawn behind the pins in front of it.
@@ -798,11 +906,11 @@ function drawTown(box, places, near = {}, marks = []) {
     one.colour = getComputedStyle(one.pin).color;
   }
   stops.firstChild.setAttribute("aria-pressed", "true");
-  stops.hidden = pins.length === 1;  // nothing to choose
-  if (pins.length === 1) choose(pins[0]);
-  map.jumpTo(pins.length === 1 ? close(pins[0]) : everything());
+  stops.hidden = !whole;  // nothing to choose
+  if (!whole) choose(pins[0]);
+  map.jumpTo(whole ? everything() : close(pins[0]));
 
-  map.on("load", () => { addLayers(map, pins); raiseBuildings(map, pins, spots); });
+  map.on("load", () => { if (shaded) addShade(map, fit); addLayers(map, pins); raiseBuildings(map, pins, spots); });
   return map;
 }
 </script>

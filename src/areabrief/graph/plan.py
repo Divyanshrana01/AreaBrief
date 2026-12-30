@@ -354,6 +354,7 @@ class Turn(NamedTuple):
     heard: str = ""  # the message without its adverts, for the page to remember
     rents_in: str = ""  # a place to read adverts for, because they asked what rents are there
     rents_beds: int | None = None
+    notes: str = ""  # the part of the reply that is not about what is on the form
 
 
 # Did the user say they are a student? "Not a student" does not count.
@@ -755,18 +756,15 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
         notes.append("I could not read the listings. Try one on each line, with its postcode and rent.")
     # The numbers we chose ourselves are said once, because the form is not on the screen.
     chosen = [rule.text for number, rule in enumerate(new.rules, 1) if number in new.ours and rule not in old.rules]
-    if chosen:
-        notes.append(f"I chose the number for: {'; '.join(chosen)}. Tell me if you want a different one.")
-
-    if unclear:
-        notes.append(f"Which one do you mean? {OFFER}: {'; or '.join(rule.text for rule in unclear)}?")
+    ours = [f"I chose the number for: {'; '.join(chosen)}. Tell me if you want a different one."] if chosen else []
+    which = [f"Which one do you mean? {OFFER}: {'; or '.join(rule.text for rule in unclear)}?"] if unclear else []
 
     # A question may only be about places the user gave us.
     question = needs.question.strip()[:500] if needs else ""
     if not set(find_postcodes(question)) <= {*postcodes, *find_postcodes(seen)}:
         question = ""
     steps = next_steps(old, new, bool(needs and needs.look), bool(needs and needs.again), question, seen)
-    said, question_for_them = [*changes(old, new), *notes], next_question(new, asked)
+    said, question_for_them = [*changes(old, new), *notes, *ours, *which], next_question(new, asked)
     chips = ["A station within 1 km", "At least 3 shops within 500 metres"] if question_for_them == NEARBY else []
     if needs and needs.rents_in.strip():
         place = " ".join(needs.rents_in.split())[:60]
@@ -796,7 +794,7 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
         then += "" if question_for_them.startswith(("Paste", "Do you want")) else " " + question_for_them
     else:
         then, chips = "", []
-    return Turn(new, " ".join(said), steps, state["usage"], question, then, chips, heard)
+    return Turn(new, " ".join(said), steps, state["usage"], question, then, chips, heard, notes=" ".join([*notes, *which]))
 
 
 # Decide what to fetch after a message. Plain code, so the same message always sets off the same thing.
