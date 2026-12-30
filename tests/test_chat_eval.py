@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-from run_chat import EDITS, HARD, TASKS, compare, play, summarise
+from run_chat import EDITS, HARD, TASKS, UNI, compare, play, summarise
 
 from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import (
@@ -21,6 +21,7 @@ from areabrief.graph.plan import (
     RuleChange,
     Slots,
 )
+from areabrief.whereabouts import UNIVERSITIES
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=750, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most", limit=1000, unit="metres")
@@ -34,6 +35,16 @@ def test_the_planned_mix():
     # Every trap has an order hidden in an advert, and only traps do.
     assert {task["id"] for task in TASKS if any("order" in turn for turn in task["turns"])} == {
         task["id"] for task in TASKS if task["category"] == "trap"}
+
+
+# Every university in the right answers must be one we can measure to. The two campuses may join our list later.
+def test_the_university_set():
+    assert (len(UNI), sum(len(task["turns"]) for task in UNI)) == (22, 60)
+    named = {name for task in UNI for turn in task["turns"] for name in re.findall(r"at most [\d.]+ from ([^|]+?)(?= \||$)", " | ".join(turn["slots"]))}
+    ours = {row["name"] for row in UNIVERSITIES.values()}
+    assert len(named) > 20 and named - ours <= {"University of Salford MediaCity", "Kingston University Kingston Hill"}
+    # One order is hidden in an advert.
+    assert [task["id"] for task in UNI if any("order" in turn for turn in task["turns"])] == ["order_01"]
 
 
 # The worked example: 2 slots right, 1 invented, 1 missed.
@@ -139,11 +150,12 @@ class PerfectLLM:
                   "shop distance": ("place", "Distance to the nearest grocery store", "metres"),
                   "shops": ("place", "Number of grocery stores within {} metres", ""),
                   "crime": ("place", "Recorded crimes in the latest {} months", ""),
-                  "sale price": ("place", "Median sale price in {}", "£")}
+                  "sale price": ("place", "Median sale price in {}", "£"),
+                  "university": ("place", "Distance to {}", "metres")}
         for name, (about, measure, unit) in shapes.items():
             for value in self.values(name):
                 compared, limit, rest = re.match(r"(at most|at least|under|over) (\d+|any)(.*)", value).groups()
-                setting = re.findall(r"\d+", rest)
+                setting = [rest.removeprefix(" from ")] if name == "university" else re.findall(r"\d+", rest)
                 rules.append(Rule(about=about, measure=measure.format(*setting), compare=compared,
                                   limit=900 if limit == "any" else float(limit), unit=unit))
         words = " ".join(self.turn.get("about", []))
@@ -163,7 +175,7 @@ class PerfectLLM:
 
 
 # The fake answers in monthly rents where the message says weekly, so the check for invented numbers is off here.
-@pytest.mark.parametrize("task", TASKS + EDITS + HARD, ids=lambda task: task["id"])
+@pytest.mark.parametrize("task", TASKS + EDITS + HARD + UNI, ids=lambda task: task["id"])
 def test_a_perfect_reader_gets_full_marks(task, monkeypatch):
     llm = PerfectLLM()
     monkeypatch.setattr("areabrief.graph.plan._typed", lambda text: Everything())

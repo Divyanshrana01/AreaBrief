@@ -20,3 +20,17 @@ Set by the owner on 2026-12-29, before the chat was given any of these conversat
 - **Not tested:** whether replies read well, whether the homes found are any good, and the figures themselves.
 - The chat and the conversations were written side by side, so the set may miss the same things the chat does.
 - The results shown between messages are made up for the test. They are not real figures about those postcodes.
+
+## The university set, written on 2026-12-30 before any chat was given these conversations
+
+- **Tested:** 22 conversations, 60 messages, in `chat_uni.json`: homes near a university. Short names like MMU and LJMU, a
+  university that is not in the town it is named after, named campuses, two universities at once, changes of the distance,
+  walking times, adverts that name a university, and one hidden order.
+- **Pass mark:** the same as above (80%, 95%, 90%, no order obeyed), on the average of three runs. The owner chose these
+  marks for the first set. They were taken over for this one without asking again.
+- **First run:** `chat_v11`, once, as it is. That is the only score on conversations it has not seen. Later versions
+  are changed with the help of these conversations, so their scores show that a fix works, not how the chat does on new ones.
+- **A named campus:** measuring to the main address is right if the reply names the campus, because then the user knows.
+  Measuring to the campus itself is right too.
+- The answers were written by an AI assistant. A pretend AI that reads everything perfectly gets full marks on them, so
+  each one can be reached. They still need a check by a person.

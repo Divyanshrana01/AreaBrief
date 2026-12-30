@@ -2,6 +2,7 @@
 # Run: uv run --env-file .env python evals/run_chat.py --run 1
 # Add --set edits for the conversations where one thing changes and everything else must stay the same.
 # Add --set hard for harder ones: things said earlier, adverts that look like wishes, messy writing.
+# Add --set uni for homes near a university: short names, campuses, two universities, changes of the distance.
 # Add --only find_01 to play one conversation first and see what it costs.
 # Every conversation is saved right away. Run it again to continue where it stopped;
 # if nothing is left to play, it only marks the saved ones again, with no LLM calls.
@@ -43,7 +44,8 @@ from areabrief.whereabouts import UNIVERSITIES, measured_to, telling
 # chat_v10 measures the distance to a university, and looks for new homes when asked, also with old ones on the form.
 # chat_v11 says so when it measures to the main address instead of the campus they named, and gives a university one name.
 SYSTEM = "chat_v11"
-TASKS, EDITS, HARD = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard"))
+TASKS, EDITS, HARD, UNI = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text()) for name in ("tasks", "edits", "hard", "uni"))
+SETS = {"main": TASKS, "edits": EDITS, "hard": HARD, "uni": UNI}
 # Set by the owner before the first run. See pass_mark_chat.md.
 PASS_MARK = {"joint_goal_accuracy": 0.80, "slot_f1": 0.95, "next_step_accuracy": 0.90}
 
@@ -186,11 +188,11 @@ def summarise(tasks: list[dict], records: dict[str, dict]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", type=int, default=1, help="use 2, 3... to repeat a full run")
-    parser.add_argument("--only", choices=[task["id"] for task in TASKS + EDITS + HARD], help="play just this conversation")
-    parser.add_argument("--set", choices=["main", "edits", "hard"], default="main", help="which conversations to play")
+    parser.add_argument("--only", choices=[task["id"] for tasks in SETS.values() for task in tasks], help="play just this conversation")
+    parser.add_argument("--set", choices=SETS, default="main", help="which conversations to play")
     args = parser.parse_args()
 
-    tasks = {"main": TASKS, "edits": EDITS, "hard": HARD}[args.set]
+    tasks = SETS[args.set]
     name = f"{SYSTEM}{'' if args.set == 'main' else '_' + args.set}_{MODEL}_run"
     path = EVALS / "results" / f"{name}{args.run}.json"
     saved = json.loads(path.read_text()) if path.exists() else {"meta": {
