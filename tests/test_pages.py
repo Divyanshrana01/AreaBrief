@@ -65,8 +65,10 @@ def browser():
     with sync_playwright() as play:
         try:
             # A computer without a graphics card can still draw the maps, only slower.
-            started = (play.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"]) if BROWSER == "chrome"
-                       else getattr(play, BROWSER).launch())
+            if BROWSER in ("chrome", "chromium"):
+                started = play.chromium.launch(channel="chrome" if BROWSER == "chrome" else None, args=["--enable-unsafe-swiftshader"])
+            else:
+                started = getattr(play, BROWSER).launch()
         except Error:
             cannot_run(f"{BROWSER} is not installed")
         yield started

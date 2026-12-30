@@ -1,0 +1,47 @@
+# GitHub runs this after every push. Nothing here needs a key or costs money: the AI and the web are pretend in the tests.
+name: Checks
+on: [push, pull_request]
+# These jobs only read the code.
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    # An empty database and an empty cache. The tests bring their own rows. Tests that need our real records are left out.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - name: Code style
+        run: uv run ruff check
+      # Also opens our pages in a real Chrome, and marks the saved test runs again: the same marks must come out.
+      - name: Tests
+        run: uv run pytest -q -rs
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t areabrief .
+      - name: The image starts, shows its pages, and says that it has no database yet
+        run: |
+          docker run -d --name site -p 8000:8000 areabrief
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS -o /dev/null http://127.0.0.1:8000/
+          curl -fsS -o /dev/null http://127.0.0.1:8000/results
+          curl -s http://127.0.0.1:8000/health | grep "Check DATABASE_URL"
+      - if: failure()
+        run: docker logs site

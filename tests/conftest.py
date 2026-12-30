@@ -3,6 +3,7 @@ import os
 import threading
 import time
 
+import psycopg
 import pytest
 import uvicorn
 
@@ -16,6 +17,16 @@ os.environ["LANGSMITH_TRACING_V2"] = "false"
 def no_cache(monkeypatch):
     monkeypatch.delenv("REDIS_URL", raising=False)
     monkeypatch.delenv("REPLAY_DIR", raising=False)
+
+
+# For tests that need our own records. A database without them is not enough, so on GitHub these tests are left out.
+@pytest.fixture
+def our_data():
+    if "DATABASE_URL" not in os.environ:
+        pytest.skip("needs Postgres: run with uv run --env-file .env pytest")
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        if conn.execute("SELECT to_regclass('street_numbers')").fetchone()[0] is None:
+            pytest.skip("needs our records: run the load scripts first")
 
 
 # Our real server, on a free port.

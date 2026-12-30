@@ -1,0 +1,9 @@
+# Only these files go into the image. Everything else stays out, above all .env with the keys.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!evals
+evals/fixtures
+**/__pycache__

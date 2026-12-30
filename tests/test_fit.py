@@ -1,5 +1,4 @@
 # Tests for the map that shows where every need nearby is met. The places are made up, except in the last test.
-import os
 import random
 from math import hypot
 
@@ -105,8 +104,7 @@ def test_no_map(places, monkeypatch):
 
 
 # With the real records, the bright part must agree with the look-ups that check a home.
-@pytest.mark.skipif("DATABASE_URL" not in os.environ, reason="needs the database")
-def test_agrees_with_the_look_ups():
+def test_agrees_with_the_look_ups(our_data):
     found = fit.fit_map([STATION, SHOPS], CHESTER)
     step, dice, seen = 2 * fit.AROUND_M / fit.SIDE, random.Random(1), set()
     for _ in range(60):

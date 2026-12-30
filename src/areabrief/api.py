@@ -189,8 +189,8 @@ def health() -> dict[str, str]:
             filled = conn.execute("SELECT " + " AND ".join(f"EXISTS (SELECT FROM {table})" for table in TABLES)).fetchone()[0]
     except psycopg.errors.UndefinedTable:
         filled = False
-    except psycopg.Error:
-        raise HTTPException(503, "The database does not answer.") from None
+    except (psycopg.Error, KeyError):
+        raise HTTPException(503, "The database does not answer. Check DATABASE_URL.") from None
     if not filled:
         raise HTTPException(503, "The database has no data yet. Run the load scripts first.")
     return {"status": "ok"}

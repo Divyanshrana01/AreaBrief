@@ -66,6 +66,7 @@ def test_page():
     (False, 503, "Run the load scripts first"),
     (psycopg.errors.UndefinedTable("no such table"), 503, "Run the load scripts first"),
     (psycopg.OperationalError("no route to 10.0.0.7 as user secret"), 503, "The database does not answer."),
+    (KeyError("DATABASE_URL"), 503, "Check DATABASE_URL."),  # the setting is missing
 ])
 def test_health(monkeypatch, found, status, says):
     def execute(sql):
@@ -81,8 +82,7 @@ def test_health(monkeypatch, found, status, says):
 
 
 # The same with our real tables.
-@pytest.mark.skipif("DATABASE_URL" not in os.environ, reason="needs the local database")
-def test_health_of_the_real_database():
+def test_health_of_the_real_database(our_data):
     assert client.get("/health").json() == {"status": "ok"}
 
 

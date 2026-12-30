@@ -1,4 +1,5 @@
 # Local services for the project. Start them with: docker compose up -d
+# Start the website too, from the image that a hosting service would run: docker compose --profile site up -d --build
 services:
   # The database that holds our datasets.
   postgres:
@@ -33,6 +34,25 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # The website. It starts only when asked for, because while you write code you run it without Docker.
+  site:
+    build: .
+    profiles: ["site"]
+    # The keys.
+    env_file: .env
+    # Inside Docker the two services above are reached by their names.
+    environment:
+      DATABASE_URL: postgresql://areabrief:${POSTGRES_PASSWORD:-areabrief}@postgres:5432/areabrief
+      REDIS_URL: redis://redis:6379/0
+    # Port 8080 on your Mac, reachable only from your Mac.
+    ports:
+      - "127.0.0.1:8080:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 # The named storage used by Postgres above.
 volumes:
