@@ -101,9 +101,8 @@ def test_table_rents():
     assert table_rents("| Edge | £135 pw | Gym |\n| Studio | £850 pcm£1,005 | Save £155/month |\n| Bed | £1,170.50 | £9 |\n| Bed | - |") == {135, 850, 1170.5}
 
 
-# The AI can skip rows of a long table, so it hears once which rents are not in its list.
-def test_the_ai_is_asked_again_about_a_skipped_row():
-    page = "| true Fabric | £126 pw |\n| true Edge | £135 pw |\n| true Old | £150 pw | Sold out |\n| Parking | £20 a week |\nStudios from £180 pw"
+# The AI can skip rows of a long table, so the question says which rents stand in tables. A page without a table gets no such line.
+def test_the_ai_is_told_the_rents_in_tables():
     asked = []
 
     class Llm:
@@ -111,14 +110,12 @@ def test_the_ai_is_asked_again_about_a_skipped_row():
             return self
 
         def invoke(self, messages):
-            asked.append(messages[-1][1].partition("rejected")[2])
-            rents = [126] if len(asked) == 1 else [126, 135]
-            return {"parsed": PageHomes(homes=[ROOM.model_copy(update={"rent": rent}) for rent in rents]), "raw": AIMessage(""), "parsing_error": None}
+            asked.append(messages[-1][1])
+            return {"parsed": PageHomes(homes=[ROOM]), "raw": AIMessage(""), "parsing_error": None}
 
-    homes, usage = copy_page(Llm(), URL, page)
-    # The parking place is still not in the list, and that is fine: it is asked about only once.
-    assert [home.rent for home in homes] == [126, 135] and usage["llm_calls"] == 2
-    assert "£20, £135." in asked[1]
+    copy_page(Llm(), URL, "| true Fabric | £126 pw |\n| true Edge | £1,350 pcm |\n| true Old | £150 pw | Sold out |\nStudios from £180 pw")
+    copy_page(Llm(), URL, TEXT)
+    assert asked[0].endswith("rents: £126, £1350.") and asked[1].endswith(TEXT) and len(asked) == 2
 
 
 @pytest.mark.parametrize(("text", "building", "what", "rent", "free"), [

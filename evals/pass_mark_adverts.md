@@ -64,3 +64,7 @@ Real searches showed two things the first set could not: three new sites with ot
   does not have, like five more room types at the lowest rent. It does not go into the app.
 - `adverts_v5` hears only about rents in **tables**, the place where rows were really skipped, and keeps the old rules word for word.
 - From then on this set is not an unseen test any more. The first unseen score is the one of `adverts_v3`.
+- `adverts_v6` names the rents of the tables in its first question, so no second question is needed. A page with a long table took 21 to 25
+  seconds with two questions and 10 to 16 with one.
+- Tried and left out: less thinking. With `reasoning_effort` "none" or "low" a page is read 2 to 3 times faster, but one pass over both sets
+  gave rents to rooms that do not have them (five on page 7 each time) and missed others (none: two homes, low: one).

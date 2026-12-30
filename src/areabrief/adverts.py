@@ -162,21 +162,14 @@ def table_rents(text: str) -> set[float]:
 
 # Let the AI copy the homes from one page. Also returns the tokens used. The advert test calls this too.
 def copy_page(llm: ChatOpenAI, url: str, text: str) -> tuple[list[FoundHome], dict[str, int]]:
-    asked = False
-
-    # The AI can skip rows of a long table. It hears that once, because a row can also be about something else.
-    # Do not ask about other amounts on the page: it then adds homes that the page does not have.
-    def skipped(found: PageHomes) -> list[str]:
-        nonlocal asked
-        left = sorted(table_rents(text) - {home.rent for home in found.homes})
-        if asked or not left:
-            return []
-        asked = True
-        rents = ", ".join(f"£{rent:g}" for rent in left)
-        return [(f"these rents stand in a table on the page but not in your list: {rents}. Give the full list again, and add the home "
-                 "of each. A parking place, an offer or a home that is gone is still left out")]
-
-    found, usage = ask(llm, PageHomes, COPY_RULES, f"Address of the page: {url}\n\nThe page:\n{text}", skipped)
+    question = f"Address of the page: {url}\n\nThe page:\n{text}"
+    # The AI can skip rows of a long table, so say which rents stand there. Do not do this for the other amounts on a page:
+    # then it adds homes that the page does not have.
+    if in_tables := sorted(table_rents(text)):
+        question += ("\n\nEach home in a table on this page belongs in your list, if it is still free. "
+                     f"The tables have these rents: {', '.join(f'£{rent:g}' for rent in in_tables)}.")
+    # Less thinking ("reasoning_effort") is faster, but then it gives one rent to many rooms. Measured, and left out.
+    found, usage = ask(llm, PageHomes, COPY_RULES, question, lambda found: [])
     if found is None:
         raise ValueError("the page could not be read")
     return found.homes, usage

@@ -1,0 +1,801 @@
+{
+ "meta": {
+  "system": "towns_v2",
+  "commit": "b1846ff",
+  "date": "2026-12-30",
+  "seed": 2027,
+  "needs": [
+   [
+    "rent",
+    "Rent",
+    900,
+    "£ a month"
+   ],
+   [
+    "place",
+    "Distance to the nearest railway station",
+    1000,
+    "metres"
+   ],
+   [
+    "place",
+    "Distance to the nearest grocery store",
+    1000,
+    "metres"
+   ]
+  ],
+  "to_university_m": 3000
+ },
+ "summary": {
+  "largest": {
+   "towns": 12,
+   "failed": 0,
+   "with_rooms": 10,
+   "with_a_home_that_fits": 5,
+   "buildings": 40,
+   "rooms": 148,
+   "pins": {
+    "exact": 33,
+    "close": 3,
+    "none": 4
+   },
+   "seconds": {
+    "middle": 8.25,
+    "slowest": 25.2
+   }
+  },
+  "random": {
+   "towns": 13,
+   "failed": 0,
+   "with_rooms": 5,
+   "with_a_home_that_fits": 3,
+   "buildings": 19,
+   "rooms": 51,
+   "pins": {
+    "exact": 18,
+    "close": 1
+   },
+   "seconds": {
+    "middle": 3.2,
+    "slowest": 31.0
+   }
+  },
+  "cost_usd": 0.0631
+ },
+ "records": [
+  {
+   "group": "largest",
+   "town": "London",
+   "university": "Birkbeck University of London",
+   "seconds": 13.3,
+   "shown": 3,
+   "fitting": 0,
+   "sites": [
+    "downingstudents.com",
+    "host-students.com"
+   ],
+   "buildings": [
+    {
+     "name": "Victoria Hall King's Cross",
+     "site": "host-students.com",
+     "postcode": "N1C 4DD",
+     "pin": "exact",
+     "rooms": 6
+    },
+    {
+     "name": "The Lyra",
+     "site": "downingstudents.com",
+     "postcode": "W3 6BX",
+     "pin": "exact",
+     "rooms": 4
+    },
+    {
+     "name": "View Studios",
+     "site": "host-students.com",
+     "postcode": "SE16 3SA",
+     "pin": "exact",
+     "rooms": 4
+    },
+    {
+     "name": "The Hub",
+     "site": "host-students.com",
+     "postcode": "SW8 1SU",
+     "pin": "exact",
+     "rooms": 1
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Leeds",
+   "university": "Leeds Arts University",
+   "seconds": 7.5,
+   "shown": 2,
+   "fitting": 1,
+   "sites": [
+    "downingstudents.com",
+    "host-students.com",
+    "mansionstudent.co.uk",
+    "truestudent.com"
+   ],
+   "buildings": [
+    {
+     "name": "CitySide",
+     "site": "downingstudents.com",
+     "postcode": "LS1 3EY",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "Exchange Court",
+     "site": "host-students.com",
+     "postcode": "LS1 4NE",
+     "pin": "close",
+     "rooms": 4
+    },
+    {
+     "name": "Asquith House",
+     "site": "mansionstudent.co.uk",
+     "postcode": "LS7 1AW",
+     "pin": "exact",
+     "rooms": 1
+    },
+    {
+     "name": "Leeds Threadworks",
+     "site": "truestudent.com",
+     "postcode": "LS1 4GG",
+     "pin": "exact",
+     "rooms": 2
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Birmingham",
+   "university": "Aston University",
+   "seconds": 9.4,
+   "shown": 1,
+   "fitting": 0,
+   "sites": [
+    "host-students.com",
+    "truestudent.com"
+   ],
+   "buildings": [
+    {
+     "name": "true Birmingham",
+     "site": "truestudent.com",
+     "postcode": "B5 4SJ",
+     "pin": "exact",
+     "rooms": 14
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Edinburgh",
+   "university": "Edinburgh Napier University",
+   "seconds": 9.0,
+   "shown": 2,
+   "fitting": 0,
+   "sites": [
+    "downingstudents.com",
+    "mansionstudent.co.uk"
+   ],
+   "buildings": [
+    {
+     "name": "New Park",
+     "site": "downingstudents.com",
+     "postcode": "EH7 5PS",
+     "pin": "exact",
+     "rooms": 4
+    },
+    {
+     "name": "Goods Corner",
+     "site": "mansionstudent.co.uk",
+     "postcode": "EH16 6FU",
+     "pin": "exact",
+     "rooms": 1
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Glasgow",
+   "university": "Glasgow Caledonian University",
+   "seconds": 8.4,
+   "shown": 4,
+   "fitting": 4,
+   "sites": [
+    "downingstudents.com",
+    "truestudent.com",
+    "xeniastudents.com"
+   ],
+   "buildings": [
+    {
+     "name": "West Village Student Accommodation",
+     "site": "downingstudents.com",
+     "postcode": "G11 6PS",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "St Andrews Court",
+     "site": "xeniastudents.com",
+     "postcode": "G1 5PA",
+     "pin": "exact",
+     "rooms": 4
+    },
+    {
+     "name": "Robert Owen House",
+     "site": "xeniastudents.com",
+     "postcode": "G2 2EE",
+     "pin": "exact",
+     "rooms": 4
+    },
+    {
+     "name": "West View",
+     "site": "downingstudents.com",
+     "postcode": "G11 6EH",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "Central House",
+     "site": "xeniastudents.com",
+     "postcode": "G1 4QG",
+     "pin": "exact",
+     "rooms": 1
+    },
+    {
+     "name": "true Glasgow",
+     "site": "truestudent.com",
+     "postcode": "G4 9BB",
+     "pin": "exact",
+     "rooms": 10
+    },
+    {
+     "name": "true Glasgow Botanics",
+     "site": "truestudent.com",
+     "postcode": "G20 8NQ",
+     "pin": "close",
+     "rooms": 5
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Nottingham",
+   "university": "Nottingham Trent University",
+   "seconds": 8.1,
+   "shown": 6,
+   "fitting": 4,
+   "sites": [
+    "host-students.com",
+    "truestudent.com",
+    "xeniastudents.com"
+   ],
+   "buildings": [
+    {
+     "name": "Maid Marian House",
+     "site": "xeniastudents.com",
+     "postcode": "NG1 6BB",
+     "pin": "exact",
+     "rooms": 4
+    },
+    {
+     "name": "Minerva House",
+     "site": "xeniastudents.com",
+     "postcode": "NG1 6EP",
+     "pin": "exact",
+     "rooms": 3
+    },
+    {
+     "name": "Bard House",
+     "site": "xeniastudents.com",
+     "postcode": "NG1 4FQ",
+     "pin": "exact",
+     "rooms": 4
+    },
+    {
+     "name": "Avalon Court",
+     "site": "xeniastudents.com",
+     "postcode": "NG1 3LP",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "true Nottingham",
+     "site": "truestudent.com",
+     "postcode": "NG1 1BQ",
+     "pin": "exact",
+     "rooms": 10
+    },
+    {
+     "name": "Lace Market Studios",
+     "site": "host-students.com",
+     "postcode": "NG1 1LB",
+     "pin": "exact",
+     "rooms": 1
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Bristol",
+   "university": "University of Bristol",
+   "seconds": 7.9,
+   "shown": 1,
+   "fitting": 0,
+   "sites": [
+    "host-students.com"
+   ],
+   "buildings": [
+    {
+     "name": "Waterside",
+     "site": "host-students.com",
+     "postcode": "BS2 0PX",
+     "pin": "exact",
+     "rooms": 6
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Kingston upon Thames",
+   "university": "Kingston University",
+   "seconds": 1.3,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [],
+   "buildings": []
+  },
+  {
+   "group": "largest",
+   "town": "Liverpool",
+   "university": "Liverpool Hope University",
+   "seconds": 25.2,
+   "shown": 8,
+   "fitting": 0,
+   "sites": [
+    "downingstudents.com",
+    "truestudent.com",
+    "x1salesandlettings.com",
+    "xeniastudents.com"
+   ],
+   "buildings": [
+    {
+     "name": "St Cyprians",
+     "site": "xeniastudents.com",
+     "postcode": "L7 5NA",
+     "pin": "exact",
+     "rooms": 3
+    },
+    {
+     "name": "Stanley Court",
+     "site": "xeniastudents.com",
+     "postcode": "L1 6AA",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "The Arch",
+     "site": "downingstudents.com",
+     "postcode": "L1 5DR",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "The Electra",
+     "site": "downingstudents.com",
+     "postcode": "L7 7ED",
+     "pin": "exact",
+     "rooms": 3
+    },
+    {
+     "name": "X1 The Fabric",
+     "site": "x1salesandlettings.com",
+     "postcode": "",
+     "pin": "none",
+     "rooms": 1
+    },
+    {
+     "name": "X1 The Edge",
+     "site": "x1salesandlettings.com",
+     "postcode": "L3 5PF",
+     "pin": "close",
+     "rooms": 1
+    },
+    {
+     "name": "X1 The Platform",
+     "site": "x1salesandlettings.com",
+     "postcode": "",
+     "pin": "none",
+     "rooms": 1
+    },
+    {
+     "name": "X1 Liverpool One",
+     "site": "x1salesandlettings.com",
+     "postcode": "",
+     "pin": "none",
+     "rooms": 1
+    },
+    {
+     "name": "true Liverpool",
+     "site": "truestudent.com",
+     "postcode": "L6 1AJ",
+     "pin": "exact",
+     "rooms": 6
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Newcastle upon Tyne",
+   "university": "Newcastle University",
+   "seconds": 10.2,
+   "shown": 3,
+   "fitting": 3,
+   "sites": [
+    "downingstudents.com",
+    "xeniastudents.com"
+   ],
+   "buildings": [
+    {
+     "name": "Burgess House",
+     "site": "xeniastudents.com",
+     "postcode": "NE1 4BW",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "Verde",
+     "site": "downingstudents.com",
+     "postcode": "NE4 5TH",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "The View",
+     "site": "downingstudents.com",
+     "postcode": "NE1 4SH",
+     "pin": "exact",
+     "rooms": 4
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Sheffield",
+   "university": "Sheffield Hallam University",
+   "seconds": 7.8,
+   "shown": 3,
+   "fitting": 1,
+   "sites": [
+    "truestudent.com",
+    "xeniastudents.com"
+   ],
+   "buildings": [
+    {
+     "name": "Sovereign Newbank",
+     "site": "xeniastudents.com",
+     "postcode": "S1 2DW",
+     "pin": "exact",
+     "rooms": 3
+    },
+    {
+     "name": "true Sheffield",
+     "site": "truestudent.com",
+     "postcode": "S1 4XF",
+     "pin": "exact",
+     "rooms": 15
+    },
+    {
+     "name": "true Apartment",
+     "site": "truestudent.com",
+     "postcode": "",
+     "pin": "none",
+     "rooms": 1
+    }
+   ]
+  },
+  {
+   "group": "largest",
+   "town": "Brighton",
+   "university": "University of Brighton",
+   "seconds": 1.9,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [],
+   "buildings": []
+  },
+  {
+   "group": "random",
+   "town": "Carlisle",
+   "university": "University of Cumbria",
+   "seconds": 5.8,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [
+    "host-students.com"
+   ],
+   "buildings": []
+  },
+  {
+   "group": "random",
+   "town": "Portsmouth",
+   "university": "University of Portsmouth",
+   "seconds": 1.8,
+   "shown": 1,
+   "fitting": 1,
+   "sites": [
+    "truestudent.com"
+   ],
+   "buildings": [
+    {
+     "name": "true Portsmouth",
+     "site": "truestudent.com",
+     "postcode": "PO1 1BQ",
+     "pin": "exact",
+     "rooms": 1
+    }
+   ]
+  },
+  {
+   "group": "random",
+   "town": "Cambridge",
+   "university": "Anglia Ruskin University Cambridge",
+   "seconds": 5.9,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [
+    "downingstudents.com",
+    "host-students.com"
+   ],
+   "buildings": []
+  },
+  {
+   "group": "random",
+   "town": "Aberystwyth",
+   "university": "Aberystwyth University",
+   "seconds": 2.0,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [],
+   "buildings": []
+  },
+  {
+   "group": "random",
+   "town": "Loughborough",
+   "university": "Loughborough University",
+   "seconds": 2.2,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [],
+   "buildings": []
+  },
+  {
+   "group": "random",
+   "town": "Norwich",
+   "university": "Norwich University of the Arts",
+   "seconds": 3.2,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [],
+   "buildings": []
+  },
+  {
+   "group": "random",
+   "town": "Derby",
+   "university": "University of Derby",
+   "seconds": 2.5,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [],
+   "buildings": []
+  },
+  {
+   "group": "random",
+   "town": "Swansea",
+   "university": "Swansea University",
+   "seconds": 4.4,
+   "shown": 1,
+   "fitting": 0,
+   "sites": [
+    "truestudent.com"
+   ],
+   "buildings": [
+    {
+     "name": "true Swansea",
+     "site": "truestudent.com",
+     "postcode": "SA1 2FD",
+     "pin": "exact",
+     "rooms": 3
+    }
+   ]
+  },
+  {
+   "group": "random",
+   "town": "Sunderland",
+   "university": "University of Sunderland",
+   "seconds": 8.5,
+   "shown": 2,
+   "fitting": 2,
+   "sites": [
+    "xeniastudents.com"
+   ],
+   "buildings": [
+    {
+     "name": "All Saints House",
+     "site": "xeniastudents.com",
+     "postcode": "SR6 0DN",
+     "pin": "exact",
+     "rooms": 3
+    },
+    {
+     "name": "Dunn House",
+     "site": "xeniastudents.com",
+     "postcode": "SR5 1DD",
+     "pin": "close",
+     "rooms": 1
+    }
+   ]
+  },
+  {
+   "group": "random",
+   "town": "Manchester",
+   "university": "Manchester Metropolitan University",
+   "seconds": 31.0,
+   "shown": 4,
+   "fitting": 2,
+   "sites": [
+    "downingstudents.com",
+    "host-students.com",
+    "mansionstudent.co.uk",
+    "truestudent.com",
+    "x1salesandlettings.com"
+   ],
+   "buildings": [
+    {
+     "name": "Atlas Court",
+     "site": "x1salesandlettings.com",
+     "postcode": "M14 4AP",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "X1 Chapel Street",
+     "site": "x1salesandlettings.com",
+     "postcode": "M3 5JZ",
+     "pin": "exact",
+     "rooms": 3
+    },
+    {
+     "name": "X1 The Campus A/B",
+     "site": "x1salesandlettings.com",
+     "postcode": "M6 6GZ",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "X1 The Campus C",
+     "site": "x1salesandlettings.com",
+     "postcode": "M6 6LE",
+     "pin": "exact",
+     "rooms": 1
+    },
+    {
+     "name": "City Edge",
+     "site": "mansionstudent.co.uk",
+     "postcode": "M13 9XE",
+     "pin": "exact",
+     "rooms": 2
+    },
+    {
+     "name": "Moss Court",
+     "site": "mansionstudent.co.uk",
+     "postcode": "M14 4PQ",
+     "pin": "exact",
+     "rooms": 1
+    },
+    {
+     "name": "Cavendish Place",
+     "site": "host-students.com",
+     "postcode": "M15 6AS",
+     "pin": "exact",
+     "rooms": 5
+    },
+    {
+     "name": "Moss Court, Manchester",
+     "site": "mansionstudent.co.uk",
+     "postcode": "M14 4PQ",
+     "pin": "exact",
+     "rooms": 1
+    },
+    {
+     "name": "Square Gardens",
+     "site": "downingstudents.com",
+     "postcode": "M15 6AJ",
+     "pin": "exact",
+     "rooms": 1
+    },
+    {
+     "name": "true Manchester Salford",
+     "site": "truestudent.com",
+     "postcode": "M50 3BG",
+     "pin": "exact",
+     "rooms": 1
+    },
+    {
+     "name": "true Salford",
+     "site": "truestudent.com",
+     "postcode": "M50 3BG",
+     "pin": "exact",
+     "rooms": 1
+    }
+   ]
+  },
+  {
+   "group": "random",
+   "town": "Coventry",
+   "university": "Coventry University",
+   "seconds": 10.4,
+   "shown": 4,
+   "fitting": 0,
+   "sites": [
+    "downingstudents.com",
+    "host-students.com",
+    "mansionstudent.co.uk"
+   ],
+   "buildings": [
+    {
+     "name": "City Village",
+     "site": "downingstudents.com",
+     "postcode": "CV1 4FQ",
+     "pin": "exact",
+     "rooms": 10
+    },
+    {
+     "name": "Singer Hall",
+     "site": "mansionstudent.co.uk",
+     "postcode": "CV1 5NR",
+     "pin": "exact",
+     "rooms": 1
+    },
+    {
+     "name": "Sky Blue Point",
+     "site": "host-students.com",
+     "postcode": "CV1 5EE",
+     "pin": "exact",
+     "rooms": 4
+    },
+    {
+     "name": "Gosford Gate",
+     "site": "host-students.com",
+     "postcode": "CV1 5DH",
+     "pin": "exact",
+     "rooms": 8
+    }
+   ]
+  },
+  {
+   "group": "random",
+   "town": "Hull",
+   "university": "University of Hull",
+   "seconds": 1.6,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [],
+   "buildings": []
+  },
+  {
+   "group": "random",
+   "town": "Inverness",
+   "university": "University of the Highlands and Islands",
+   "seconds": 1.4,
+   "shown": 0,
+   "fitting": 0,
+   "sites": [],
+   "buildings": []
+  }
+ ]
+}
