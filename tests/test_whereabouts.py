@@ -1,6 +1,10 @@
-# Tests for finding a building or a street by name. Fake replies, so nothing is sent.
+# Tests for finding a building, a house or a street by name. Fake replies, so nothing is sent.
 import csv
+import os
+import sys
+from pathlib import Path
 
+import psycopg
 import pytest
 
 from areabrief import whereabouts
@@ -8,17 +12,24 @@ from areabrief.schemas import ToolError
 from areabrief.tools.postcode import PostcodeResult
 from areabrief.whereabouts import (
     UNIVERSITIES,
+    Part,
     campuses,
     centre_of,
+    find_house,
     find_place,
     for_map,
     listed,
     measured_to,
+    nearest_part,
     spot_of,
+    street_name,
     telling,
     to_university,
     town_of,
 )
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+import load_streets
 
 
 def place(postcode, lat=53.48, lon=-2.28):
@@ -179,3 +190,98 @@ def test_a_campus_has_its_own_address():
 def test_small_words_do_not_name_a_town():
     assert telling("Newcastle upon Tyne") == {"newcastle", "tyne"} and telling("Stoke-on-Trent") == {"stoke", "trent"}
     assert telling("Newcastle-under-Lyme") == {"newcastle", "lyme"}
+
+
+# A street in three parts. Odd and even numbers often have different postcodes, because they face each other.
+ROAD = [Part("CH2 1AB", 1000, 1000, [31, 39, 49]), Part("CH2 1AE", 1000, 1200, [6, 18]), Part("CH2 1AX", 1000, 1900, [90, 94, 104])]
+
+
+# The same street is written in many ways in adverts.
+@pytest.mark.parametrize("text, name", [("Raymond St", "RAYMOND STREET"), ("St. Anne's Rd", "ST ANNES ROAD"), ("  brook   lane ", "BROOK LANE"),
+                                        ("Stockport Rd", "STOCKPORT ROAD"), ("The Avenue", "THE AVENUE")])
+def test_the_name_of_a_street(text, name):
+    assert street_name(text) == name
+
+
+# The nearest number on the same side of the street gives the postcode.
+@pytest.mark.parametrize("number, postcode, gap", [(6, "CH2 1AE", 0), (8, "CH2 1AE", 2), (33, "CH2 1AB", 2), (32, "CH2 1AB", 7), (100, "CH2 1AX", 4)])
+def test_a_house_number_gives_the_postcode(number, postcode, gap):
+    part, off = nearest_part(ROAD, number)
+    assert (part.postcode, off) == (postcode, gap)
+
+
+# Two streets can share a name. A wrong pin is worse than none.
+def test_the_same_number_in_two_streets_is_not_guessed():
+    other = Part("CH3 6BW", 9000, 1000, [2, 4, 10])
+    assert nearest_part([*ROAD, other], 6) is None
+    # Nobody would mix up number 100 of the long road with a street that ends at 10.
+    assert nearest_part([*ROAD, other], 100)[0].postcode == "CH2 1AX"
+    assert nearest_part([], 6) is None
+
+
+def test_a_house_is_found_by_its_number(monkeypatch):
+    asked = []
+    monkeypatch.setattr(whereabouts, "parts_of", lambda street, near, town: asked.append(street) or ROAD)
+    monkeypatch.setattr(whereabouts, "lookup_postcode", lambda code: place(code))
+    near = place("CH1 1AA")
+    at, sure = find_house("6 Liverpool Road", near)
+    assert (at.postcode, sure, asked) == ("CH2 1AE", True, ["LIVERPOOL ROAD"])
+    # That number is not on record, but its neighbours are.
+    assert find_house("8a Liverpool Rd", near)[1] is False
+    # A name without a number, and a number without a street. The map search may know these.
+    for text in ("The Towpath", "Liverpool Road", "8", "X1 Chapel Street"):
+        assert find_house(text, near) is None
+
+
+# "No pin" is an answer too. It must not be mixed up with a street that is not in our table, which the map search may know.
+def test_two_streets_with_one_name_give_no_pin(monkeypatch):
+    streets = {"BROOK LANE": [Part("CH2 2AP", 1000, 1000, [2, 8]), Part("CH64 7TA", 9000, 1000, [4, 6])], "NEW ROAD": []}
+    monkeypatch.setattr(whereabouts, "parts_of", lambda street, near, town: streets[street])
+    assert find_house("5 Brook Lane", place("CH1 1AA")) == (None, False)
+    assert find_house("5 New Road", place("CH1 1AA")) is None
+
+
+# A separate schema just for this test, so the real table is never touched.
+@pytest.fixture
+def streets(monkeypatch):
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        pytest.skip("needs Postgres: run with uv run --env-file .env pytest")
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("DROP SCHEMA IF EXISTS test_streets CASCADE")
+        conn.execute("CREATE SCHEMA test_streets")
+        conn.execute("SET search_path TO test_streets")
+        conn.execute(load_streets.CREATE_TABLE)
+        with conn.cursor() as cur:
+            cur.executemany("INSERT INTO street_numbers VALUES (%s, %s, %s, %s, %s, %s)", [
+                ("BROOK LANE", "CH2 2AP", "CHESTER", 1000, 1000, [3, 4, 8]), ("BROOK LANE", "CH64 7TA", "NESTON", 9000, 1000, [2, 4, 6]),
+                ("BROOK LANE", "LL12 0AB", "WREXHAM", 1000, 30000, [4])])
+    monkeypatch.setattr(whereabouts, "get_connection", lambda: psycopg.connect(url, options="-c search_path=test_streets"))
+    yield
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("DROP SCHEMA test_streets CASCADE")
+
+
+# Two towns near each other can have a street with the same name. The town in the advert tells which one it is.
+def test_the_town_tells_streets_apart(streets):
+    def codes(town):
+        return sorted(part.postcode for part in whereabouts.parts_of("BROOK LANE", place("CH1 1AA"), town))
+
+    assert codes("Chester") == ["CH2 2AP"]
+    assert codes("") == codes("Upton") == ["CH2 2AP", "CH64 7TA"]  # the one near Wrexham is too far away to count
+
+
+# Without the table, homes are still found by the map search.
+def test_no_street_table_is_no_problem(monkeypatch):
+    def fail():
+        raise psycopg.OperationalError("down")
+
+    monkeypatch.setattr(whereabouts, "get_connection", fail)
+    assert find_house("6 Liverpool Road", place("CH1 1AA")) is None
+
+
+# The house number as the sales files write it. A number in the name of a building is not the number of the house.
+@pytest.mark.parametrize("paon, numbers", [("8", [8]), ("47B", [47]), ("THE COACH HOUSE, 18", [18]), ("15 - 17", [15, 17]), ("BLOCK 2, 45", [45]),
+                                           ("SALIX TREE FARM", []), ("", [])])
+def test_reading_house_numbers(paon, numbers):
+    assert load_streets.house_numbers(paon) == numbers

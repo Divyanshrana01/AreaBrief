@@ -49,6 +49,7 @@ def web(monkeypatch):
     monkeypatch.setattr(adverts, "search", lambda body: fake.pages)
     monkeypatch.setattr(adverts, "lookup_postcode", place)
     monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M6 5JT") if name in ("Salford", "X1 Chapel Street") else None)
+    monkeypatch.setattr(adverts, "find_house", lambda address, near, town="": None)
     monkeypatch.setattr(adverts, "centre_of", lambda where: place("M6 5JT"))
     monkeypatch.setattr(adverts, "town_of", lambda where: "Salford")
     monkeypatch.setitem(TEAM_TOOLS, "nearest_stations", lambda easting, northing: StationsResult(
@@ -114,6 +115,21 @@ def test_a_building_found_by_name_is_approximate(web):
 
 
 # Rooms over the budget or of another type are left out and counted. Two pages about one building make one home.
+# A house without a postcode is found by its number. The number can be in its name or in its street.
+@pytest.mark.parametrize("building, street, postcode, sure", [("12 Chapel Street", "", "M3 5DW", True), ("Oak House", "14 Chapel Street", "M3 5DZ", False)])
+def test_a_house_is_placed_by_its_number(web, monkeypatch, building, street, postcode, sure):
+    houses = {"12 Chapel Street": (place("M3 5DW"), True), "14 Chapel Street": (place("M3 5DZ"), False)}
+    monkeypatch.setattr(adverts, "find_house", lambda address, near, town="": houses.get(address))
+    web.pages[0] = web.pages[0] | {"raw_content": TEXT + f"\n{building} {street}\n£150 a week"}
+    web.homes[URL] = [ROOM.model_copy(update={"building": building, "street": street, "postcode": "", "rent": 150})]
+    home = find_homes(web, SALFORD).homes[0]
+    assert (home.postcode, home.exact) == (postcode, sure)
+    # We know the street, but there are two of them. The map search would only guess, so there is no pin.
+    houses[building], houses[street] = (None, False), (None, False)
+    monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M9 9XX"))
+    assert find_homes(web, SALFORD).homes[0].postcode == ""
+
+
 def test_rooms_are_filtered_and_joined(web):
     dear = ROOM.model_copy(update={"what": "Premium Studio", "rent": 302})
     other = URL + "/more"

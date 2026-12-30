@@ -40,6 +40,7 @@ from areabrief.tools.postcode import PostcodeResult, lookup_postcode
 from areabrief.whereabouts import (
     MOST_KM,
     centre_of,
+    find_house,
     find_place,
     km_between,
     measured_to,
@@ -118,7 +119,7 @@ class Home(BaseModel):
     name: str
     site: str
     postcode: str  # empty if we could not find where it is
-    exact: bool  # False when the place comes from a search for its name or street
+    exact: bool  # False when we worked the place out from its name, its street or the houses next to it
     centre: list[float] | None
     rooms: list[Room]
     facts: list[Fact]
@@ -282,7 +283,7 @@ def read_adverts(llm: ChatOpenAI, where: str) -> tuple[list[Advert], list[str]]:
     return list(adverts.values()), sorted({site_of(url) for url in pages})
 
 
-# Where a building is, and whether that is its own postcode (True) or comes from a search for its name or street (False).
+# Where a building is, and whether that is its own postcode (True) or only close to it (False).
 def where_is(building: tuple, adverts: list[Advert], where: str, centre: PostcodeResult | None) -> tuple[PostcodeResult | None, bool]:
     rooms = [one for one in adverts if one.building == building]
     code = next((one.postcode for one in rooms if one.postcode), "")
@@ -292,6 +293,11 @@ def where_is(building: tuple, adverts: list[Advert], where: str, centre: Postcod
     home = rooms[0].home
     if centre is None:
         return None, False
+    # A house number says more than the name of a street, which can be long.
+    for address in (home.building, home.street):
+        found = find_house(address, centre, where if any(one.in_town for one in rooms) else "")
+        if found:
+            return found
     return find_place(home.building, where, near=centre) or (find_place(home.street, where, near=centre) if home.street else None), False
 
 

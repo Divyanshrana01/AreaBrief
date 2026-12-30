@@ -1,6 +1,6 @@
-# Finds where a town, a street or a named building is, when there is no postcode.
-# It uses Photon, a free search over OpenStreetMap. Photon always gives its best guess, even a wrong one,
-# so code only accepts a place whose name matches what was asked for.
+# Finds where a town, a street, a house or a named building is, when there is no postcode.
+# A house number is looked up in our own table of streets. For the rest it uses Photon, a free search over OpenStreetMap.
+# Photon always gives its best guess, even a wrong one, so code only accepts a place whose name matches what was asked for.
 # Universities have a list of their own, because Photon often picks one of their smaller sites.
 import csv
 import re
@@ -9,11 +9,14 @@ import time
 from collections.abc import Iterable
 from math import cos, hypot, radians
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import quote
 
 import httpx
+import psycopg
 
 from areabrief.cache import get_or_fetch
+from areabrief.db import get_connection
 from areabrief.graph.baseline_b import find_postcodes
 from areabrief.http import get_json
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
@@ -30,7 +33,14 @@ MOST_KM = 10
 SAME_STREET_KM = 1
 # Words that do not tell one place from another.
 FILLER = {"the", "at", "in", "of", "and", "on", "upon", "under", "flat", "apartment", "apartments", "student", "students", "accommodation", "house", "room", "rooms"}
-SHORT = {"st": "street", "rd": "road", "ave": "avenue", "ln": "lane"}
+SHORT = {"st": "street", "rd": "road", "ave": "avenue", "ln": "lane", "dr": "drive", "cl": "close", "pl": "place", "sq": "square",
+         "cres": "crescent", "gdns": "gardens", "terr": "terrace"}
+# A house number and its street, like "15 Raymond St" or "15a Raymond Street".
+HOUSE = re.compile(r"(\d{1,5})[a-z]?,?\s+(\D.*)", re.IGNORECASE)
+# The other side of a street often has another postcode, so its numbers count as this much further away.
+OTHER_SIDE = 6
+# Two parts of a street whose numbers are this close to the one we look for could both be right.
+RIVAL = 10
 # The first half of a postcode, like "M5" or "EC1A".
 DISTRICT = re.compile(r"[A-Z]{1,2}\d[A-Z\d]?", re.IGNORECASE)
 # Each university with the postcode of its main address, and the town to look for homes in. England comes from the
@@ -172,6 +182,59 @@ def find_place(name: str, town: str = "", near: PostcodeResult | None = None) ->
     if town and any(km_between(matches[0], other) > SAME_STREET_KM for other in matches[1:]):
         return None
     return matches[0] if matches else None
+
+
+# One postcode of a street, its place on the British map grid, and the house numbers that have it.
+class Part(NamedTuple):
+    postcode: str
+    easting: int
+    northing: int
+    numbers: list[int]
+
+
+# The name of a street the way our table writes it: "St. Anne's Rd" gives "ST ANNES ROAD".
+def street_name(text: str) -> str:
+    words = re.findall(r"[a-z0-9]+", re.sub(r"['’.]", "", text.lower()))
+    return " ".join([*words[:-1], SHORT.get(words[-1], words[-1])]).upper() if words else ""
+
+
+# The parts of a street that are near a place. The next town can have a street with the same name, so those in "town" win.
+def parts_of(street: str, near: PostcodeResult, town: str) -> list[Part]:
+    far = MOST_KM * 1000
+    with get_connection() as conn:
+        rows = conn.execute("SELECT town, postcode, easting, northing, numbers FROM street_numbers"
+                            " WHERE street = %s AND easting BETWEEN %s AND %s AND northing BETWEEN %s AND %s",
+                            (street, near.easting - far, near.easting + far, near.northing - far, near.northing + far)).fetchall()
+    return [Part(*row[1:]) for row in [row for row in rows if row[0] == town.upper()] or rows]
+
+
+# The part of a street that a house belongs to, and how far the nearest number we know is from it. 0 is the house itself.
+# None if a street with the same name somewhere else has similar numbers, because then we cannot tell which one it is.
+def nearest_part(parts: list[Part], number: int) -> tuple[Part, int] | None:
+    found = sorted((min(abs(one - number) + OTHER_SIDE * (one % 2 != number % 2) for one in part.numbers), part) for part in parts)
+    if not found:
+        return None
+    gap, best = found[0]
+    if any(other <= gap + RIVAL and hypot(part.easting - best.easting, part.northing - best.northing) > SAME_STREET_KM * 1000
+           for other, part in found[1:]):
+        return None
+    return best, gap
+
+
+# Where a house is, from its number and its street, and whether that very number is on record. "town" is its post town.
+# The place is None if there are two such streets. The whole answer is None if this is not a house in a street we know:
+# only then is the map search worth a try. For two streets with one name, more than half of its guesses were over 1 km off.
+def find_house(address: str, near: PostcodeResult, town: str = "") -> tuple[PostcodeResult | None, bool] | None:
+    house = HOUSE.fullmatch(address.strip())
+    try:
+        parts = parts_of(street_name(house[2]), near, town) if house else []
+    except psycopg.Error:
+        parts = []  # the map search still works without our table
+    if not parts:
+        return None
+    found = nearest_part(parts, int(house[1]))
+    place = lookup_postcode(found[0].postcode) if found else None
+    return (place, found[1] == 0) if isinstance(place, PostcodeResult) else (None, False)
 
 
 # The place someone wants to live in, as one point: their postcode, or the middle of a town. None if we cannot find it.
