@@ -76,7 +76,7 @@
 
   /* The map of the homes. The map and its buttons stick out like every other box. */
   .mapped { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .stops { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 calc(-1 * var(--out)); }
+  .stops { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 calc(-1 * var(--out)); scroll-margin-top: 12px; }
   .town { height: 460px; margin: 0 calc(-1 * var(--out)); border-radius: 14px; overflow: hidden; background: var(--wash); }
   .town.wide { height: 300px; }  /* only the town itself, so the links below matter more */
   /* A pin is a flag on a pole. The code below makes the pole longer or moves the flag aside when it would cover something. */
@@ -425,12 +425,19 @@ function rooms(box, found, rules, near, marks, lines) {
     list.append(line);
   });
   const more = found.left_out ? found.left_out + " more " + (found.left_out === 1 ? "room costs" : "rooms cost") + " too much or are another type. The cheapest of them is £" + number(found.cheapest) + " a month." : "";
+  // The numbers above the map also choose what the list shows. One home moves up to the numbers, because below the map
+  // nobody would see it. What is about the whole search goes away until all homes are back.
+  const only = tags => {
+    homes.forEach((home, index) => { list.children[index].hidden = !!tags && !tags.has(String(index + 1)); });
+    for (const part of box.querySelectorAll(".whole")) part.hidden = !!tags;
+    if (tags) mapped.firstChild.after(list); else mapped.after(list);
+  };
   const warning = el("p", null, "small");
   warning.append(el("b", "Check before you pay."), " A room may be gone, and the rent may be for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.");
   box.append(...(found.read ? [el("h2", title)] : []), ...(fitting > homes.length ? [el("p", "Here are the " + homes.length + " cheapest.")] : []),
-    ...lines, mapped, ...(homes.length ? [list] : []), ...(more ? [el("p", more)] : []), ...(homes.length ? [warning] : []));
+    ...lines, mapped, ...(homes.length ? [list] : []), ...(more ? [el("p", more, "whole")] : []), ...(homes.length ? [warning] : []));
   if (marks.length || homes.some(home => home.centre))
-    tryTown(mapped, homes.map((home, index) => ({...home, tag: String(index + 1), listing: {postcode: home.postcode || home.name}})), near, marks, found.fit);
+    tryTown(mapped, homes.map((home, index) => ({...home, tag: String(index + 1), listing: {postcode: home.postcode || home.name}})), near, marks, found.fit, homes.length ? only : null);
   else mapped.append(el("p", "I could not find " + slots.where + " on the map.", "small soft"));
 }
 
@@ -473,7 +480,7 @@ async function findPlaces(box) {
   if (groups.children.length) {
     const warning = el("p", null, "small");
     warning.append(el("b", "Check before you pay."), " These links open other websites. I have not checked their homes, prices or owners, and I cannot put them on the map. Rightmove, Zoopla, OnTheMarket and OpenRent are not searched here.");
-    if (found?.homes.length) { const more = el("details"); more.append(el("summary", "More websites to look at"), groups, warning); box.append(more); }
+    if (found?.homes.length) { const more = el("details", null, "whole"); more.append(el("summary", "More websites to look at"), groups, warning); box.append(more); }
     else box.append(el("h2", "Places to look in " + town), groups, warning);
   } else if (!found?.homes.length) {
     box.append(el("p", "I found no websites with homes in " + town + "."));
@@ -700,9 +707,11 @@ function makeRoom(map) {
 }
 
 // Put a map in a box. If it cannot start, for example with graphics turned off, say so. Everything else must still show.
-function tryTown(box, ...what) {
+// "only" chooses what the list below shows. A map that starts, or that goes away with its buttons, leaves nothing hidden there.
+function tryTown(box, places, near, marks, fit, only) {
+  only?.();
   box.replaceChildren();
-  try { maps.push({box, map: drawTown(box, ...what), again: () => tryTown(box, ...what)}); }
+  try { maps.push({box, only, map: drawTown(box, places, near, marks, fit, only), again: () => tryTown(box, places, near, marks, fit, only)}); }
   catch (error) {
     console.error("The map could not start:", error);
     box.replaceChildren(el("p", "The map could not start in this browser. Everything else still works.", "small soft"));
@@ -713,14 +722,14 @@ function tryTown(box, ...what) {
   // The button goes away when it is pressed, so the keyboard moves on to the map.
   button.addEventListener("click", () => { old.again(); old.box.querySelector("canvas")?.focus({preventScroll: true}); });
   old.map.remove();
+  old.only?.();
   old.box.replaceChildren(button);
 }
 
-// Two homes can share a postcode, so there is one pin for each postcode. "lost" are the homes we cannot put on the map.
+// Two homes can share a postcode, so there is one pin for each postcode. Homes that we cannot put on the map have no centre.
 function byPostcode(places) {
   const homes = [];
   for (const {listing: {postcode}, centre, result, tag = postcode} of places) {
-    if (!centre) continue;
     const home = homes.find(one => one.postcode === postcode);
     if (!home) homes.push({postcode, centre, results: [result], tags: new Set([tag])}); else { home.results.push(result); home.tags.add(tag); }
   }
@@ -729,7 +738,7 @@ function byPostcode(places) {
     [home.label, home.look] = same ? RESULTS[home.results[0]] : [home.results.length + " listings", "part"];
     home.tag = [...home.tags].join(", ");
   }
-  return {homes, lost: [...new Set(places.filter(place => !place.centre).map(place => place.listing.postcode))]};
+  return homes;
 }
 
 // Where every need nearby is met, the map stays bright. The rest lies in the shade, and so does everything around the
@@ -804,11 +813,11 @@ function raiseBuildings(map, pins, spots) {
 
 // Draw the map: a pin for each postcode, a button for each place, and the buildings around them. There must be one place at least.
 // "near" has the nearest shop and station of a postcode. "marks" are the places that belong to the user.
-// "fit" says where every need nearby is met.
-function drawTown(box, places, near = {}, marks = [], fit = null) {
-  const {homes, lost} = byPostcode(places);
+// "fit" says where every need nearby is met. "only" makes the list below show the same homes as the map.
+function drawTown(box, places, near = {}, marks = [], fit = null, only = null) {
+  const all = byPostcode(places), homes = all.filter(home => home.centre), lost = all.filter(home => !home.centre);
   // The user's own places get a pin and a button too.
-  const pins = [...homes, ...marks.map(({name, centre, wide}) => ({postcode: name, centre, wide, label: "", look: "here", tag: name}))];
+  const own = marks.map(({name, centre, wide}) => ({postcode: name, centre, wide, label: "", look: "here", tag: name})), pins = [...homes, ...own];
   for (const one of pins) one.spots = near[one.postcode]?.spots ?? [];
   const spots = pins.flatMap(one => one.spots), kinds = [...new Set(spots.map(spot => spot.kind))].map(kind => SPOTS[kind]);
 
@@ -816,7 +825,7 @@ function drawTown(box, places, near = {}, marks = [], fit = null) {
   const stops = el("div", null, "stops"), canvas = el("div", null, !fit?.bright && pins.every(one => one.wide) ? "town wide" : "town");
   box.append(stops, canvas, fit ? el("p", brightWords(fit)) : "", el("p", [
     homes.length ? "Each pin marks a postcode, not a front door. The home should be in or near the coloured buildings." : "",
-    lost.length ? "Not on the map: " + lost.join(", ") + "." : "", ...marks.map(one => one.note),
+    lost.length ? "Not on the map: " + lost.map(home => home.postcode).join(", ") + "." : "", ...marks.map(one => one.note),
     fit ? "I checked up to " + fit.reach_km + " km from the middle." : ""].filter(Boolean).join(" ")
     + (kinds.length ? " Only the nearest " + and.format(kinds.map(([words]) => words)) + (kinds.length > 1 ? " are" : " is") + " shown, in a straight line, from " + and.format(new Set(kinds.map(([, , source]) => source))) + "." : "")
     + " Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.", "small soft"));
@@ -879,22 +888,29 @@ function drawTown(box, places, near = {}, marks = [], fit = null) {
     return {...view, zoom: view.zoom - .3, pitch: 45};
   };
   // Without any homes, the bright part is what there is to see.
-  const area = homes.length ? [] : fit?.bright ?? [], whole = pins.length > 1 || area.length > 0;
+  const area = homes.length ? [] : fit?.bright ?? [], buttons = [...(only ? all : homes), ...own], whole = buttons.length > 1 || area.length > 0;
   const everything = () => ({...frame([...pins.map(one => one.centre), ...area], {maxZoom: 16.5}), pitch: 0, bearing: 0});
 
-  // One button for each place, and one to see them all.
-  const stop = (text, move) => {
+  // One button for each place, and one to see them all. A home that is only in the list has one as well, or nobody could choose it.
+  const stop = (text, move, tags) => {
     const button = el("button", text, "chip");
     button.type = "button";
     button.setAttribute("aria-pressed", "false");
-    const go = () => { for (const one of stops.children) one.setAttribute("aria-pressed", String(one === button)); move(); };
+    const go = () => {
+      for (const one of stops.children) one.setAttribute("aria-pressed", String(one === button));
+      if (whole) only?.(tags);
+      // The numbers, the home and the map fit on one screen.
+      if (whole && only && tags) stops.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"});
+      move();
+    };
     button.addEventListener("click", go);
     stops.append(button);
     return go;
   };
-  if (whole) stop("Show all", () => { choose(); fly(map, everything(), 2200); });
-  // The user's own place is there to compare the homes with, so all pins stay when it is chosen.
-  for (const one of pins) one.go = stop(one.tag, () => { choose(homes.includes(one) || one.spots.length ? one : null); fly(map, close(one), 2600); });
+  const showAll = () => { choose(); fly(map, everything(), 2200); };
+  if (whole) stop("Show all", showAll);
+  // The user's own place is there to compare the homes with, so all pins and the whole list stay when it is chosen.
+  for (const one of buttons) one.go = stop(one.tag, one.centre ? () => { choose(homes.includes(one) || one.spots.length ? one : null); fly(map, close(one), 2600); } : showAll, one.tags);
   // From north to south, so the pole of a pin further back is drawn behind the pins in front of it.
   for (const one of [...pins].sort((a, b) => b.centre[1] - a.centre[1])) {
     const foot = el("div");

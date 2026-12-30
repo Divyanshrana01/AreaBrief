@@ -209,14 +209,65 @@ def test_search_shows_the_homes_on_a_map(visit, monkeypatch, width):
     expect(page.get_by_text("Only the nearest railway station and bus stop are shown, in a straight line, from NaPTAN (DfT).")).to_be_visible()
     # The part of the town that fits stays bright, and the words say what that means.
     expect(page.get_by_text("The bright part of this map fits what you need nearby: at most 1,000 m to the nearest railway station.")).to_be_visible()
+    # Other websites are offered too.
+    expect(page.get_by_text("More websites to look at")).to_be_visible()
     # A press on the second home leaves only that one, with its nearest station and bus stop. Nobody asked for shops, so there are none.
     page.get_by_role("button", name="2", exact=True).click()
     expect(page.locator(".pin:not([hidden])")).to_have_count(1)
     expect(page.locator(".spot span")).to_have_text(["961\u00a0mChester station", "48\u00a0mHoole Way bus stop"])
-    # Other websites are offered too, and the box is empty and ready for the next message.
-    expect(page.get_by_text("More websites to look at")).to_be_visible()
+    # The box is empty and ready for the next message.
     expect(page.get_by_label("Your message")).to_have_value("")
     assert fits_the_screen(page)
+
+
+# The numbers above the map also decide what the list shows: one home with its links, or all of them.
+def test_a_number_shows_only_that_home(visit, monkeypatch):
+    pretend_ai(monkeypatch, needs=[needs(RENT, about_you=["Student"], where="Chester")])
+    homes = [rooms("Alexander House", 600, "CH1 2HU", CHESTER, []), rooms("Garden Lane", 610, "", None, []),
+             rooms("Hoole House", 620, "CH1 4LL", NORTH, []), rooms("Hoole Court", 630, "CH1 4LL", NORTH, [])]
+    names = [home.name for home in homes]
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=homes, fitting=4, left_out=2, cheapest=780, sites=["a.example"]))
+    page = visit("/listings")
+    send(page, "I'm a student looking in Chester, up to £700 a month")
+    say_yes(page)
+    # Two homes in one postcode share a button. The second home is not on the map, but it can be chosen too.
+    expect(page.locator(".stops button")).to_have_text(["Show all", "1", "2", "3, 4", "University of Chester"])
+    whole_search = page.get_by_text("2 more rooms cost too much").or_(page.get_by_text("More websites to look at"))
+
+    def shows(*numbers: int) -> None:
+        for number, name in enumerate(names, 1):
+            expect(page.get_by_role("heading", name=f"{number}. {name}")).to_be_visible(visible=number in numbers)
+        expect(page.locator(".homes a:visible")).to_have_count(len(numbers))
+        expect(whole_search.locator("visible=true")).to_have_count(2 if len(numbers) == 4 else 0)
+        expect(page.get_by_text("Check before you pay.").first).to_be_visible()
+
+    def press(name: str) -> None:
+        page.locator(".stops").get_by_role("button", name=name, exact=True).click()
+
+    shows(1, 2, 3, 4)
+    press("1")
+    shows(1)
+    # The home and the map are on the screen together, so nobody has to look for it below the map.
+    expect(page.get_by_role("heading", name="1. Alexander House")).to_be_in_viewport(ratio=1)
+    expect(page.locator(".town canvas")).to_be_in_viewport(ratio=.8)
+    press("2")
+    shows(2)
+    expect(page.locator(".pin:not([hidden])")).to_have_count(3)  # nothing to point at, so the whole map stays
+    press("3, 4")
+    shows(3, 4)
+    # Their own place is there to compare the homes with, so all of them stay.
+    press("University of Chester")
+    shows(1, 2, 3, 4)
+    # A pin does the same as its button.
+    page.locator(".pin", has_text="Alexander").or_(page.locator(".pin").filter(has=page.locator("b", has_text="1"))).first.dispatch_event("click")
+    shows(1)
+    press("Show all")
+    shows(1, 2, 3, 4)
+    # With three newer maps this one is put away, and its buttons with it. Then nothing may stay hidden.
+    press("1")
+    page.evaluate("""() => { for (let i = 0; i < 3; i++) tryTown(document.body.appendChild(el("div")), [], {}, [{name: "Hull", centre: [-0.33, 53.74]}]); }""")
+    expect(page.get_by_role("button", name="Show this map again")).to_be_visible()
+    shows(1, 2, 3, 4)
 
 
 # The part that does not fit is darker, by day and by night, also outside of the square that we checked.
