@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400..700&display=swap">
 <link rel="stylesheet" href="/style.css">
-<script src="/mode.js"></script>
+<script src="/shared.js"></script>
 <style>
   /* The names of the columns stay at the top. When someone tabs back to a question, keep it clear of them. */
   html { scroll-padding-top: 44px; }
@@ -100,15 +100,6 @@
 </main>
 
 <script>
-// Find a part of the page by its name.
-const $ = id => document.getElementById(id);
-// Make an element. Text is always added as text, never as HTML, so nothing in an answer can run on the page.
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text !== undefined && text !== null) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
 // The name of each system, and what it does.
 const NAMES = {
   baseline_a: ["AI alone", "One question to the language model, with no data to look at."],

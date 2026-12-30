@@ -26,7 +26,7 @@
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" crossorigin="anonymous"
         integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"></script>
 <link rel="stylesheet" href="/style.css">
-<script src="/mode.js"></script>
+<script src="/shared.js"></script>
 <style>
   /* The message box stays at the bottom. When someone tabs to a link, keep it clear of that box. */
   html { scroll-padding-bottom: 150px; }
@@ -129,15 +129,6 @@
 <script>const SHRINK = 1, CLOSER = 0;  // this map is drawn at its real size</script>
 <script src="/map.js"></script>
 <script>
-// Find a part of the page by its name.
-const $ = id => document.getElementById(id);
-// Text is always added as text, never as HTML, so nothing in a pasted listing can run on the page.
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text !== undefined && text !== null) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
 // 1234 becomes 1,234.
 const number = value => value.toLocaleString("en-GB");
 // A figure with the unit of its rule: £675, 405 m, 12. A number and its unit stay on one line.
@@ -160,8 +151,6 @@ const SPOTS = {
 };
 // The kinds that some needs are about.
 const kindsIn = rules => Object.keys(SPOTS).filter(kind => rules.some(rule => rule.measure.includes(SPOTS[kind][0])));
-// A message when the server cannot be reached, or the server's own words.
-const problem = error => error instanceof TypeError ? "Could not reach AreaBrief. Check that the server is running." : error.message;
 
 // What the chat knows so far. It is never shown as a form. It lives only in this page, and goes to the server with each message.
 let slots = {about_you: [], deal: "rent", where: "", rules: [], listings: [], cannot_check: [], ours: []};
@@ -206,14 +195,6 @@ function say(turn, text, ideas = []) {
   turn.append(list);
 }
 
-// The server's own words for a problem, or a plain sentence.
-async function readJson(reply) {
-  const found = await reply.json().catch(() => ({}));
-  if (!reply.ok) throw new Error(typeof found.detail === "string" ? found.detail : "Something in that message is not valid. Please check the numbers.");
-  return found;
-}
-// Send something to our server.
-const post = (address, body) => fetch(address, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
 
 // One turn: send the message, say what was understood, fetch the results, then suggest what to do next.
 async function send(message) {
@@ -294,24 +275,6 @@ say(hello, "Tell me where you want to live, what you can pay and what you need n
    ["Flat near a station in Leeds", "2 bed flat in Leeds under £1,000, near a station"],
    "How much recorded crime is there near CH1 3DN?"]);
 $("log").append(hello);
-
-// Read the reply as it arrives: one event per line.
-async function* listen(reply) {
-  if (!reply.ok) throw new Error("Something in that message is not valid. Please check the numbers.");
-  const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader();
-  let rest = "";
-  for (;;) {
-    const {value, done} = await reader.read();
-    if (done) return;
-    const lines = (rest + value).split("\n");
-    rest = lines.pop();  // the last piece may be half a line
-    for (const line of lines) {
-      const now = JSON.parse(line);
-      if (now.event === "error") throw new Error(now.message);
-      yield now;
-    }
-  }
-}
 
 // A link that opens another website. That website cannot reach back into this page.
 function outside(text, address) {
@@ -671,22 +634,75 @@ function tryTown(box, ...what) {
   old.box.replaceChildren(button);
 }
 
-// Draw the map: a pin for each postcode, a button for each place, and the buildings around them. There must be one place at least.
-// "near" has the nearest shop and station of a postcode. "marks" are the places that belong to the user.
-function drawTown(box, places, near = {}, marks = []) {
-  // Two listings can share a postcode, so there is one pin for each postcode.
+// Two homes can share a postcode, so there is one pin for each postcode. "lost" are the homes we cannot put on the map.
+function byPostcode(places) {
   const homes = [];
   for (const {listing: {postcode}, centre, result, tag = postcode} of places) {
     if (!centre) continue;
     const home = homes.find(one => one.postcode === postcode);
     if (!home) homes.push({postcode, centre, results: [result], tags: new Set([tag])}); else { home.results.push(result); home.tags.add(tag); }
   }
-  const lost = [...new Set(places.filter(place => !place.centre).map(place => place.listing.postcode))];
   for (const home of homes) {
     const same = home.results.every(result => result === home.results[0]);
     [home.label, home.look] = same ? RESULTS[home.results[0]] : [home.results.length + " listings", "part"];
     home.tag = [...home.tags].join(", ");
   }
+  return {homes, lost: [...new Set(places.filter(place => !place.centre).map(place => place.listing.postcode))]};
+}
+
+// Everything on the street map that is ours: the ring around each point, and the buildings in their colours for day or night.
+function addLayers(map, pins) {
+  for (const id of ["city", "focus"]) map.addSource(id, {type: "geojson", data: collection([])});
+  for (const i of [0, 1, 2]) map.addImage("wall-" + i, wall());
+  map.addLayer(STREET_NAMES);
+  map.addLayer({id: "focus", type: "line", source: "focus", paint: {"line-width": 1.5, "line-dasharray": [2, 1.4]}});
+  const solid = {"fill-extrusion-height": ["get", "top"], "fill-extrusion-base": ["get", "foot"]}, plain = ["!", ["has", "colour"]];
+  const tall = (id, filter, paint) => map.addLayer({id, type: "fill-extrusion", source: "city", filter, paint: {...solid, ...paint}});
+  tall("buildings", plain);
+  tall("windows", plain, {"fill-extrusion-pattern": ["match", ["get", "wall"], 0, "wall-0", 1, "wall-1", "wall-2"]});
+  // Without a thin lid, the windows would show on the roofs as well.
+  tall("roofs", plain, {"fill-extrusion-base": ["get", "top"], "fill-extrusion-height": ["+", ["get", "top"], 1]});
+  tall("homes", ["has", "colour"], {"fill-extrusion-color": ["get", "colour"]});
+  for (const [layer, property, day, dark] of LOOK) if (map.getLayer(layer)) map.setPaintProperty(layer, property, isNight() ? dark : day);
+  map.setLight(light());
+  // A dashed ring around each point, as wide as the coloured part.
+  map.getSource("focus").setData(collection(pins.map(({centre: [lon, lat]}) => feature("LineString", Array.from({length: 73}, (_, i) => {
+    const turn = i * 5 * Math.PI / 180;
+    return [lon + NEAR * Math.sin(turn) / (111320 * Math.cos(lat * Math.PI / 180)), lat + NEAR * Math.cos(turn) / 111200];
+  })))));
+}
+
+// Stand up the buildings once their part of the map has arrived. Each one is added only once,
+// so when nothing new is in view nothing is drawn again, and this cannot run in circles.
+function raiseBuildings(map, pins, spots) {
+  const standing = new Map();
+  map.on("idle", () => {
+    if (map.getZoom() < 14) return;  // from further away the map service sends only rough shapes
+    const before = standing.size;
+    for (const {geometry: {type, coordinates}, properties: p} of map.querySourceFeatures("streets", {sourceLayer: "building"})) {
+      if (p.hide_3d) continue;
+      // The map service joins buildings of the same height into one shape, so take them apart.
+      for (const shape of type === "Polygon" ? [coordinates] : coordinates) {
+        const key = shape[0].length + ":" + shape[0][0];
+        if (standing.has(key)) continue;
+        const [away, closest] = pins.map(one => [gap(shape[0], one.centre), one]).sort(([a], [b]) => a - b)[0];
+        // Heights are doubled, like on the front page, or most towns would look flat.
+        if (Math.min(away, ...spots.map(spot => gap(shape[0], spot.centre))) <= AROUND) standing.set(key, feature("Polygon", shape, {
+          top: 2 * (p.render_height ?? 5), foot: 2 * (p.render_min_height ?? 0), wall: standing.size % 3, ...(away <= NEAR && {colour: closest.colour})}));
+      }
+    }
+    if (standing.size === before) return;
+    // The building of a shop or station turns grey, unless the postcode is in the same building.
+    const all = [...standing.values()], far = (one, {centre}) => gap(one.geometry.coordinates[0], centre);
+    const doors = new Set(spots.map(spot => all.reduce((best, one) => far(one, spot) < far(best, spot) ? one : best)).filter((one, i) => far(one, spots[i]) <= DOOR));
+    map.getSource("city").setData(collection(all.map(one => doors.has(one) && pins.every(pin => far(one, pin)) ? {...one, properties: {...one.properties, colour: token("soft")}} : one)));
+  });
+}
+
+// Draw the map: a pin for each postcode, a button for each place, and the buildings around them. There must be one place at least.
+// "near" has the nearest shop and station of a postcode. "marks" are the places that belong to the user.
+function drawTown(box, places, near = {}, marks = []) {
+  const {homes, lost} = byPostcode(places);
   // The user's own places get a pin and a button too.
   const pins = [...homes, ...marks.map(({name, centre, wide}) => ({postcode: name, centre, wide, label: "", look: "here", tag: name}))];
   for (const one of pins) one.spots = near[one.postcode]?.spots ?? [];
@@ -782,51 +798,7 @@ function drawTown(box, places, near = {}, marks = []) {
   if (pins.length === 1) choose(pins[0]);
   map.jumpTo(pins.length === 1 ? close(pins[0]) : everything());
 
-  map.on("load", () => {
-    for (const id of ["city", "focus"]) map.addSource(id, {type: "geojson", data: collection([])});
-    for (const i of [0, 1, 2]) map.addImage("wall-" + i, wall());
-    map.addLayer(STREET_NAMES);
-    map.addLayer({id: "focus", type: "line", source: "focus", paint: {"line-width": 1.5, "line-dasharray": [2, 1.4]}});
-    const solid = {"fill-extrusion-height": ["get", "top"], "fill-extrusion-base": ["get", "foot"]}, plain = ["!", ["has", "colour"]];
-    const tall = (id, filter, paint) => map.addLayer({id, type: "fill-extrusion", source: "city", filter, paint: {...solid, ...paint}});
-    tall("buildings", plain);
-    tall("windows", plain, {"fill-extrusion-pattern": ["match", ["get", "wall"], 0, "wall-0", 1, "wall-1", "wall-2"]});
-    // Without a thin lid, the windows would show on the roofs as well.
-    tall("roofs", plain, {"fill-extrusion-base": ["get", "top"], "fill-extrusion-height": ["+", ["get", "top"], 1]});
-    tall("homes", ["has", "colour"], {"fill-extrusion-color": ["get", "colour"]});
-    for (const [layer, property, day, dark] of LOOK) if (map.getLayer(layer)) map.setPaintProperty(layer, property, isNight() ? dark : day);
-    map.setLight(light());
-    // A dashed ring around each point, as wide as the coloured part.
-    map.getSource("focus").setData(collection(pins.map(({centre: [lon, lat]}) => feature("LineString", Array.from({length: 73}, (_, i) => {
-      const turn = i * 5 * Math.PI / 180;
-      return [lon + NEAR * Math.sin(turn) / (111320 * Math.cos(lat * Math.PI / 180)), lat + NEAR * Math.cos(turn) / 111200];
-    })))));
-
-    // Stand up the buildings once their part of the map has arrived. Each one is added only once,
-    // so when nothing new is in view nothing is drawn again, and this cannot run in circles.
-    const standing = new Map();
-    map.on("idle", () => {
-      if (map.getZoom() < 14) return;  // from further away the map service sends only rough shapes
-      const before = standing.size;
-      for (const {geometry: {type, coordinates}, properties: p} of map.querySourceFeatures("streets", {sourceLayer: "building"})) {
-        if (p.hide_3d) continue;
-        // The map service joins buildings of the same height into one shape, so take them apart.
-        for (const shape of type === "Polygon" ? [coordinates] : coordinates) {
-          const key = shape[0].length + ":" + shape[0][0];
-          if (standing.has(key)) continue;
-          const [away, closest] = pins.map(one => [gap(shape[0], one.centre), one]).sort(([a], [b]) => a - b)[0];
-          // Heights are doubled, like on the front page, or most towns would look flat.
-          if (Math.min(away, ...spots.map(spot => gap(shape[0], spot.centre))) <= AROUND) standing.set(key, feature("Polygon", shape, {
-            top: 2 * (p.render_height ?? 5), foot: 2 * (p.render_min_height ?? 0), wall: standing.size % 3, ...(away <= NEAR && {colour: closest.colour})}));
-        }
-      }
-      if (standing.size === before) return;
-      // The building of a shop or station turns grey, unless the postcode is in the same building.
-      const all = [...standing.values()], far = (one, {centre}) => gap(one.geometry.coordinates[0], centre);
-      const doors = new Set(spots.map(spot => all.reduce((best, one) => far(one, spot) < far(best, spot) ? one : best)).filter((one, i) => far(one, spots[i]) <= DOOR));
-      map.getSource("city").setData(collection(all.map(one => doors.has(one) && pins.every(pin => far(one, pin)) ? {...one, properties: {...one.properties, colour: token("soft")}} : one)));
-    });
-  });
+  map.on("load", () => { addLayers(map, pins); raiseBuildings(map, pins, spots); });
   return map;
 }
 </script>

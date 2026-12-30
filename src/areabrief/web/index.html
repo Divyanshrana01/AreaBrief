@@ -26,7 +26,7 @@
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" crossorigin="anonymous"
         integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"></script>
 <link rel="stylesheet" href="/style.css">
-<script src="/mode.js"></script>
+<script src="/shared.js"></script>
 <style>
   /* Left: the question and its answer. Right: the map, and the facts about the place on show. */
   .layout { display: grid; grid-template-columns: minmax(400px, 5fr) 7fr; column-gap: 48px; min-height: 100svh; }
@@ -252,18 +252,9 @@ document.documentElement.style.setProperty("--shrink", SHRINK);
 <script src="/map.js"></script>
 <script>
 // Short names for the parts of the page that are used often.
-const $ = id => document.getElementById(id);
 const form = $("form"), box = $("question"), result = $("result"), go = form.querySelector(".go");
 const POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i;
 
-// Make an element. Text is always set as plain text, never as HTML, because
-// answers and store names come from outside and must not run as code.
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text !== undefined && text !== null) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
 // Numbers as people write them: 1234 becomes 1,234, and a price gets a pound sign.
 const count = n => n.toLocaleString("en-GB");
 const pounds = n => "£" + count(n);
@@ -734,10 +725,7 @@ function follow(codes) {
 
 // Get the facts and the records around one postcode from our server.
 async function load(code) {
-  const reply = await fetch("/around?postcode=" + encodeURIComponent(code));
-  const data = await reply.json();
-  if (!reply.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the postcode.");
-  return known[code] = data;
+  return known[code] = await readJson(await fetch("/around?postcode=" + encodeURIComponent(code)), "Check the postcode.");
 }
 
 // Show one postcode, or two side by side.
@@ -758,7 +746,7 @@ async function visit(codes) {
   } catch (error) {
     if (visit.last !== wanted) return;
     visit.last = null;
-    const note = el("p", error instanceof TypeError ? "Could not load the map. Check that the server is running." : error.message, "problem");
+    const note = el("p", problem(error), "problem");
     note.setAttribute("role", "alert");
     // Keep the facts already on the sign, and replace any earlier message.
     $("place").querySelector(".problem")?.remove();
@@ -1019,19 +1007,6 @@ function render(data) {
   result.append(el("p", "AI can make mistakes. Cross-check important figures with the original source.", "small soft"));
 }
 
-// Read the reply as it arrives: one event per line.
-async function* listen(reply) {
-  const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader();
-  let rest = "";
-  for (;;) {
-    const {value, done} = await reader.read();
-    if (done) return;
-    const lines = (rest + value).split("\n");
-    rest = lines.pop();  // the last piece may be half a line, so keep it for the next round
-    for (const line of lines) yield JSON.parse(line);
-  }
-}
-
 // Ask a question: send it, show each step while the agent works, then show the answer.
 form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -1049,11 +1024,7 @@ form.addEventListener("submit", async event => {
   result.replaceChildren(steps);
   document.body.classList.add("asked");
   try {
-    const reply = await fetch("/brief", {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: box.value}),
-    });
-    if (!reply.ok) throw new Error("Check your question and try again.");
-    for await (const now of listen(reply)) {
+    for await (const now of listen(await post("/brief", {question: box.value}), "Check your question and try again.")) {
       if (now.event === "looking") {
         waiting.forEach(step => step.remove());
         waiting = now.calls.map(call => { doodles?.hop(call.tool); return next(asking(call)); });
@@ -1064,12 +1035,11 @@ form.addEventListener("submit", async event => {
       } else if (now.event === "writing") {
         waiting.forEach(step => step.remove());
         waiting = [next("Writing the answer and checking the listed figures")];
-      } else if (now.event === "error") throw new Error(now.message);
-      else { render(now); answered = true; }
+      } else { render(now); answered = true; }
     }
     if (!answered) throw new Error("The answer stopped part way. Try again.");
   } catch (error) {
-    result.replaceChildren(el("p", error instanceof TypeError ? "Could not reach AreaBrief. Check that the server is running." : error.message, "summary"));
+    result.replaceChildren(el("p", problem(error), "summary"));
   } finally {
     doodles?.stop();
     go.disabled = false; go.textContent = "Get briefing";

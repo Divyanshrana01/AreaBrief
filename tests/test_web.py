@@ -61,9 +61,9 @@ def test_tab_icon(address):
 @pytest.mark.parametrize("address", PAGES)
 def test_design_system(address):
     assert client.get("/style.css").headers["content-type"].startswith("text/css")
-    assert "javascript" in client.get("/mode.js").headers["content-type"]
+    assert "javascript" in client.get("/shared.js").headers["content-type"]
     page = client.get(address).text
-    assert '<link rel="stylesheet" href="/style.css">' in page and '<script src="/mode.js"></script>' in page
+    assert '<link rel="stylesheet" href="/style.css">' in page and '<script src="/shared.js"></script>' in page
     # The tag for the browser's own bars holds a colour, so leave the meta tags out.
     looks = re.sub(r"<meta[^>]*>", "", page)
     assert not re.findall(r"#[0-9a-fA-F]{3,8}\b(?=[\"; ,)])|\b(?:rgba?|oklch)\(|hsl\(\d", looks)

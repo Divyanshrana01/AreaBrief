@@ -4,8 +4,9 @@ import json
 import re
 import time
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 
 import openai
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -99,40 +100,14 @@ def listings_page(request: Request) -> HTMLResponse:
     return web_page("listings.html", request)
 
 
-# The design system: every colour, text size and button.
-@app.get("/style.css")
-def style() -> FileResponse:
-    return web_file("style.css", "text/css")
-
-
-# Day or night view, for every page.
-@app.get("/mode.js")
-def mode() -> FileResponse:
-    return web_file("mode.js", "text/javascript")
-
-
-# How our street map looks. Both pages with a map load this file.
-@app.get("/map.js")
-def map_look() -> FileResponse:
-    return web_file("map.js", "text/javascript")
-
-
-# The picture that other websites and chat apps show beside a link to this site.
-@app.get("/preview.jpg")
-def preview() -> FileResponse:
-    return web_file("preview.jpg", "image/jpeg")
-
-
-# The small picture in the browser tab.
-@app.get("/icon.svg")
-def icon() -> FileResponse:
-    return web_file("icon.svg", "image/svg+xml")
-
-
-# The picture that opens the site, by day and by night.
-@app.get("/opening-{mode}.webp")
-def opening(mode: Literal["day", "night"]) -> FileResponse:
-    return web_file(f"opening-{mode}.webp", "image/webp")
+# The files that the pages share: the design system, small helpers with day and night view, how our street map looks,
+# and the pictures for link previews, the browser tab and the opening.
+FILES = {
+    "style.css": "text/css", "shared.js": "text/javascript", "map.js": "text/javascript", "preview.jpg": "image/jpeg",
+    "icon.svg": "image/svg+xml", "opening-day.webp": "image/webp", "opening-night.webp": "image/webp",
+}
+for _name, _kind in FILES.items():
+    app.get("/" + _name)(partial(web_file, _name, _kind))
 
 
 # Example questions for the front page. Some carry a saved answer, so they open without the LLM.
