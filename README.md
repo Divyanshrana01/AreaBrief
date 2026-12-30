@@ -230,6 +230,8 @@ uv run --env-file .env uvicorn areabrief.api:app
 
 To run the tests, which never call the AI: `uv run --env-file .env pytest`
 
+Some tests open the pages in a real browser. They need Google Chrome and the internet, and are skipped without them.
+
 ## Where things are
 
 | Folder | What is inside |
