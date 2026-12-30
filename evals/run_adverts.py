@@ -1,7 +1,7 @@
 # Lets the AI copy the homes from saved advert pages, and marks them against answers written beforehand.
-# Run: uv run --env-file .env python evals/run_adverts.py --run 1
-# The right answers are in advert_answers.csv, and how they are marked is in pass_mark_adverts.md.
-# Add --save once to fetch the pages again if data/advert_pages/ is empty. A page that has changed since is refused.
+# Run: uv run --env-file .env python evals/run_adverts.py --run 1 [--set new]
+# The right answers are in the csv files, and how they are marked is in pass_mark_adverts.md.
+# Add --save once to fetch the pages again if their folder in data/ is empty. A page that has changed since is refused.
 # Every page is saved right away. Run it again to continue where it stopped; if nothing is left, it only marks again.
 import argparse
 import csv
@@ -21,11 +21,12 @@ from areabrief.llm import MODEL, get_llm
 
 # Give the reader a new name whenever its rules or checks change, so two versions never share a results file.
 # adverts_v2 also lets code leave out a home when the page says it is gone. What the AI is told did not change.
-SYSTEM = "adverts_v2"
-PAGES = json.loads((Path(__file__).parent / "advert_pages.json").read_text())
-ANSWERS = Path(__file__).parent / "advert_answers.csv"
-# The page text belongs to the websites, so it stays on this computer and is not in git.
-SAVED = Path(__file__).parents[1] / "data" / "advert_pages"
+# adverts_v3 also leaves out all homes of a page that says "No rooms available".
+SYSTEM = "adverts_v3"
+# The page text belongs to the websites, so it stays in data/ on this computer and is not in git.
+# "first" has the five sites we began with. "new" has the three sites added on 2026-12-30, and the longest page of four sites.
+SETS = {name: (EVALS / f"advert_pages{end}.json", EVALS / f"advert_answers{end}.csv", EVALS.parent / "data" / f"advert_pages{end}")
+        for name, end in (("first", ""), ("new", "_new"))}
 # Agreed before the first run. See pass_mark_adverts.md.
 PASS_MARK = {"rooms_found": 0.90, "rooms_true": 0.95, "details_right": 0.90}
 
@@ -110,8 +111,8 @@ def summarise(records: dict[str, dict], answers: dict[str, list[dict]]) -> dict:
 
 
 # The saved text of a page. It must be the same text the right answers were written for.
-def page_text(page: dict) -> str:
-    path = SAVED / f"{page['page']}.txt"
+def page_text(page: dict, folder: Path) -> str:
+    path = folder / f"{page['page']}.txt"
     if not path.exists():
         raise SystemExit(f"{path} is missing. Run this with --save first.")
     text = path.read_text(encoding="utf-8")
@@ -120,13 +121,13 @@ def page_text(page: dict) -> str:
     return text
 
 
-def save_pages() -> None:
+def save_pages(pages: list[dict], folder: Path) -> None:
     from areabrief.adverts import tidy_page
     from areabrief.homes import search, site_of
 
-    SAVED.mkdir(parents=True, exist_ok=True)
-    for page in PAGES:
-        path = SAVED / f"{page['page']}.txt"
+    folder.mkdir(parents=True, exist_ok=True)
+    for page in pages:
+        path = folder / f"{page['page']}.txt"
         if path.exists():
             continue
         found = search({"query": f"student accommodation in {page['town']}", "include_domains": [site_of(page["url"])], "include_raw_content": True})
@@ -138,8 +139,7 @@ def save_pages() -> None:
 
 
 # Read one page as the app does: the AI copies, code throws away what is not on the page, and a room counts once.
-def read(llm, page: dict) -> dict:
-    text = page_text(page)
+def read(llm, page: dict, text: str) -> dict:
     copied, usage = copy_page(llm, page["url"], text)
     kept = {(frozenset(_marks(home.building)), home.what[:60].lower(), rent_a_month(home)): home for home in reversed(copied) if is_on(home, text)}
     return {"homes": [home.model_dump() for home in reversed(kept.values())], "stopped": sum(not is_on(home, text) for home in copied), "usage": usage}
@@ -148,38 +148,42 @@ def read(llm, page: dict) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", type=int, default=1, help="use 2, 3... to repeat a full run")
+    parser.add_argument("--set", choices=SETS, default="first", help="which saved pages to read")
     parser.add_argument("--save", action="store_true", help="fetch the pages that are not saved yet, and stop")
     parser.add_argument("--check", action="store_true", help="only check that the answers are complete, with no AI")
     args = parser.parse_args()
+    listed, right, folder = SETS[args.set]
+    pages = json.loads(listed.read_text())
     if args.save:
-        return save_pages()
+        return save_pages(pages, folder)
 
-    answers = read_answers(ANSWERS, [page["page"] for page in PAGES])
+    answers = read_answers(right, [page["page"] for page in pages])
     # The answers may hold a worked example that is not a test page.
-    answers = {page["page"]: answers[page["page"]] for page in PAGES}
+    answers = {page["page"]: answers[page["page"]] for page in pages}
     if args.check:
-        for page in PAGES:
+        for page in pages:
+            page_text(page, folder)
             print(f"page {page['page']}: {len(answers[page['page']])} homes")
         return None
 
-    name = f"{SYSTEM}_{MODEL}_run"
+    name = f"{SYSTEM}_{'' if args.set == 'first' else args.set + '_'}{MODEL}_run"
     path = EVALS / "results" / f"{name}{args.run}.json"
     saved = json.loads(path.read_text()) if path.exists() else {"meta": {
         "system": SYSTEM, "model": MODEL, "provider": "openai", "temperature": "default", "commit": code_version(),
         "date": datetime.datetime.now(datetime.UTC).date().isoformat(), "price": "$0.10 in, $0.50 out per 1M tokens",
         # The answers used, so a later change to them can be noticed.
-        "answers_sha256": hashlib.sha256(ANSWERS.read_bytes()).hexdigest(),
+        "answers_sha256": hashlib.sha256(right.read_bytes()).hexdigest(),
     }, "summary": None, "records": {}}
-    if saved["meta"]["answers_sha256"] != hashlib.sha256(ANSWERS.read_bytes()).hexdigest():
+    if saved["meta"]["answers_sha256"] != hashlib.sha256(right.read_bytes()).hexdigest():
         raise SystemExit("The right answers changed after this run. They must stay as they were.")
     records = saved["records"]
 
     llm = get_llm(max_retries=0, http_client=httpx.Client(transport=Patient()), longest=LONGEST_WAIT_S * MAX_WAITS)
-    for page in PAGES:
+    for page in pages:
         if page["page"] in records:
             continue
         try:
-            records[page["page"]] = read(llm, page)
+            records[page["page"]] = read(llm, page, page_text(page, folder))
         except (openai.APITimeoutError, ValueError) as error:
             raise SystemExit(f"page {page['page']} was not read ({type(error).__name__}), nothing was lost, run again to continue") from None
         path.write_text(json.dumps(saved, indent=1, ensure_ascii=False) + "\n")
@@ -189,7 +193,7 @@ def main() -> None:
         records[number]["marks"] = mark(homes, records[number]["homes"])
     saved["summary"] = summarise(records, answers)
     # The same scores without the pages the reader was tried on while it was built.
-    saved["summary"]["not_seen_before"] = summarise(records, {page["page"]: answers[page["page"]] for page in PAGES if not page["seen_before"]})
+    saved["summary"]["not_seen_before"] = summarise(records, {page["page"]: answers[page["page"]] for page in pages if not page["seen_before"]})
     path.write_text(json.dumps(saved, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps(saved["summary"], indent=2))
 

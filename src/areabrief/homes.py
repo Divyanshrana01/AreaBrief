@@ -33,8 +33,8 @@ LEFT_OUT = ["rightmove.co.uk", "zoopla.co.uk", "primelocation.com", "onthemarket
 
 # An address with a long number or code is one advert. Those go out of date quickly, so we skip them.
 ONE_ADVERT = re.compile(r"\d{5,}|/[0-9a-f]{8,}(/|$)")
-# Blog posts, advice and guides have no homes, and a link to page 19 of a list is a bad place to start.
-NOT_A_START = re.compile(r"/(blog|advice|information|news)\b|\bguide\b|[?&]page=\d", re.IGNORECASE)
+# Blog posts, advice and guides have no homes, a link to page 19 of a list is a bad place to start, and a brochure can be years old.
+NOT_A_START = re.compile(r"/(blog|advice|information|news|uploads)\b|\bguide\b|\.pdf\b|[?&]page=\d", re.IGNORECASE)
 # Towns whose name starts with another town's name.
 OTHER_TOWN = re.compile(r"\w+[\s-]le[\s-]\w+|newcastle[\s-]under[\s-]lyme", re.IGNORECASE)
 # Words that a page with homes on it has in its name. Guides about a town do not.

@@ -43,3 +43,17 @@ Then check the sheet, with no AI: `uv run --env-file .env python evals/run_adver
 - Not tested: finding the pages, the postcode of a building, and whether a room is still free today.
 - Each run also gives the scores without the two Hoots pages, as `not_seen_before`. The pass mark is for all 10 pages.
 - No right answer is changed after the first run.
+
+## The second set of pages (written 2026-12-30, before any run on it)
+
+Real searches showed two things the first set could not: three new sites with other layouts, and long pages where the AI skips rows.
+
+- **Pages:** 13, in `advert_pages_new.json`. Nine were drawn at random (seed 2028), three from each new site, out of the pages that searches
+  in 25 towns had opened. The last four are the pages with the most amounts in pounds, one from each of four sites.
+- **Changed before any run:** page 3 of the draw was the front page of a site, with a post about a room in a building without a name. It had two
+  fair answers, so the next page of the same draw took its place.
+- **Right answers:** in `advert_answers_new.csv`, 26 homes, written by an AI assistant by the same rules. The owner has not checked them.
+- **Pass mark:** the same as above, taken over without asking the owner again.
+- **Order:** the old reader runs first (`adverts_v3`), then the one that is told once which rents it skipped (`adverts_v4`).
+  The new one also reads the first set again, to see that nothing got worse.
+- Page 13 was looked at while the new check was planned. `not_seen_before` leaves it out.

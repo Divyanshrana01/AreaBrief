@@ -1,0 +1,15 @@
+[
+ {"page": "1", "town": "Edinburgh", "url": "https://www.downingstudents.com/heriot-watt-university", "seen_before": false, "sha256": "9de1eccf35a6f90f28fd73ceca67e92b209998595c6ab0093b8faa4df7b5aa62"},
+ {"page": "2", "town": "London", "url": "http://www.downingstudents.com/locations/london", "seen_before": false, "sha256": "20497dc51a4dcb6b6cc72d1aa87f17096c2789f98ff3e202ca6199d76fc2cdef"},
+ {"page": "3", "town": "Cambridge", "url": "https://www.downingstudents.com/shared-apartment-vs-studio-best-for-you", "seen_before": false, "sha256": "437b81cd1f3a38afa033cf5b26300390cbbaf7e02a991ae56228ee3f796e5e03"},
+ {"page": "4", "town": "Leeds", "url": "https://www.mansionstudent.co.uk/student-accommodation/leeds", "seen_before": false, "sha256": "ccb7e5391e3e3ff957b4b497c10c3b44b5192c4da6e0056f63514bd276ee9b12"},
+ {"page": "5", "town": "Manchester", "url": "https://www.mansionstudent.co.uk/student-accommodation/manchester/mcr-city-edge", "seen_before": false, "sha256": "939663cbccf5005279e7814bca4f1efa3541b283c3637b13bf3c0c18c72adf03"},
+ {"page": "6", "town": "Manchester", "url": "https://www.mansionstudent.co.uk/city/manchester-student-accommodation", "seen_before": false, "sha256": "1d9d7211fbc266bf31cae6b343ae3a7366660608fb16f20ca46c4e4f5dcfdafc"},
+ {"page": "7", "town": "Coventry", "url": "https://host-students.com/locations/coventry/gosford-gate", "seen_before": false, "sha256": "7175d8d5f4ad1959b1a94347cebb1b0287acd5d7167797c11f199a0e4dfd28e4"},
+ {"page": "8", "town": "Birmingham", "url": "https://www.host-students.com/student-accommodation/birmingham/queens-hospital-close", "seen_before": false, "sha256": "c32f95664ed16e0098bf93de7b8a31783738e4ff124d632e21763cbc7c775e67"},
+ {"page": "9", "town": "Leeds", "url": "https://host-students.com/location/leeds", "seen_before": false, "sha256": "6bdcc3f0fe01663d3c3d9cb217fe1ffe1557adb159bca3e5009d32122af2c15d"},
+ {"page": "10", "town": "Glasgow", "url": "https://www.xeniastudents.com/accommodation/glasgow/st-andrews", "seen_before": false, "sha256": "e2f60bc2f83f05a2a8932b7b5a4b1959c7d3583289e7066c5ae8954790c2cec8"},
+ {"page": "11", "town": "Edinburgh", "url": "https://www.downingstudents.com/room-search", "seen_before": false, "sha256": "f17c6028b2500de393ecc6d9a91e3eabe62ceef21dc3870f7f782eda5fe80192"},
+ {"page": "12", "town": "Bristol", "url": "https://host-students.com/property/waterside", "seen_before": false, "sha256": "b654cd97c42c036715e4fc86407e6346bfd9564575a5f5aa45e841d0249dca27"},
+ {"page": "13", "town": "Leeds", "url": "https://www.truestudent.com/leeds", "seen_before": true, "sha256": "21b5016e978105270f846e99b3a95539c5dc76e75e57a6ab3c3f2deb8443c318"}
+]

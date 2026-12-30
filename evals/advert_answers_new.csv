@@ -1,0 +1,29 @@
+page,building,what,kind,rent,per,bedrooms
+1,New Park,from price,room | studio | flat,216,week,
+2,The Lyra,from price,room | studio | flat,347.42,week,
+3,none,,,,,
+4,Asquith House,from price,room | studio | flat,139,week,
+5,City Edge,from price,room | studio | flat,160,week,
+6,City Edge,from price,room | studio | flat,180,week,
+6,Moss Court,from price,room | studio | flat,165,week,
+7,Gosford Gate,from price,room | studio | flat,95,week,
+8,none,,,,,
+9,Exchange Court,from price,room | studio | flat,240,week,
+10,St Andrews Court,Classic Studio double bed,studio,170,week,0
+10,St Andrews Court,Premium Studio double bed,studio,190,week,0
+10,St Andrews Court,Superior Studio double bed,studio,220,week,0
+11,Square Gardens,Deluxe ensuite,room,265,week,1
+11,Square Gardens,Diamond studio floors 11 to 20,studio,355,week,0
+11,Square Gardens,Diamond studio floors 2 to 10,studio,345,week,0
+11,Square Gardens,Gold Plus Studio,studio,330,week,0
+11,Square Gardens,Platinum Studio,studio,350,week,0
+11,Square Gardens,1 bed apartment,flat,495,week,1
+11,New Park,Classic en-suite,room,220,week,1
+11,New Park,Premium En-suite,room,226,week,1
+12,Waterside,Classic 5 Bed Ensuite,room,270,week,1
+12,Waterside,Classic 6 Bed Ensuite,room,265,week,1
+12,Waterside,Classic 8 Bed Ensuite,room,255,week,1
+12,Waterside,Standard Studio,studio,325,week,0
+12,Waterside,Premium Studio,studio,340,week,0
+13,Leeds Threadworks,true Studio,studio,259,week,0
+13,Leeds Threadworks,true Apartment,room,160,week,1
