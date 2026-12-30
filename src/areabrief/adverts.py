@@ -11,6 +11,7 @@ from typing import Literal, NamedTuple
 
 import openai
 from langchain_openai import ChatOpenAI
+from langsmith import tracing_context
 from pydantic import BaseModel, computed_field
 
 from areabrief.cache import get_or_fetch
@@ -23,11 +24,18 @@ from areabrief.graph.plan import (
     home_types,
     monthly,
 )
-from areabrief.graph.team import Fact, Proof, from_listing, judge
+from areabrief.graph.team import (
+    Fact,
+    Job,
+    Proof,
+    from_listing,
+    judge,
+    look_up_for,
+    measure,
+)
 from areabrief.homes import NOT_A_START, search, site_of
-from areabrief.tools.groceries import nearby_groceries
+from areabrief.toollog import ToolLog
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
-from areabrief.tools.stations import nearest_stations
 from areabrief.whereabouts import (
     MOST_KM,
     centre_of,
@@ -47,6 +55,8 @@ MOST_HOMES = 8
 # How many homes to show when nothing fits.
 MOST_CLOSE = 3
 MOST_ROOMS = 6
+# How many homes to measure at the same time. More would ask the police website for more than it allows in a second.
+AT_ONCE = 2
 PAGE_CHARS = 12_000
 CACHE_TTL_SECONDS = 24 * 60 * 60
 # How far to look around a postcode for its average rent, in kilometres. The first with enough adverts is used.
@@ -214,29 +224,22 @@ def rent_a_month(home: FoundHome) -> int:
     return monthly(home.rent) if home.per == "week" else round(home.rent)
 
 
-def nearest_station_m(at: PostcodeResult) -> int | None:
-    found = nearest_stations(at.easting, at.northing, 1)
-    return found.stations[0].distance_m if getattr(found, "stations", None) else None
-
-
-# Measure one need of the user at a place. Universities, stations and shops only: the others can be asked about.
-def measure(rule: Rule, at: PostcodeResult | None) -> Proof:
+# Measure one need of the user at a place, by code. The label is the need in short, because these homes are shown without a table.
+def measured(rule: Rule, at: PostcodeResult | None) -> Proof:
     if at is None:
         return Proof("We could not find where this is")
     if measured_to(rule.measure):
         return Proof(*to_university(rule.measure, at.easting, at.northing))
-    if "railway station" in rule.measure:
-        metres = nearest_station_m(at)
-        return Proof("No figure") if metres is None else Proof("Nearest railway station", metres, "NaPTAN")
-    if "grocery store" in rule.measure:
-        within = re.search(r"within ([\d,]+)", rule.measure)
-        shops = nearby_groceries(at.easting, at.northing, int(within[1].replace(",", "")) if within else 5000)
-        if within and hasattr(shops, "total"):
-            return Proof(f"Grocery stores within {within[1]} m", shops.total, shops.source)
-        if getattr(shops, "stores", None):
-            return Proof("Nearest grocery store", shops.stores[0].distance_m, shops.source)
-        return Proof("No figure")
-    return Proof("Not checked here")
+    need = rule.measure.removeprefix("Distance to the ").removeprefix("Number of ")
+    need = need[0].upper() + need[1:]
+    wanted = look_up_for(rule.measure)
+    if wanted is None:
+        return Proof(f"{need}: not checked")
+    # One search makes dozens of look-ups, so do not send a trace of each.
+    with tracing_context(enabled=False):
+        proof = measure(Job(rule.measure, rule.unit, at.postcode), wanted, at.model_dump(), ToolLog())
+    why = proof.label[0].lower() + proof.label[1:].rstrip(".")
+    return proof._replace(label=need if proof.value is not None else f"{need}: {why}")
 
 
 # One room in an advert that code has checked against its page.
@@ -344,22 +347,23 @@ def find_homes(llm: ChatOpenAI, slots: Slots) -> HomesFound:
 
     # Put the buildings on the map and measure the other needs.
     def placed(buildings: dict[tuple, list[Advert]]) -> list[Home]:
-        found = []
-        for (site, _), rooms in buildings.items():
+        def look_at(rooms: list[Advert]) -> Home | None:
             rooms = sorted(rooms, key=lambda one: one.room.rent)
             at, exact = where_is(rooms[0].building, adverts, town, centre)
             # A building in another town.
             if at and centre and km_between(at, centre) > (NEAR_KM[-1] if near else MOST_KM):
-                continue
+                return None
             # Without a place on the map, the page itself must name the town. That does not show it is near a postcode.
             if at is None and (near or not any(one.in_town for one in rooms)):
-                continue
+                return None
             # What fits needs no words, because the rent is already shown.
             facts = [fact for fact in in_advert(rooms[0]) if fact.result != "fits"]
-            facts += [judge(number, rule, measure(rule, at)) for number, rule in enumerate(slots.rules, 1) if rule.about == "place"]
-            found.append(Home(name=rooms[0].home.building[:80], site=site, postcode=at.postcode if at else "", exact=exact, facts=facts,
-                              centre=[at.lon, at.lat] if at else None, rooms=[one.room for one in rooms[:MOST_ROOMS]]))
-        return in_order(found)
+            facts += [judge(number, rule, measured(rule, at)) for number, rule in enumerate(slots.rules, 1) if rule.about == "place"]
+            return Home(name=rooms[0].home.building[:80], site=rooms[0].building[0], postcode=at.postcode if at else "", exact=exact, facts=facts,
+                        centre=[at.lon, at.lat] if at else None, rooms=[one.room for one in rooms[:MOST_ROOMS]])
+
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            return in_order([home for home in pool.map(look_at, buildings.values()) if home])
 
     right: dict[tuple, list[Advert]] = {}
     close: dict[tuple, list[Advert]] = {}  # the right type of home, but over the budget or with too few bedrooms

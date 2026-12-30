@@ -355,7 +355,7 @@ function rooms(box, found, rules, near, marks, lines) {
     const facts = home.facts.filter(fact => rules[fact.rule - 1].about !== "rent").map(fact => {
       const rule = rules[fact.rule - 1], name = nameOf(rule, fact, near[home.postcode]);
       if (rule.about === "bedrooms" && fact.value === null) return "The advert does not say how many bedrooms";
-      return fact.label + (fact.value === null ? "" : ": " + amount(fact.value, rule.unit)) + (name ? ", " + name : "");
+      return fact.label.replace(/\.$/, "") + (fact.value === null ? "" : ": " + amount(fact.value, rule.unit)) + (name ? ", " + name : "");
     });
     const where = !home.postcode ? "Not on the map" : home.exact ? home.postcode : "Near " + home.postcode + ", approximate";
     line.append(el("p", [home.site, where, ...new Set(facts)].join(". ") + ".", "soft"));

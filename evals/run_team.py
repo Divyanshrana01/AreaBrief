@@ -1,5 +1,5 @@
 # Compares the team of agents with the single agent and the fixed script: same homes, same needs, same marking.
-# Run: uv run --env-file .env python evals/run_team.py --system team_v1 --run 1
+# Run: uv run --env-file .env python evals/run_team.py --system team_v2 --run 1
 # The pass mark and the rules for marking are in pass_mark_team.md.
 # Every answer is saved right away. Run it again to continue where it stopped; if nothing is left, it only marks again.
 # Importing run_eval switches on the recorded replies, so nothing is looked up live.
@@ -34,7 +34,7 @@ from areabrief.llm import MODEL, get_llm
 from areabrief.toollog import ToolLog
 
 # Give a system a new name whenever it changes, so two versions never share a results file.
-SYSTEMS = {"team_v1": None, "agent_v1_5": agent.build_graph, "baseline_b_5": baseline_b_checked.build_graph}
+SYSTEMS = {"team_v2": None, "agent_v1_5": agent.build_graph, "baseline_b_5": baseline_b_checked.build_graph}
 TASKS = json.loads((EVALS / "team_tasks.json").read_text())
 PRACTICE = {
     "id": "practice", "category": "practice", "inject": None,

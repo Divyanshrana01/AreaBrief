@@ -24,3 +24,14 @@ What to know when reading the result:
   design, not only the number of agents.
 - The figures the reader sees are counted from the table of the team, and from the list of findings of the other two.
 - Three faults in the marker were found and fixed with made-up sentences, before any scored run.
+
+## team_v2, written on 2026-12-30 before its first run
+
+- **What changed:** plain code now measures every need whose words it knows, which are all the wordings the chat uses. An AI
+  scout is only asked for a need in other words, and the challenger only checks figures that came from an AI.
+- **Why:** in `team_v1` a scout said "No records were found" without having asked for that type of home (question `set_02`,
+  in all three runs). All 1,076 needs in the saved chat runs use one of seven fixed wordings, so no AI is needed to read them.
+- **Same questions, same right answers, same pass mark.** The single agent is not run again: its three runs from
+  2026-12-29 are used, because nothing in it has changed.
+- **What to know when reading the result:** every need in these questions uses a fixed wording. So this test no longer says
+  anything about the AI scouts and the challenger. Their last scores are those of `team_v1`.

@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from areabrief import whereabouts
 from areabrief.graph import team
 from areabrief.graph.plan import Listing, Rule
-from areabrief.graph.team import Comparison, build_team, next_step
+from areabrief.graph.team import Comparison, build_team, look_up_for, next_step
 from areabrief.schemas import ToolError
 
 # Where each fake place is, and how many shops it has.
@@ -20,7 +20,9 @@ SHOPS = {1: 6, 2: 4, 3: 9}
 AREAS = {"LS6 3DS": "Leeds", "L15 4HJ": "Liverpool", "M14 6WT": "Manchester"}
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=700, unit="£ a month")
-STORES = Rule(about="place", measure="Number of grocery stores within 1000 metres", compare="at least", limit=5, unit="")
+# Two ways to ask for the same thing. Code knows the first one word for word. Only an agent can read the second.
+KNOWN = Rule(about="place", measure="Number of grocery stores within 1000 metres", compare="at least", limit=5, unit="")
+STORES = KNOWN.model_copy(update={"measure": "Food shops in a circle of 1000 metres"})
 
 
 class Home(BaseModel):
@@ -297,16 +299,85 @@ def test_challenger_picks_the_closest_deciding_figures():
     assert [fact.checked_twice for fact in state["places"][0].facts] == [False, True, True]
 
 
-# Police data has a hole in Greater Manchester. A low count there must never pass a rule.
-def test_no_crime_figure_for_manchester():
+# Every way in which the chat writes a need leads to one look-up, with its settings and the field that holds the figure.
+@pytest.mark.parametrize("need, tool, settings, field", [
+    ("Distance to the nearest railway station", "nearest_stations", {}, "stations.1.distance_m"),
+    # As far as we can look, so "none" really means that there is none.
+    ("Distance to the nearest grocery store", "nearby_groceries", {"radius_m": 5000}, "stores.1.distance_m"),
+    ("Number of grocery stores within 1,500 metres", "nearby_groceries", {"radius_m": 1500}, "total"),
+    ("Median sale price in 2025", "get_sale_prices", {"years": [2025], "property_type": None}, "years.2025.median"),
+    ("Median sale price of flats in 2021", "get_sale_prices", {"years": [2021], "property_type": "F"}, "years.2021.median"),
+    ("Median sale price of terraced homes in 2025", "get_sale_prices", {"years": [2025], "property_type": "T"}, "years.2025.median"),
+    ("Median sale price of semi-detached homes in 2025", "get_sale_prices", {"years": [2025], "property_type": "S"}, "years.2025.median"),
+    ("Median sale price of detached houses in 2025", "get_sale_prices", {"years": [2025], "property_type": "D"}, "years.2025.median"),
+    ("Recorded crimes in the latest 12 months", "get_crime", {"months": 12}, "total"),
+    ("Recorded crimes in the latest month", "get_crime", {"months": 1}, "total"),
+    # The distance looks like a year, and is not one.
+    ("Road collisions within 2000 metres in 2025", "get_collisions", {"radius_m": 2000, "years": [2025]}, "total"),
+    ("Road collisions within 500 metres in 2023 to 2025", "get_collisions", {"radius_m": 500, "years": [2023, 2024, 2025]}, "total"),
+    ("Fatal or serious road collisions within 1500 metres in 2021 and 2025", "get_collisions", {"radius_m": 1500, "years": [2021, 2025]}, "total_fatal_or_serious"),
+])
+def test_reading_a_need(need, tool, settings, field):
+    assert look_up_for(need) == (tool, settings, field)
+
+
+# One other word can change the meaning, so code does not guess. An agent reads these.
+@pytest.mark.parametrize("need", [
+    STORES.measure, "Number of pubs within 500 metres", "Recorded crimes of type burglary in the latest 12 months", "Median rent in 2025",
+    "Fatal road collisions within 500 metres in 2025", "Distance to the second nearest railway station", "Distance to the University of Chester"])
+def test_other_words_are_not_guessed(need):
+    assert look_up_for(need) is None
+
+
+# Code measures a need that it can read. No AI is asked, and nothing needs a second check.
+def test_code_measures_what_it_can_read():
+    llm = FakeLLM()
+    state = run(llm, [flat(), flat("L15 4HJ")], [KNOWN, RENT])
+    assert results(state) == ["fits", "misses"] and llm.chats == []
+    fact = state["places"][1].facts[0]
+    assert (fact.value, fact.label, fact.source) == (4, "Grocery stores within 1000 m of L15 4HJ", "GEOLYTIX Retail Points")
+    assert state["places"][1].calls[1].args == {"easting": 2, "northing": 2, "radius_m": 1000}
+    assert state["usage"]["scouts"] == {} and "challenger" not in state["usage"]
+
+
+# With a need in other words beside it, the scout is asked about that one only, and each figure lands on its own need.
+def test_agent_gets_only_the_other_needs():
+    llm = FakeLLM()
+    far = KNOWN.model_copy(update={"measure": "Number of grocery stores within 3000 metres"})
+    facts = run(llm, [flat()], [far, STORES, RENT])["places"][0].facts
+    assert [fact.value for fact in facts] == [18, 6, 600]
+    assert jobs(llm.chats[0]) == [("1", "LS6 3DS")] and STORES.measure in llm.chats[0][1].content and "3000" not in llm.chats[0][1].content
+
+
+# "No records were found" is a claim about the data. Say it only when the right look-up came back empty.
+def test_why_a_figure_is_missing():
+    def reason(tools, need, *agents):
+        return run(FakeLLM(*agents), [flat()], [need], TOOLS | tools)["places"][0].facts[0].label
+
+    class Prices(BaseModel):
+        sector: str = "LS6 3"
+        property_type: str | None = None
+        years: list[dict] = []
+
+    prices = KNOWN.model_copy(update={"measure": "Median sale price of flats in 2025", "unit": "£"})
+    assert reason({"get_sale_prices": lambda postcode_sector, years, property_type: Prices()}, prices) == "No records were found."
+    assert reason({"nearby_groceries": lambda **where: ToolError(error="timeout")}, KNOWN) == "The look-up failed, so we have no figure."
+    # An agent that gives up on a look-up full of shops has not shown that there are none.
+    gives_up = lambda messages, turn: good(messages, turn) if turn == 1 else report((1, "c2", "none"))
+    assert reason({}, STORES, gives_up) == "We could not prove a figure for this."
+
+
+# Police data has a hole in Greater Manchester. A low count there must never pass a rule, whoever looked it up.
+@pytest.mark.parametrize("need", ["Recorded crimes in the latest 12 months", "Crimes near here in one year"])
+def test_no_crime_figure_for_manchester(need):
     def crime(messages, turn):
         where = PLACES[jobs(messages)[0][1]]
         return reply(("get_crime", {"lat": where, "lon": where})) if turn == 1 else report((1, "c2", "total"))
 
-    rule = Rule(about="place", measure="Recorded crimes in the latest 12 months", compare="at most", limit=500, unit="")
+    rule = Rule(about="place", measure=need, compare="at most", limit=500, unit="")
     state = run(FakeLLM(crime), [flat("M14 6WT"), flat("LS6 3DS")], [rule])
     assert results(state) == ["not sure", "fits"]
-    assert state["places"][0].facts[0].value is None
+    assert state["places"][0].facts[0].label == "The police data does not cover this area."
 
 
 # A distance cannot stand in for a count, and one place's figure cannot be used for another.
