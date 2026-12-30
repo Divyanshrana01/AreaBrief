@@ -75,9 +75,6 @@ GONE = re.compile(r"\b(sold[ -]?out|fully (booked|let)|let agreed)\b", re.IGNORE
 # The same for all homes on a page.
 ALL_GONE = re.compile(r"\bno rooms available\b", re.IGNORECASE)
 
-# An amount in pounds.
-POUNDS = r"£\s?(\d[\d,]*(?:\.\d+)?)"
-
 COPY_RULES = """You copy the homes to rent from one web page into a list. Copy only what the page says. Leave a part empty \
 if the page does not say it. Never guess.
 - One entry for each room type or flat that has its own rent. If only the building has a rent, one entry for the building.
@@ -154,10 +151,30 @@ def tidy_page(text: str) -> str:
     return re.sub(r"\s*\n\s*", "\n", text)[:PAGE_CHARS]
 
 
+# Every amount in pounds in a text.
+def _pounds(text: str) -> list[float]:
+    return [float(one.replace(",", "")) for one in re.findall(r"£\s?(\d[\d,]*(?:\.\d+)?)", text)]
+
+
 # The rents in the tables of a page: the first amount in each row that does not say the home is gone.
 def table_rents(text: str) -> set[float]:
-    rows = [re.search(POUNDS, line) for line in text.split("\n") if line.startswith("|") and not GONE.search(line)]
-    return {float(rent.group(1).replace(",", "")) for rent in rows if rent}
+    rows = [_pounds(line) for line in text.split("\n") if line.startswith("|") and not GONE.search(line)]
+    return {amounts[0] for amounts in rows if amounts}
+
+
+# "From £95" at the top of a page is the rent of the cheapest room, but the AI can give it to every room type of the building.
+# If more rooms have one rent than the times it stands on the page, make one home of them.
+def one_rent_once(homes: list[FoundHome], text: str) -> list[FoundHome]:
+    times, groups = Counter(_pounds(text)), {}
+    for home in homes:
+        groups.setdefault((frozenset(_marks(home.building)), home.rent), []).append(home)
+    kept = []
+    for same in groups.values():
+        if 0 < times[same[0].rent] < len(same):
+            one = next((home for home in same if home.kind == "room"), same[0])
+            same = [one.model_copy(update={"what": f"Cheapest {one.kind}", "link": ""})]
+        kept += same
+    return kept
 
 
 # Let the AI copy the homes from one page. Also returns the tokens used. The advert test calls this too.
@@ -172,7 +189,7 @@ def copy_page(llm: ChatOpenAI, url: str, text: str) -> tuple[list[FoundHome], di
     found, usage = ask(llm, PageHomes, COPY_RULES, question, lambda found: [])
     if found is None:
         raise ValueError("the page could not be read")
-    return found.homes, usage
+    return one_rent_once(found.homes, text), usage
 
 
 def read_page(llm: ChatOpenAI, url: str, text: str) -> list[FoundHome] | None:
@@ -219,11 +236,6 @@ def in_town(home: FoundHome, url: str, text: str, town: set[str]) -> bool:
     around = [(text[max(0, name.start() - 80):name.start()].rpartition("\n#")[2], text[name.start():name.end() + 80].partition("\n#")[0])
               for name in re.finditer(re.escape(home.building), text, re.IGNORECASE)]
     return any(town & telling(before + after) for before, after in around)
-
-
-# Every amount in pounds in a text.
-def _pounds(text: str) -> set[float]:
-    return {float(one.replace(",", "")) for one in re.findall(POUNDS, text)}
 
 
 # Does the page say that this home is gone? The words count if they are in the line of its rent or up to two lines above.

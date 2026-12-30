@@ -68,3 +68,7 @@ Real searches showed two things the first set could not: three new sites with ot
   seconds with two questions and 10 to 16 with one.
 - Tried and left out: less thinking. With `reasoning_effort` "none" or "low" a page is read 2 to 3 times faster, but one pass over both sets
   gave rents to rooms that do not have them (five on page 7 each time) and missed others (none: two homes, low: one).
+- `adverts_v6` missed the pass mark on this set: 94.6% of its rooms were true, and 95% are needed. In one of three runs it gave the lowest rent
+  of a building to all six room types. That page has no table, so this can happen in every version. In `adverts_v7` code counts how often a
+  rent stands on the page. More rooms than that become one entry, "Cheapest room". Tried on the saved answers of 146 real pages first:
+  it changed one page, and that one was wrong before.

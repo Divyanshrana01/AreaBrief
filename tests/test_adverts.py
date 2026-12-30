@@ -13,6 +13,7 @@ from areabrief.adverts import (
     find_homes,
     in_short,
     is_on,
+    one_rent_once,
     table_rents,
 )
 from areabrief.graph.baseline_b import find_postcodes
@@ -116,6 +117,18 @@ def test_the_ai_is_told_the_rents_in_tables():
     copy_page(Llm(), URL, "| true Fabric | £126 pw |\n| true Edge | £1,350 pcm |\n| true Old | £150 pw | Sold out |\nStudios from £180 pw")
     copy_page(Llm(), URL, TEXT)
     assert asked[0].endswith("rents: £126, £1350.") and asked[1].endswith(TEXT) and len(asked) == 2
+
+
+# "From £95" is the rent of the cheapest room of a building. The AI sometimes gives it to every room type that the page names.
+def test_one_rent_is_not_given_to_many_rooms():
+    page = "# Gosford Gate from £95pw\nChoose a Classic Studio, a Premium En-suite or a Penthouse.\nFrom £95 a week\nHill House: Flat 1 £80 pw, Flat 2 £80 pw"
+    gate = [ROOM.model_copy(update={"building": "Gosford Gate", "what": what, "kind": kind, "rent": 95, "link": URL})
+            for what, kind in (("Classic Studio", "studio"), ("Premium En-suite", "room"), ("Penthouse", "room"))]
+    hill = [ROOM.model_copy(update={"building": "Hill House", "what": what, "kind": "flat", "rent": 80}) for what in ("Flat 1", "Flat 2")]
+    cheapest, *others = one_rent_once([*gate, *hill], page)
+    assert (cheapest.what, cheapest.kind, cheapest.link) == ("Cheapest room", "room", "") and others == hill
+    # Two rooms, and the rent stands there twice: that can be right.
+    assert one_rent_once(gate[:2], page) == gate[:2]
 
 
 @pytest.mark.parametrize(("text", "building", "what", "rent", "free"), [
@@ -307,7 +320,7 @@ def test_another_town_is_left_out(web, monkeypatch):
 
 # The average of the adverts themselves. Code does the sums, and says how many adverts it is based on.
 def test_average_of_the_adverts(web):
-    web.pages[0] = web.pages[0] | {"raw_content": TEXT + " £200 £220"}
+    web.pages[0] = web.pages[0] | {"raw_content": TEXT + " £200 £220" + 3 * " £180"}
     web.homes[URL] = [ROOM.model_copy(update={"what": f"Studio {rent}", "rent": rent}) for rent in (180, 200, 220)]
     # The first line is the answer and nothing else. The second says where it comes from.
     assert advert_rents(web, "Salford") == "£867 a month for a studio\nAverage of 3 student adverts in Salford, from truestudent.com."
@@ -325,7 +338,7 @@ def test_average_of_the_adverts(web):
 def test_average_near_a_postcode(web, monkeypatch):
     # 0.01 of a degree north is about 1.1 km. "Near" is at the postcode, "Far" is 1.7 km away.
     monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M6 5JT", 53.48 if "Near" in name else 53.495))
-    web.pages[0] = web.pages[0] | {"raw_content": TEXT + " £200 £220 £400 Near Court Far Court"}
+    web.pages[0] = web.pages[0] | {"raw_content": TEXT + " £200 £220" + 3 * " £400" + " Near Court Far Court"}
     near = [ROOM.model_copy(update={"building": "Near Court", "postcode": "", "what": f"Studio {rent}", "rent": rent}) for rent in (180, 200, 220)]
     far = [ROOM.model_copy(update={"building": "Far Court", "postcode": "", "what": f"Big studio {n}", "rent": 400}) for n in range(3)]
     at = place("M3 5JZ")
