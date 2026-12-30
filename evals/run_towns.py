@@ -26,7 +26,8 @@ from areabrief.llm import get_llm
 # run_eval answers every look-up from saved files. Here the real services are needed.
 os.environ.pop("REPLAY_DIR", None)
 
-SYSTEM = "towns_v1"
+# towns_v1 counted a brochure from 2015 as rooms in Cambridge. towns_v2 skips old brochures, and reads all rows of a table.
+SYSTEM = "towns_v2"
 SEED = 2027
 LARGEST = 12  # the towns with the most universities and campuses on our list
 AT_RANDOM = 13  # drawn from all the others
