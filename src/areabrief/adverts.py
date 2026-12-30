@@ -6,12 +6,14 @@ import hashlib
 import json
 import re
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal, NamedTuple
 
 import openai
+
+# Threads that still know which visitor they work for, so today's limits count for the right one.
+from langchain_core.runnables.config import ContextThreadPoolExecutor
 from langchain_openai import ChatOpenAI
 from langsmith import tracing_context
 from pydantic import BaseModel, computed_field
@@ -36,6 +38,7 @@ from areabrief.graph.team import (
     measure,
 )
 from areabrief.homes import NOT_A_START, search, site_of
+from areabrief.limits import LimitReached
 from areabrief.toollog import ToolLog
 from areabrief.tools import TEAM_TOOLS
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
@@ -200,6 +203,9 @@ def read_page(llm: ChatOpenAI, url: str, text: str) -> list[FoundHome] | None:
         # The same page within a day is not read by the AI again, so changing a budget costs nothing here.
         name = hashlib.sha256((COPY_RULES + url + text).encode()).hexdigest()
         return [FoundHome(**home) for home in get_or_fetch("adverts:" + name, CACHE_TTL_SECONDS, fetch)]
+    # Some pages missing without a word would look like all there is, so say that today's limit is reached.
+    except LimitReached:
+        raise
     except (openai.OpenAIError, ValueError):
         return None
 
@@ -307,7 +313,7 @@ def read_adverts(llm: ChatOpenAI, where: str) -> tuple[list[Advert], list[str]]:
         if site_of(url) in READ_SITES and "£" in text and town & telling(text) and not NOT_A_START.search(url):
             pages.setdefault(url, text)
     pages = dict(list(pages.items())[:MOST_PAGES])
-    with ThreadPoolExecutor(MOST_PAGES) as pool:
+    with ContextThreadPoolExecutor(MOST_PAGES) as pool:
         read = list(pool.map(lambda page: read_page(llm, *page), pages.items()))
     if pages and all(homes is None for homes in read):
         raise RuntimeError("I could not read the adverts just now. Try again.")
@@ -415,7 +421,7 @@ def find_homes(llm: ChatOpenAI, slots: Slots) -> HomesFound:
             return Home(name=rooms[0].home.building[:80], site=rooms[0].building[0], postcode=at.postcode if at else "", exact=exact, facts=facts,
                         centre=[at.lon, at.lat] if at else None, rooms=[one.room for one in rooms[:MOST_ROOMS]])
 
-        with ThreadPoolExecutor(AT_ONCE) as pool:
+        with ContextThreadPoolExecutor(AT_ONCE) as pool:
             return in_order([home for home in pool.map(look_at, buildings.values()) if home])
 
     right: dict[tuple, list[Advert]] = {}

@@ -11,9 +11,17 @@ import openai
 # The LangChain class that talks to OpenAI's models.
 from langchain_openai import ChatOpenAI
 
+from areabrief import limits
+
 # The one model the whole project uses, so the website runs exactly what was tested.
 # It only allows its default temperature, so answers vary a little between runs.
 MODEL = "gpt-6-luna"
+# What it costs in US dollars, for each token we send and each token it writes. Checked 2026-12-28.
+# shortcut: ignores the discount for cached input, so the true bill can be a little lower.
+INPUT_PRICE = 0.10 / 1_000_000
+OUTPUT_PRICE = 0.50 / 1_000_000
+# How long an answer usually is, in tokens. Most are shorter.
+USUAL_ANSWER = 1000
 # Give up after this long without hearing anything. A normal call takes a few seconds.
 # Without it the client waits for ever, so one lost reply would freeze a question.
 TIMEOUT_SECONDS = 30
@@ -40,12 +48,23 @@ class TimedChat(ChatOpenAI):
             except BaseException as error:  # noqa: BLE001
                 reply.set_exception(error)
 
+        # On the website, set money aside before the call, so many visitors at once cannot spend more than the day has.
+        # Four letters are about one token.
+        aside = len(str((args, settings))) / 4 * INPUT_PRICE + USUAL_ANSWER * OUTPUT_PRICE
+        limits.take("dollars", aside)
+        price = 0.0  # a call that fails costs nothing
         # The copied context keeps this call inside the right LangSmith trace.
         threading.Thread(target=contextvars.copy_context().run, args=(call,), daemon=True).start()
         try:
-            return reply.result(self.longest)
+            answer = reply.result(self.longest)
+            used = answer.generations[0].message.usage_metadata or {}
+            price = used.get("input_tokens", 0) * INPUT_PRICE + used.get("output_tokens", 0) * OUTPUT_PRICE
+            return answer
         except TimeoutError:
+            price = aside
             raise openai.APITimeoutError(httpx.Request("POST", "https://api.openai.com")) from None
+        finally:
+            limits.settle("dollars", price - aside)
 
 
 # Every part of the project gets its model from here, so settings stay the same.

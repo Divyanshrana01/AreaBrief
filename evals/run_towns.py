@@ -21,7 +21,7 @@ from run_eval import EVALS, code_version
 
 from areabrief import adverts, whereabouts
 from areabrief.graph.plan import Rule, Slots
-from areabrief.llm import get_llm
+from areabrief.llm import INPUT_PRICE, OUTPUT_PRICE, get_llm
 
 # run_eval answers every look-up from saved files. Here the real services are needed.
 os.environ.pop("REPLAY_DIR", None)
@@ -35,8 +35,7 @@ AT_RANDOM = 13  # drawn from all the others
 NEEDS = [("rent", "Rent", 900, "£ a month"), ("place", "Distance to the nearest railway station", 1000, "metres"),
          ("place", "Distance to the nearest grocery store", 1000, "metres")]
 TO_UNIVERSITY = 3000
-# Dollars for one token of gpt-6-luna, in and out.
-PRICE = {"input_tokens": 0.10 / 1e6, "output_tokens": 0.50 / 1e6}
+PRICE = {"input_tokens": INPUT_PRICE, "output_tokens": OUTPUT_PRICE}
 
 
 # The towns: a group, a name, and the first university of that town on our list.

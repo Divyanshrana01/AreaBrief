@@ -5,13 +5,9 @@ import re
 from areabrief.citations import check_citations
 from areabrief.graph.agent import MAX_STEPS
 from areabrief.graph.baseline_b import find_postcodes
+from areabrief.llm import INPUT_PRICE, OUTPUT_PRICE
 from areabrief.schemas import Briefing
 from areabrief.toollog import ToolCall, ToolLog
-
-# Real prices in US dollars per token: OpenAI gpt-6-luna, checked 2026-12-28.
-# shortcut: ignores the discount for cached input, so the true bill can be a little lower.
-INPUT_PRICE = 0.10 / 1_000_000
-OUTPUT_PRICE = 0.50 / 1_000_000
 
 # Words that show the answer admits something is missing.
 # shortcut: a word list can miss an unusual phrase, read the failed answers before trusting a close score.

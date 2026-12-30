@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel
 
+from areabrief import limits
 from areabrief.cache import get_or_fetch
 from areabrief.graph.baseline_b import POSTCODE
 from areabrief.graph.plan import Slots, home_types, is_student
@@ -77,6 +78,7 @@ def search(body: dict) -> list[dict]:
         raise RuntimeError("The web search key is missing. Add TAVILY_API_KEY to the .env file.")
 
     def fetch() -> list[dict]:
+        limits.take("searches", 1)
         try:
             reply = httpx.post(SEARCH_URL, headers={"Authorization": f"Bearer {key}"},
                                json=body | {"max_results": 20}, timeout=TIMEOUT_SECONDS)

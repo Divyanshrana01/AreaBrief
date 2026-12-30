@@ -56,9 +56,48 @@ def use_fake(monkeypatch, error=None):
     monkeypatch.setattr(api, "build_graph", lambda llm, log: FakeGraph(log, error))
 
 
-def test_page_and_health():
+def test_page():
     assert "AI can make mistakes" in client.get("/").text
+
+
+# A hosting service sends visitors only to a copy of the app that is healthy: the database answers and has data.
+@pytest.mark.parametrize("found, status, says", [
+    (True, 200, "ok"),
+    (False, 503, "Run the load scripts first"),
+    (psycopg.errors.UndefinedTable("no such table"), 503, "Run the load scripts first"),
+    (psycopg.OperationalError("no route to 10.0.0.7 as user secret"), 503, "The database does not answer."),
+])
+def test_health(monkeypatch, found, status, says):
+    def execute(sql):
+        if isinstance(found, Exception):
+            raise found
+        return SimpleNamespace(fetchone=lambda: (found,))
+
+    monkeypatch.setattr(api, "get_connection", lambda: nullcontext(SimpleNamespace(execute=execute)))
+    reply = client.get("/health")
+    assert reply.status_code == status
+    assert says in reply.text
+    assert "secret" not in reply.text
+
+
+# The same with our real tables.
+@pytest.mark.skipif("DATABASE_URL" not in os.environ, reason="needs the local database")
+def test_health_of_the_real_database():
     assert client.get("/health").json() == {"status": "ok"}
+
+
+# Without a key every address says what is missing. None of them crashes.
+@pytest.mark.parametrize("address, body", [
+    ("/chat", {"message": "a flat in Chester"}),
+    ("/brief", {"question": "Is CH1 2HU quiet?"}),
+    ("/homes", {"where": "Chester", "deal": "rent", "about_you": ["student"]}),
+    ("/rents", {"place": "Chester"}),
+])
+def test_no_openai_key(monkeypatch, address, body):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    for name in ("town_of", "centre_of", "for_map", "spot_of"):
+        monkeypatch.setattr(api, name, lambda place: "Chester")
+    assert "The OpenAI API key is missing" in client.post(address, json=body).text
 
 
 # Every step is reported in order, and the answer comes last.

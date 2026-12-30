@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 # One Redis client per URL, made once and reused.
 @functools.cache
-def _client(url: str) -> redis.Redis:
+def client(url: str) -> redis.Redis:
     return redis.Redis.from_url(url)
 
 
@@ -30,7 +30,7 @@ def get_or_fetch(key: str, ttl_seconds: int, fetch: Callable[[], Any]) -> Any:
     # Try the cache first. If Redis is down, carry on without it:
     # the cache only makes things faster, it must never make a tool fail.
     try:
-        saved = _client(url).get(key)
+        saved = client(url).get(key)
         if saved is not None:
             logger.info("cache hit: %s", key)
             return json.loads(saved)
@@ -42,7 +42,7 @@ def get_or_fetch(key: str, ttl_seconds: int, fetch: Callable[[], Any]) -> Any:
     logger.info("cache miss: %s", key)
     value = fetch()
     try:
-        _client(url).set(key, json.dumps(value), ex=ttl_seconds)
+        client(url).set(key, json.dumps(value), ex=ttl_seconds)
     except redis.RedisError as error:
         logger.warning("could not save to cache: %s", error)
     return value

@@ -3,18 +3,22 @@ import html
 import json
 import re
 import time
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
 from typing import Annotated
 
 import openai
-from fastapi import FastAPI, HTTPException, Query, Request
+import psycopg
+from anyio import to_thread
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from areabrief.adverts import MOST_HOMES, advert_rents, find_homes, in_short
 from areabrief.around import around, nearest
+from areabrief.db import get_connection
 from areabrief.fit import fit_map
 from areabrief.graph.agent import build_graph, route_after_agent, route_after_postcodes
 from areabrief.graph.plan import (
@@ -28,6 +32,7 @@ from areabrief.graph.plan import (
 )
 from areabrief.graph.team import build_team, next_step, table
 from areabrief.homes import PlacesToLook, places_to_look
+from areabrief.limits import VISITOR, LimitReached, visitor_of
 from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
@@ -46,8 +51,27 @@ SETS = {
 }
 # Stop a question that is still being worked on after this long. A normal one takes 5 to 15 seconds.
 LONGEST_ANSWER_S = 90
+# So many requests can be worked on at the same time. The usual 40 are soon full, because one that waits for the AI
+# takes seconds, and then even the front page has to wait.
+AT_ONCE = 200
+# Without these tables most answers would only say that something was not found.
+TABLES = ["rail_stations", "transport_stops", "grocery_stores", "collisions", "price_paid", "average_rents", "street_numbers"]
 
-app = FastAPI(title="AreaBrief")
+
+# Runs when the server starts.
+@asynccontextmanager
+async def at_start(app: FastAPI) -> AsyncIterator[None]:
+    to_thread.current_default_thread_limiter().total_tokens = AT_ONCE
+    yield
+
+
+# Remember who is asking, so everything that costs money counts for them.
+# Behind the proxy of a hosting service, set FORWARDED_ALLOW_IPS to its address, or all visitors look like one.
+async def who_asks(request: Request) -> None:
+    VISITOR.set(visitor_of(request.client.host if request.client else "unknown"))
+
+
+app = FastAPI(title="AreaBrief", lifespan=at_start, dependencies=[Depends(who_asks)])
 
 
 # The request body. The length limits stop blank or very long text from using up LLM requests.
@@ -152,8 +176,18 @@ def read_results(tasks_file: str, prefix: str, versions: dict[str, str]) -> dict
     return {"systems": systems, "questions": questions}
 
 
+# For a hosting service, to know if this copy of the app can take visitors: the database answers and has data.
 @app.get("/health")
 def health() -> dict[str, str]:
+    try:
+        with get_connection() as conn:
+            filled = conn.execute("SELECT " + " AND ".join(f"EXISTS (SELECT FROM {table})" for table in TABLES)).fetchone()[0]
+    except psycopg.errors.UndefinedTable:
+        filled = False
+    except psycopg.Error:
+        raise HTTPException(503, "The database does not answer.") from None
+    if not filled:
+        raise HTTPException(503, "The database has no data yet. Run the load scripts first.")
     return {"status": "ok"}
 
 
@@ -175,8 +209,10 @@ def nearest_spots(postcode: Annotated[list[Annotated[str, StringConstraints(max_
     return result
 
 
-# Plain words for an AI failure.
+# Plain words for a failure. Our own errors already have them.
 def what_went_wrong(error: Exception) -> str:
+    if isinstance(error, RuntimeError):
+        return str(error)
     if isinstance(error, openai.RateLimitError):
         return "The language model's usage limit is reached. The map and the saved answers still work."
     # The model's reply was cut off or not in the expected shape, or the service could not be reached.
@@ -184,6 +220,11 @@ def what_went_wrong(error: Exception) -> str:
         return "The language model did not give a usable answer. Try again."
     # Any other OpenAI error here means the client could not start, which happens when the key is missing.
     return "The OpenAI API key is missing. Add OPENAI_API_KEY to the .env file."
+
+
+# The answer to a visitor when something failed: 429 for too much in one day, 503 for something that does not work now.
+def sorry(error: Exception) -> HTTPException:
+    return HTTPException(429 if isinstance(error, LimitReached) else 503, what_went_wrong(error))
 
 
 # Run the agent once and report each step as it happens, so the page can show the work live.
@@ -242,7 +283,7 @@ def chat_turn(body: Message) -> dict:
     try:
         turn = chat(get_llm(max_retries=1), body.slots, body.message, body.asked, body.seen, body.history)
     except openai.OpenAIError as error:
-        raise HTTPException(503, what_went_wrong(error)) from None
+        raise sorry(error) from None
     return {name: value for name, value in turn._asdict().items() if name != "usage"} | {"slots": turn.slots.model_dump()}
 
 
@@ -254,8 +295,8 @@ def places(slots: Slots) -> PlacesToLook:
     try:
         # No website names your postcode, so search for its town.
         return places_to_look(slots.model_copy(update={"where": town_of(slots.where) or slots.where}))
-    except RuntimeError as error:
-        raise HTTPException(503, str(error)) from None
+    except (openai.OpenAIError, RuntimeError) as error:
+        raise sorry(error) from None
 
 
 # Real rooms in student buildings that fit the form. This opens the sites' pages, so it takes longer than /places.
@@ -272,8 +313,8 @@ def homes(slots: Slots) -> dict:
         return {"homes": [], "read": False, "fit": fit_map(slots.rules, middle)} | marks
     try:
         found = find_homes(get_llm(max_retries=1), slots)
-    except RuntimeError as error:
-        raise HTTPException(503, str(error)) from None
+    except (openai.OpenAIError, RuntimeError) as error:
+        raise sorry(error) from None
     fit = fit_map(slots.rules, middle, [home.centre for home in found.homes if home.centre])
     return found.model_dump() | marks | {"read": True, "seen": in_short(found, slots.where), "fit": fit}
 
@@ -291,8 +332,8 @@ def rents(body: RentQuestion) -> dict:
         raise HTTPException(422, f"I could not find which town {body.place} is in.")
     try:
         return {"text": advert_rents(get_llm(max_retries=1), town, body.bedrooms, near=spot_of(body.place))}
-    except RuntimeError as error:
-        raise HTTPException(503, str(error)) from None
+    except (openai.OpenAIError, RuntimeError) as error:
+        raise sorry(error) from None
 
 
 # Run the team once. Each scout's steps and each finished listing are reported as they happen.
