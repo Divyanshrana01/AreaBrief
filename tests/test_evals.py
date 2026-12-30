@@ -24,7 +24,7 @@ from areabrief.tools.stations import StationsResult
 
 # Scored runs make thousands of AI calls. They must not use up the free LangSmith traces, even when .env turns tracing on.
 # This needs a Python of its own, because the setup of these tests already turns tracing off.
-@pytest.mark.parametrize("script", ("run_eval", "run_chat", "run_adverts", "run_team"))
+@pytest.mark.parametrize("script", ("run_eval", "run_chat", "run_adverts", "run_team", "run_guards"))
 def test_scored_runs_send_no_traces(script):
     code = f"import {script}; from langsmith.utils import tracing_is_enabled; print(tracing_is_enabled())"
     on = os.environ | {"LANGSMITH_TRACING": "true", "LANGSMITH_TRACING_V2": "true"}
