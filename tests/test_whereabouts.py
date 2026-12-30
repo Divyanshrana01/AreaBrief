@@ -2,6 +2,7 @@
 import pytest
 
 from areabrief import whereabouts
+from areabrief.schemas import ToolError
 from areabrief.tools.postcode import PostcodeResult
 from areabrief.whereabouts import (
     UNIVERSITIES,
@@ -137,6 +138,14 @@ def test_distance_to_a_university(monkeypatch):
     assert asked == ["CH1 4BJ", "CH1 4BJ"]
     assert to_university("Distance to Hogwarts", 340400, 367600) == ("We do not know where Hogwarts is.",)
     assert len(asked) == 2
+
+
+# When the postcode service is down, the university is not to blame. We do know where it is.
+def test_a_failed_look_up_is_not_an_unknown_university(monkeypatch):
+    monkeypatch.setattr(whereabouts, "lookup_postcode", lambda code: ToolError(error="timeout"))
+    assert to_university("Distance to the University of Chester", 1, 1) == ("The postcode look-up failed, so we have no figure.",)
+    assert to_university("Distance to Hogwarts", 1, 1) == ("We do not know where Hogwarts is.",)
+    assert campuses(["Distance to the University of Chester"]) == []
 
 
 # The map gets a pin for each university in the needs, once.

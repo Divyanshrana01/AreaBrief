@@ -194,7 +194,8 @@ def to_university(measure: str, easting: int, northing: int) -> tuple:
     name = measured_to(measure)
     at = university(name)
     if at is None:
-        return (f"We do not know where {name} is.",)
+        known = frozenset(telling(name)) in UNIVERSITIES
+        return ("The postcode look-up failed, so we have no figure." if known else f"We do not know where {name} is.",)
     return f"{name}, {at.postcode}", round(hypot(easting - at.easting, northing - at.northing)), at.source
 
 
