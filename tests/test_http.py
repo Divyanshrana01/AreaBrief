@@ -64,6 +64,31 @@ def test_gives_up_after_all_retries(monkeypatch):
     assert waits == [1, 2, 4]
 
 
+# A service that gave no answer at all is left alone for a while. One search makes many look-ups, and each of them would
+# wait just as long for nothing.
+def test_a_silent_service_is_left_alone(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(http.time, "monotonic", lambda: now[0])
+    waits = fake_network(monkeypatch, [httpx.ConnectError("no internet")] * 4 + [200, 200])
+    with pytest.raises(RuntimeError, match="gave up after 4 tries"):
+        http.get_json("https://example.test/a")
+    with pytest.raises(RuntimeError, match="example.test did not answer a moment ago"):
+        http.get_json("https://example.test/b")
+    assert waits == [1, 2, 4]
+    # Other services are asked as usual, and this one gets a new chance later.
+    assert http.get_json("https://other.test") == {"status": 200}
+    now[0] += http.REST_SECONDS
+    assert http.get_json("https://example.test/b") == {"status": 200}
+
+
+# A bad answer to one address says nothing about the others: the police answer 503 when an area has too many crimes.
+def test_a_bad_answer_is_not_silence(monkeypatch):
+    fake_network(monkeypatch, [503, 503, 503, 503, 200])
+    with pytest.raises(RuntimeError, match="gave up"):
+        http.get_json("https://example.test/a")
+    assert http.get_json("https://example.test/b") == {"status": 200}
+
+
 # Replay mode reads the saved file and never touches the network.
 def test_replay_reads_saved_reply(monkeypatch, tmp_path):
     fake_network(monkeypatch, [])

@@ -233,7 +233,9 @@ def what_went_wrong(error: Exception) -> str:
         return str(error)
     if isinstance(error, openai.RateLimitError):
         return "The language model's usage limit is reached. The map and the saved answers still work."
-    # The model's reply was cut off or not in the expected shape, or the service could not be reached.
+    if isinstance(error, openai.APIConnectionError):
+        return "The language model cannot be reached just now. Try again in a minute."
+    # The model's reply was cut off or not in the expected shape.
     if isinstance(error, openai.APIError | openai.LengthFinishReasonError | openai.ContentFilterFinishReasonError | ValueError):
         return "The language model did not give a usable answer. Try again."
     # Any other OpenAI error here means the client could not start, which happens when the key is missing.
@@ -283,6 +285,8 @@ def events(question: str) -> Iterator[dict]:
         "briefing": state["briefing"].model_dump(),
         "checks": [check.model_dump() for check in state["citations"]],
         "calls": [call.model_dump() for call in log.calls],
+        # The universities it measured to, for the map.
+        "campuses": campuses(f"Distance to {call.args['place']}" for call in log.calls if call.tool == "distance_to" and call.ok),
     }
 
 

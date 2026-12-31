@@ -48,7 +48,9 @@ from areabrief.whereabouts import listed, measured_to
 # chat_v11 says so when it measures to the main address instead of the campus they named, and gives a university one name.
 # chat_v12 knows the town of every university and the address of many campuses, measures to bus and tram stops, keeps a
 # weekly budget weekly, and hears once when a bare number like "600 then" changed a need it is far away from.
-SYSTEM = "chat_v12"
+# chat_v13 sees every figure we measured for the rooms on the screen, and has the distance to a university, a bus stop or a tram
+# stop looked up. It knows that a "student room" is for a student, and that "1 and half km" is the user's own number.
+SYSTEM = "chat_v13"
 TASKS, EDITS, HARD, UNI, ROOMS, ROOMS_NEW = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text())
                                              for name in ("tasks", "edits", "hard", "uni", "rooms", "rooms_new"))
 SETS = {"main": TASKS, "edits": EDITS, "hard": HARD, "uni": UNI, "rooms": ROOMS, "rooms_new": ROOMS_NEW}
@@ -98,7 +100,7 @@ def filled(slots: Slots) -> list[tuple[str, list[str]]]:
         name, value = need(rule)
         # "Near a station" has no right number. Ours may be any sensible one, if it is marked as ours.
         ours = number in slots.ours and rule.unit == "metres" and 100 <= rule.limit <= 2000
-        found.append((name, [value, f"{rule.compare} any"] if ours else [value]))
+        found.append((name, [value, f"{rule.compare} any", value.replace(f"{rule.limit:.10g}", "any", 1)] if ours else [value]))
     for home in slots.listings:
         found.append(("home", [home.postcode]))
         found += [(f"home {name}", [f"{home.postcode} {value:.10g}"])

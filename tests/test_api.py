@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
-from areabrief import api, around
+from areabrief import api, around, whereabouts
 from areabrief.around import to_lon_lat
 from areabrief.fit import FitMap
 from areabrief.graph.plan import LINKS_FOUND, Rule, Slots, Turn
@@ -112,6 +112,22 @@ def test_brief(monkeypatch):
     assert found[-1]["briefing"]["summary"] == "s"
 
 
+# An answer that measured to a university sends its place along, for the map. A bus stop is on the map already.
+def test_campuses_of_an_answer(monkeypatch):
+    class Far(FakeGraph):
+        def stream(self, state, stream_mode):
+            self.log.tools = {"distance_to": lambda postcode, place: ToolError(error="unknown") if place == "Hogwarts" else FitMap(words="", reach_km=1, rows=[], corners=[], bright=[])}
+            for place in ("University of Chester", "nearest bus stop", "Hogwarts"):
+                self.log.run("distance_to", {"postcode": "CH1 2HU", "place": place})
+            yield from super().stream(state, stream_mode)
+
+    monkeypatch.setattr(api, "get_llm", lambda **kwargs: None)
+    monkeypatch.setattr(api, "build_graph", lambda llm, log: Far(log))
+    monkeypatch.setattr(whereabouts, "university", lambda name: PostcodeResult(
+        postcode="CH1 4BJ", easting=1, northing=1, lat=53.2, lon=-2.9, local_authority="Cheshire West and Chester"))
+    assert ask()[-1]["campuses"] == [{"name": "University of Chester", "postcode": "CH1 4BJ", "centre": [-2.9, 53.2]}]
+
+
 # Empty or very long questions are rejected before the agent runs.
 def test_bad_question():
     assert client.post("/brief", json={"question": ""}).status_code == 422
@@ -136,6 +152,9 @@ def test_llm_errors(monkeypatch):
     assert "usable answer" in ask()[-1]["message"]
     use_fake(monkeypatch, openai.OpenAIError("no key"))
     assert "OPENAI_API_KEY" in ask()[-1]["message"]
+    # No connection is not the same as a bad answer.
+    use_fake(monkeypatch, openai.APIConnectionError(request=httpx.Request("POST", "https://example.test")))
+    assert "cannot be reached" in ask()[-1]["message"]
 
 
 # A question that takes too long is stopped with a clear message, and no more AI calls are made.

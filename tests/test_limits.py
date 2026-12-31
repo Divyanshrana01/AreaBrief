@@ -113,18 +113,22 @@ def test_visitor(address, other, same):
     assert (limits.visitor_of(address) == limits.visitor_of(other)) == same
 
 
-# An AI that answers with some text, and says that it used 1,000 tokens in and 100 out.
+# The tokens of one pretend answer. OpenAI still had half of the text it was sent, so that half was cheap.
+USED = {"input_tokens": 1000, "output_tokens": 100, "total_tokens": 1100, "input_token_details": {"cache_read": 500}}
+
+
+# An AI that answers with some text, and says what it used.
 def fake_ai(monkeypatch, answer="{}", error=None):
     def reply(self, *args, **settings):
         if error:
             raise error
-        message = AIMessage(answer, usage_metadata={"input_tokens": 1000, "output_tokens": 100, "total_tokens": 1100})
+        message = AIMessage(answer, usage_metadata=USED)
         return ChatResult(generations=[ChatGeneration(message=message)])
     monkeypatch.setenv("OPENAI_API_KEY", "test")
     monkeypatch.setattr(ChatOpenAI, "_generate", reply)
 
 
-ONE_CALL = 1000 * llm.INPUT_PRICE + 100 * llm.OUTPUT_PRICE
+ONE_CALL = llm.price_of(USED)
 
 
 # After the call only its real price is counted, not the bigger amount that was set aside for it.

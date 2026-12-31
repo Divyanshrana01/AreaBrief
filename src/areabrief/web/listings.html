@@ -106,7 +106,7 @@
   @media (max-width: 640px) {
     .town { height: 380px; }
     .town.wide { height: 240px; }
-    .pin b { display: inline; margin-right: 2px; }
+    .pin:not(.here) b { display: inline; margin-right: 2px; }
     .town .maplibregl-ctrl-group { display: none; }  /* two fingers zoom here */
     /* No room for columns, so each home gets a line of its own with its postcode in front. */
     .compare, .compare tbody, .compare tr, .compare tbody th, .compare td { display: block; }
@@ -143,7 +143,7 @@ const amount = (value, unit) => unit.startsWith("£") ? "£" + number(value) : u
 // What each look-up is about, in plain words.
 const LOOKING = {
   nearest_stations: "stations", nearest_stops: "bus and tram stops", nearby_groceries: "grocery stores", get_sale_prices: "sale prices",
-  get_crime: "recorded crime", get_collisions: "road collisions",
+  get_crime: "recorded crime", get_collisions: "road collisions", distance_to: "distances",
 };
 // The words for each result, and the colour that goes with them. The words say it all without the colour.
 const RESULTS = {
@@ -167,6 +167,9 @@ let asked = "", seen = "", told = "";  // what we said last, the last results in
 let history = [];  // the last messages in short, so "my first budget" makes sense. Adverts are left out
 let busy = false;
 let agreed = false, waiting = null;  // did the user say yes to a search yet, and what to say after the one that waits for it
+let bright = "";  // what the bright part of the newest map of a search means
+// The needs that a place on the map can meet.
+const nearbyNeeds = () => JSON.stringify(slots.rules.filter(rule => rule.about === "place"));
 
 // Short names for ideas, because the words on a button must fit on one line. The whole sentence is still what is sent.
 const SHORT = [
@@ -223,11 +226,11 @@ async function work(job) {
 async function run(turn, step, question) {
   const block = el("div", null, "block");
   turn.append(block);
-  try { return await {check, places: findPlaces, ask: answer}[step](block, question); }
+  try { return await {check, places: findPlaces, ask: answer, map: mapAgain}[step](block, question); }
   catch (error) {
     block.replaceChildren(el("p", problem(error)));
     // The words must say what to do again, because "try again" could mean the search or the check.
-    return {then: "", chips: [["Try again", {check: "Check my homes again", places: "Look for homes again", ask: question}[step]]]};
+    return {then: "", chips: [["Try again", {check: "Check my homes again", places: "Look for homes again", map: "Look for homes again", ask: question}[step]]]};
   }
 }
 
@@ -279,10 +282,12 @@ function send(message) {
 }
 
 async function reply(turn, message, thinking) {
-  const spoken = [];
+  const spoken = [], needed = nearbyNeeds();
   let understood = false;
   try {
-    const found = await readJson(await post("/chat", {message, slots, asked: asked.slice(-3000), seen: (seen + told).slice(0, 8000), history: history.join("\n").slice(-6000)}));
+    // The server takes 8,000 letters of what is on the screen. If there are more, the oldest answers go first.
+    const shown = (seen + told.slice(-Math.max(1, 8000 - seen.length))).slice(0, 8000);
+    const found = await readJson(await post("/chat", {message, slots, asked: asked.slice(-3000), seen: shown, history: history.join("\n").slice(-6000)}));
     understood = true;
     slots = found.slots;
     thinking.remove();
@@ -308,6 +313,8 @@ async function reply(turn, message, thinking) {
       try { spoken.push(await advertRents(block, found.rents_in, found.rents_beds)); }
       catch (error) { block.replaceChildren(el("p", problem(error))); }
     }
+    // After a search that found only websites, those are still the right ones. But the map shows where the needs nearby are met.
+    if (!found.steps.length && agreed && seen.startsWith("Links to") && needed !== nearbyNeeds()) await run(turn, "map");
     if (first) { askFirst(turn, places ? found : waiting); finish(turn, found.heard, [...spoken, SURE], {}); }
     else { waiting = null; finish(turn, found.heard, spoken, next); }
   } catch (error) {
@@ -364,8 +371,8 @@ function websites(found) {
 
 // The nearest shop, station and stops of each postcode, by postcode. They come from our own records, not from AI.
 // The answer also works without them, so a problem here is only written to the log.
-async function nearby(codes, kinds) {
-  if (!codes.length || !kinds.length) return {};
+async function nearby(codes, kinds, wanted = kinds.length) {
+  if (!codes.length || !wanted) return {};
   try {
     const query = new URLSearchParams([...new Set(codes)].map(code => ["postcode", code]));
     const found = await readJson(await fetch("/nearest?" + query, {signal: AbortSignal.timeout(5000)}));
@@ -392,12 +399,28 @@ const figures = (place, kinds) => kinds.map(kind => {
 });
 
 // Places on the map that belong to the user: their university, their postcode, or the town they look in.
-const campus = ({name, postcode, centre}) => ({name, centre, note: name + " is at its main address, " + postcode + "."});
+// "need" is the number of the need that is measured to it, or 0.
+const campus = (rules = []) => ({name, postcode, centre}) => ({name, centre, need: 1 + rules.findIndex(rule => rule.measure.replace(/^Distance to (the )?/, "") === name),
+  note: name + " is at its main address, " + postcode + "."});
 const ownPlace = ({name, postcode, centre}) => postcode ? {name: postcode, centre, note: postcode + " is the postcode you named."} : {name, centre, wide: true, note: "The pin is the middle of " + name + "."};
+
+// One need of a home as a line that starts with its figure, like "211 m to the University of Chester". "name" is the shop or
+// station behind the figure. A need that is missed also says what was asked, or what I chose to look for.
+function needLine(rule, fact, name, mine) {
+  const line = el("p"), one = fact.value === 1, asked = rule.compare + " " + amount(rule.limit, rule.unit) + (rule.unit.startsWith("£") ? rule.unit.slice(1) : "");
+  // The rent is already in the line of each room.
+  if (rule.about !== "rent") {
+    const what = rule.unit === "metres" ? "to " + rule.measure.replace("Distance to ", "")
+      : rule.measure.replace("Number of ", "").replace(/^[A-Z]/, letter => letter.toLowerCase()).replace(/\b(store|crime|collision|bedroom)s\b/, one ? "$1" : "$&");
+    line.append(el("b", amount(fact.value, rule.unit)), " " + what + (name ? ", " + name : "") + (fact.result === "misses" ? ". " : ""));
+  }
+  if (fact.result === "misses") line.append((mine ? "I looked for " : "You asked for ") + asked + ".");
+  return line;
+}
 
 // The rooms found on student sites: a map with numbered pins, and a list with the same numbers.
 // Without any rooms, the map still shows the place itself. "lines" are the figures for a postcode.
-function rooms(box, found, rules, near, marks, lines) {
+function rooms(box, found, {rules, ours}, near, marks, lines) {
   const {homes, fitting, place} = found, mapped = el("div", null, "mapped"), list = el("ol", null, "homes plain");
   const here = place?.postcode ? "near " + place.postcode : "in " + slots.where;
   const title = !homes.length ? "I found no student rooms that fit " + here
@@ -414,14 +437,14 @@ function rooms(box, found, rules, near, marks, lines) {
       one.append(el("b", "£" + number(room.rent) + " a month"), " ", outside(room.what || "See the advert", room.url), room.when ? " " + room.when : "");
       line.append(one);
     }
-    // The rent is already in the line of each room.
-    const facts = home.facts.filter(fact => rules[fact.rule - 1].about !== "rent").map(fact => {
-      const rule = rules[fact.rule - 1], name = nameOf(rule, fact, near[home.postcode]);
-      if (rule.about === "bedrooms" && fact.value === null) return "The advert does not say how many bedrooms";
-      return fact.label.replace(/\.$/, "") + (fact.value === null ? "" : ": " + amount(fact.value, rule.unit)) + (name ? ", " + name : "");
-    });
+    const unknown = [];
+    for (const fact of home.facts) {
+      const rule = rules[fact.rule - 1];
+      if (fact.value !== null) line.append(needLine(rule, fact, nameOf(rule, fact, near[home.postcode]), ours.includes(fact.rule)));
+      else unknown.push(rule.about === "bedrooms" ? "The advert does not say how many bedrooms" : fact.label.replace(/\.$/, ""));
+    }
     const where = !home.postcode ? "Not on the map" : home.exact ? home.postcode : "Near " + home.postcode + ", approximate";
-    line.append(el("p", [home.site, where, ...new Set(facts)].join(". ") + ".", "soft"));
+    line.append(el("p", [home.site, where, ...new Set(unknown)].join(". ") + ".", "soft"));
     list.append(line);
   });
   const more = found.left_out ? found.left_out + " more " + (found.left_out === 1 ? "room costs" : "rooms cost") + " too much or are another type. The cheapest of them is £" + number(found.cheapest) + " a month." : "";
@@ -433,7 +456,8 @@ function rooms(box, found, rules, near, marks, lines) {
     if (tags) mapped.firstChild.after(list); else mapped.after(list);
   };
   const warning = el("p", null, "small");
-  warning.append(el("b", "Check before you pay."), " A room may be gone, and the rent may be for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.");
+  warning.append(el("b", "Check before you pay."), " A room may be gone, and the rent may be for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month."
+    + (rules.some(rule => rule.unit === "metres") ? " Distances are straight lines, so the way on foot is longer." : ""));
   box.append(...(found.read ? [el("h2", title)] : []), ...(fitting > homes.length ? [el("p", "Here are the " + homes.length + " cheapest.")] : []),
     ...lines, mapped, ...(homes.length ? [list] : []), ...(more ? [el("p", more, "whole")] : []), ...(homes.length ? [warning] : []));
   if (marks.length || homes.some(home => home.centre))
@@ -455,9 +479,29 @@ function easier({homes, fitting}, rules, ours) {
     chips: ["Change it to: " + rule.measure + " at most " + number(metres) + " metres"]};
 }
 
+// Show what a search found: the homes, or else the place itself with what is near it. Gives back the lines about that place.
+async function showFound(box, found, needs) {
+  const {rules} = needs, kinds = kindsIn(rules), {place, homes} = found, code = place?.postcode;
+  // Their own postcode is always on the map. The middle of a town helps only when no home is on it.
+  const marks = [...found.campuses.map(campus(rules)), ...(place && (code || !homes.some(home => home.centre)) ? [ownPlace(place)] : [])];
+  // With no homes to show, a postcode can still show what is near it.
+  const near = await nearby(homes.length ? homes.map(home => home.postcode).filter(Boolean) : code ? [code] : [], kinds);
+  const lines = !homes.length && near[code] ? figures(near[code], kinds) : [];
+  bright = found.fit?.words ?? "";
+  box.replaceChildren();
+  rooms(box, found, needs, near, marks, lines);
+  return lines;
+}
+
+// Draw the map of a search again, because the needs nearby have changed. If they are met in the same places, nothing changes.
+async function mapAgain(box) {
+  const needs = structuredClone(slots), found = await readJson(await post("/homes", slots));
+  if ((found.fit?.words ?? "") === bright) box.remove(); else await showFound(box, found, needs);
+}
+
 // Look for homes: real rooms on the student sites we may read, and links to other websites.
 async function findPlaces(box) {
-  const now = el("p", "Looking for homes in " + slots.where, "soft"), {rules, ours} = structuredClone(slots), kinds = kindsIn(rules);
+  const now = el("p", "Looking for homes in " + slots.where, "soft"), needs = structuredClone(slots), {rules, ours} = needs;
   box.append(now);
   // Reading adverts takes longer the first time, so say what is going on.
   const slow = setTimeout(() => { now.textContent = "Opening the student sites, reading their adverts and finding each building on the map. This can take half a minute"; }, 3000);
@@ -466,17 +510,11 @@ async function findPlaces(box) {
   clearTimeout(slow);
   const found = homes.value, groups = links.value ? websites(links.value) : el("div");
   if (!found && !links.value) throw links.reason;
-  const place = found?.place, code = place?.postcode, town = links.value?.where ?? slots.where;
-  // Their own postcode is always on the map. The middle of a town helps only when no home is on it.
-  const marks = found ? [...found.campuses.map(campus), ...(place && (code || !found.homes.some(home => home.centre)) ? [ownPlace(place)] : [])] : [];
-  // With no homes to show, a postcode can still show what is near it.
-  const near = await nearby(found?.homes.length ? found.homes.map(home => home.postcode).filter(Boolean) : code ? [code] : [], kinds);
-  const lines = !found?.homes.length && near[code] ? figures(near[code], kinds) : [];
-  box.replaceChildren();
-  if (found) rooms(box, found, rules, near, marks, lines); else box.append(el("p", problem(homes.reason)));
+  const town = links.value?.where ?? slots.where, lines = found ? await showFound(box, found, needs) : [];
+  if (!found) box.replaceChildren(el("p", problem(homes.reason)));
   const sites = links.value ? [...links.value.students, ...links.value.areas].map(link => link.site).join(", ") : "";
   seen = (found?.seen ? found.seen + "\n" : "") + (sites ? "Links to websites with homes in " + town + ": " + sites : "");
-  told = lines.length ? "\nNear " + code + ": " + lines.map(line => line.textContent).join(". ") + "." : "";
+  told = lines.length ? "\nNear " + found.place.postcode + ": " + lines.map(line => line.textContent).join(". ") + "." : "";
   if (groups.children.length) {
     const warning = el("p", null, "small");
     warning.append(el("b", "Check before you pay."), " These links open other websites. I have not checked their homes, prices or owners, and I cannot put them on the map. Rightmove, Zoopla, OnTheMarket and OpenRent are not searched here.");
@@ -525,9 +563,10 @@ async function answer(box, question) {
     else if (event.event === "answer") {
       const {briefing} = event, text = briefing.clarification || (briefing.refused && briefing.refusal_reason) || briefing.summary;
       told = (told + "\n" + question + " " + text).slice(-4000);
-      // An answer about shops or stations also shows the nearest one on the map.
-      const kinds = Object.keys(SPOTS).filter(kind => event.calls.some(call => call.ok && call.tool === SPOTS[kind][1]));
-      const near = await nearby(briefing.postcodes, kinds), places = Object.values(near), mapped = el("div", null, "mapped"), marks = places.map(ownPlace);
+      // An answer about shops or stations also shows the nearest one on the map, and one about a university shows that.
+      const kinds = Object.keys(SPOTS).filter(kind => event.calls.some(call => call.ok && (call.tool === SPOTS[kind][1] || call.args.place === "nearest " + SPOTS[kind][0])));
+      const ends = (event.campuses ?? []).map(campus()), near = await nearby(briefing.postcodes, kinds, kinds.length + ends.length);
+      const places = Object.values(near), mapped = el("div", null, "mapped"), marks = [...places.map(ownPlace), ...ends];
       // Some answers only name the place. Then the distance goes in front. A number in a postcode or a name is not a figure.
       const names = places.flatMap(place => [place.postcode, ...place.spots.map(spot => spot.name)]);
       const bare = places.length === 1 && !/\d/.test(names.reduce((words, name) => words.replaceAll(name, ""), text));
@@ -543,12 +582,14 @@ async function answer(box, question) {
         if (briefing.caveats.length) more.append(...briefing.caveats.map(text => el("p", text, "soft")));
         box.append(more);
       }
-      for (const code of briefing.postcodes) {
+      // A postcode that does not exist has no map. The suggestions are about the first one, so without it there are none.
+      const lost = event.calls.filter(call => call.tool === "lookup_postcode" && !call.ok).map(call => call.args.postcode);
+      for (const code of briefing.postcodes.filter(code => !lost.includes(code))) {
         const link = el("a", "See " + code + " on the 3D map");
         link.href = "/?postcode=" + encodeURIComponent(code);
         const line = el("p"); line.append(link); box.append(line);
       }
-      return null;
+      return lost.includes(briefing.postcodes[0]) ? {then: "", chips: []} : null;
     }
   }
   throw new Error("The answer stopped part way. Try again.");
@@ -632,7 +673,7 @@ function show(box, answer, rules, near) {
   box.replaceChildren(el("h2", answer.headline), answer.summary ? el("p", answer.summary) : "", mapped, table,
     ...answer.places.filter(place => place.stopped).map(place => el("p", place.listing.postcode + ": " + place.stopped)),
     el("p", "Distances are straight lines, not walking routes. Past sale prices are for the postcode sector. Rents, asking prices and bedrooms come from the listing and are not checked.", "small soft"), more);
-  if (answer.campuses?.length || answer.places.some(place => place.centre)) tryTown(mapped, answer.places, near, answer.campuses?.map(campus), answer.fit);
+  if (answer.campuses?.length || answer.places.some(place => place.centre)) tryTown(mapped, answer.places, near, answer.campuses?.map(campus(rules)), answer.fit);
   else mapped.remove();
 }
 
@@ -674,7 +715,7 @@ function makeRoom(map) {
   canvas.classList.toggle("far", map.getZoom() < 12.5);
   const pins = find(".pin:not([hidden])").map(pin => ({pin, foot: pin.parentNode.getBoundingClientRect()}));
   // What is on the map already, and how bad it is to cover it. Covering a place is far less bad than covering words.
-  const taken = [...find(".spot, .maplibregl-ctrl-group").map(one => [one.getBoundingClientRect(), 100]), ...pins.map(({foot}) => [boxAt(foot.left, foot.top, 12, 12), 2])];
+  const taken = [...find(".spot, .maplibregl-ctrl-group, .maplibregl-ctrl-scale").map(one => [one.getBoundingClientRect(), 100]), ...pins.map(({foot}) => [boxAt(foot.left, foot.top, 12, 12), 2])];
   // Take the best of some spots. Each spot has a box, and a price for being less handy.
   const best = spots => {
     const cost = ({box, price}) => taken.reduce((sum, [other, bad]) => sum + bad * shared(box, other), price + 100 * ((box.right - box.left) * (box.bottom - box.top) - shared(box, frame)));
@@ -729,9 +770,9 @@ function tryTown(box, places, near, marks, fit, only) {
 // Two homes can share a postcode, so there is one pin for each postcode. Homes that we cannot put on the map have no centre.
 function byPostcode(places) {
   const homes = [];
-  for (const {listing: {postcode}, centre, result, tag = postcode} of places) {
+  for (const {listing: {postcode}, centre, result, facts, tag = postcode} of places) {
     const home = homes.find(one => one.postcode === postcode);
-    if (!home) homes.push({postcode, centre, results: [result], tags: new Set([tag])}); else { home.results.push(result); home.tags.add(tag); }
+    if (!home) homes.push({postcode, centre, facts, results: [result], tags: new Set([tag])}); else { home.results.push(result); home.tags.add(tag); }
   }
   for (const home of homes) {
     const same = home.results.every(result => result === home.results[0]);
@@ -817,7 +858,9 @@ function raiseBuildings(map, pins, spots) {
 function drawTown(box, places, near = {}, marks = [], fit = null, only = null) {
   const all = byPostcode(places), homes = all.filter(home => home.centre), lost = all.filter(home => !home.centre);
   // The user's own places get a pin and a button too.
-  const own = marks.map(({name, centre, wide}) => ({postcode: name, centre, wide, label: "", look: "here", tag: name})), pins = [...homes, ...own];
+  const own = marks.map(({name, centre, wide, need}) => ({postcode: name, centre, wide, need, label: "", look: "here", tag: name})), pins = [...homes, ...own];
+  // How far a home is from a place of the user, as it was measured. Nothing if no need is about that place.
+  const away = (home, one) => one.need ? home?.facts?.find(fact => fact.rule === one.need)?.value ?? null : null;
   for (const one of pins) one.spots = near[one.postcode]?.spots ?? [];
   const spots = pins.flatMap(one => one.spots), kinds = [...new Set(spots.map(spot => spot.kind))].map(kind => SPOTS[kind]);
 
@@ -838,6 +881,7 @@ function drawTown(box, places, near = {}, marks = [], fit = null, only = null) {
     attributionControl: false,  // the map makers are named under the map
     cooperativeGestures: true});  // scrolling moves the page, not the map
   map.addControl(new maplibregl.NavigationControl({visualizePitch: true}));
+  map.addControl(new maplibregl.ScaleControl({unit: "metric"}));  // a bar that shows how long some metres are here
   // A screen reader gets this one sentence, and the buttons above the map. The flags and drawings would only repeat it.
   map.getCanvas().setAttribute("aria-label", "Street map: " + pins.map(one => [one.postcode, one.label, ...one.spots.map(spot => amount(spot.metres, "metres") + " from " + spotName(spot))].filter(Boolean).join(", ")).join("; "));
   const mark = (node, centre) => {
@@ -860,8 +904,13 @@ function drawTown(box, places, near = {}, marks = [], fit = null, only = null) {
     spot.icon = icons.get(key);
   }
   // Show only one place, with the names of its own shop and station, or show everything. Names for all of them would be too much.
+  // The user's own place stays next to a home that was measured to it, and its flag says how far that is.
   const choose = chosen => {
-    for (const {pin} of pins) pin.hidden = !!chosen && pin !== chosen.pin;
+    for (const one of pins) {
+      const metres = away(chosen, one);
+      one.pin.hidden = !!chosen && one !== chosen && metres === null;
+      if (one.need) one.words.textContent = metres === null ? "" : amount(metres, "metres") + " away";
+    }
     for (const icon of icons.values()) {
       icon.hidden = !!chosen && !chosen.spots.some(spot => spot.icon === icon);
       icon.querySelector("span")?.remove();
@@ -881,10 +930,11 @@ function drawTown(box, places, near = {}, marks = [], fit = null, only = null) {
   const side = Math.min(70, canvas.clientWidth / 10);
   const frame = (centres, more) => map.cameraForBounds(centres.reduce((all, centre) => all.extend(centre), new maplibregl.LngLatBounds()),
     {padding: {top: 90, bottom: 50, left: side, right: side}, ...more});
-  const close = ({centre, spots, wide}) => {
+  const close = home => {
+    const {centre, wide} = home, others = [...home.spots, ...own.filter(one => away(home, one) !== null)];
     if (wide) return {center: centre, zoom: 12.5, pitch: 0, bearing: 0};  // a whole town
-    if (!spots.length) return {center: centre, zoom: 17.2, pitch: 55, bearing: -20};
-    const view = frame([centre, ...spots.map(spot => spot.centre)], {bearing: -20, maxZoom: 17.5});
+    if (!others.length) return {center: centre, zoom: 17.2, pitch: 55, bearing: -20};
+    const view = frame([centre, ...others.map(one => one.centre)], {bearing: -20, maxZoom: 17.5});
     return {...view, zoom: view.zoom - .3, pitch: 45};
   };
   // Without any homes, the bright part is what there is to see.
@@ -915,7 +965,8 @@ function drawTown(box, places, near = {}, marks = [], fit = null, only = null) {
   for (const one of [...pins].sort((a, b) => b.centre[1] - a.centre[1])) {
     const foot = el("div");
     one.pin = el("div", null, "pin " + one.look);
-    one.pin.append(el("b", one.tag), " ", one.label);
+    one.words = el("span", one.label);
+    one.pin.append(el("b", one.tag), " ", one.words);
     one.pin.addEventListener("click", one.go);
     foot.append(one.pin);
     mark(foot, one.centre);

@@ -16,10 +16,14 @@ from areabrief import limits
 # The one model the whole project uses, so the website runs exactly what was tested.
 # It only allows its default temperature, so answers vary a little between runs.
 MODEL = "gpt-6-luna"
-# What it costs in US dollars, for each token we send and each token it writes. Checked 2026-12-28.
-# shortcut: ignores the discount for cached input, so the true bill can be a little lower.
+# What it costs in US dollars, for each token we send and each token it writes. Checked 2026-12-31.
+# Most saved test results count with these two prices only, so old and new runs can be compared.
 INPUT_PRICE = 0.10 / 1_000_000
 OUTPUT_PRICE = 0.50 / 1_000_000
+# OpenAI keeps the text of a call for 30 minutes. If the next call begins with the same text, that part costs a tenth.
+# Storing it costs a quarter more than the normal price.
+READ_AGAIN_PRICE = 0.1 * INPUT_PRICE
+STORE_PRICE = 1.25 * INPUT_PRICE
 # How long an answer usually is, in tokens. Most are shorter.
 USUAL_ANSWER = 1000
 # Give up after this long without hearing anything. A normal call takes a few seconds.
@@ -30,6 +34,14 @@ CONNECT_SECONDS = 5
 # Give up on the whole call after this long, retries included. The two limits above start again
 # at every address, retry and piece of a reply, so they cannot promise this by themselves.
 LONGEST_CALL_S = 45
+
+
+# What one answer really cost.
+def price_of(used: dict[str, Any]) -> float:
+    parts = used.get("input_token_details") or {}
+    again, stored = parts.get("cache_read") or 0, parts.get("cache_creation") or 0
+    return ((used.get("input_tokens", 0) - again - stored) * INPUT_PRICE + again * READ_AGAIN_PRICE + stored * STORE_PRICE
+            + used.get("output_tokens", 0) * OUTPUT_PRICE)
 
 
 # The normal chat model, with a limit on the whole call.
@@ -49,16 +61,15 @@ class TimedChat(ChatOpenAI):
                 reply.set_exception(error)
 
         # On the website, set money aside before the call, so many visitors at once cannot spend more than the day has.
-        # Four letters are about one token.
-        aside = len(str((args, settings))) / 4 * INPUT_PRICE + USUAL_ANSWER * OUTPUT_PRICE
+        # Four letters are about one token, and perhaps all of them are new to OpenAI.
+        aside = len(str((args, settings))) / 4 * STORE_PRICE + USUAL_ANSWER * OUTPUT_PRICE
         limits.take("dollars", aside)
         price = 0.0  # a call that fails costs nothing
         # The copied context keeps this call inside the right LangSmith trace.
         threading.Thread(target=contextvars.copy_context().run, args=(call,), daemon=True).start()
         try:
             answer = reply.result(self.longest)
-            used = answer.generations[0].message.usage_metadata or {}
-            price = used.get("input_tokens", 0) * INPUT_PRICE + used.get("output_tokens", 0) * OUTPUT_PRICE
+            price = price_of(answer.generations[0].message.usage_metadata or {})
             return answer
         except TimeoutError:
             price = aside

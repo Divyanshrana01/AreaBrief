@@ -18,6 +18,19 @@ def test_get_llm_uses_pinned_model(monkeypatch):
     assert get_llm().model_name == MODEL
 
 
+# OpenAI keeps the text of a call for a while. Reading it again costs a tenth, and storing it costs a quarter more.
+def test_the_price_of_a_call():
+    def price(read: int | None, stored: int | None) -> float:
+        return llm.price_of({"input_tokens": 1_000_000, "output_tokens": 100_000, "input_token_details": {"cache_read": read, "cache_creation": stored}})
+
+    assert price(None, None) == price(0, 0) == pytest.approx(0.10 + 0.05)
+    assert price(1_000_000, 0) == pytest.approx(0.01 + 0.05)
+    assert price(0, 1_000_000) == pytest.approx(0.125 + 0.05)
+    assert price(800_000, 150_000) == pytest.approx(0.008 + 0.01875 + 0.005 + 0.05)
+    # An answer that says nothing about its tokens.
+    assert llm.price_of({}) == 0
+
+
 # An AI service that takes the question and then never replies. We must give up, not wait for ever.
 # This happened once in a test run: one lost reply held it for over an hour.
 # The runner brings its own web client, so the limit must hold for that one too.

@@ -7,7 +7,10 @@ from areabrief.adverts import (
     KNOWN,
     READ_SITES,
     FoundHome,
+    Home,
+    HomesFound,
     PageHomes,
+    Room,
     advert_rents,
     copy_page,
     find_homes,
@@ -18,6 +21,7 @@ from areabrief.adverts import (
 )
 from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import ROOMS_FOUND, Rule, Slots
+from areabrief.graph.team import Proof, judge
 from areabrief.schemas import ToolError
 from areabrief.tools import TEAM_TOOLS
 from areabrief.tools.postcode import PostcodeResult
@@ -26,6 +30,7 @@ from areabrief.tools.stations import Station, StationsResult
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=900, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most", limit=1000, unit="metres")
+SHOPS = Rule(about="place", measure="Number of grocery stores within 500 metres", compare="at least", limit=3, unit="")
 SALFORD = Slots(where="Salford", about_you=["Student"], rules=[RENT, STATION])
 URL = "https://www.truestudent.com/salford/true-studios"
 TEXT = ("# true Salford\nPremium Studio\nFrom £302 a week\nStudio\nFrom £180 a week\nLisbon Street, Salford, M3 5JZ\n"
@@ -223,6 +228,19 @@ def test_rooms_are_filtered_and_joined(web):
     assert found.homes == [] and found.left_out == 2 and found.cheapest == 780
 
 
+# "A room" is what students call any place for one person. So a studio counts too, and so does a student house, because its
+# rent is for one room in it. The other types mean just what they say.
+@pytest.mark.parametrize(("wish", "shown"), [
+    ("Wants a room", ["room", "studio", "house"]), ("Wants a studio", ["studio"]), ("Wants a flat", ["flat"]),
+    ("Wants a house", ["house"]), ("Has a cat", ["room", "studio", "flat", "house"])])
+def test_types_of_home(web, wish, shown):
+    kinds = ["room", "studio", "flat", "house"]
+    add_houses(web, *((number, 150) for number in range(1, 5)))
+    web.homes[URL] = [home.model_copy(update={"kind": kind}) for home, kind in zip(web.homes[URL], kinds, strict=True)]
+    found = find_homes(web, SALFORD.model_copy(update={"about_you": ["Student", wish]}))
+    assert [kinds[int(home.name[0]) - 1] for home in found.homes] == shown and found.left_out == 4 - len(shown)
+
+
 # When nothing is within the budget, the cheapest homes are still shown. Each says that it does not fit, and why.
 def test_the_closest_homes_when_nothing_fits(web):
     add_houses(web, (4, 260), (2, 200), (5, 280), (1, 180), (3, 240))
@@ -308,6 +326,19 @@ def test_the_results_in_short(web):
     found = find_homes(web, SALFORD)
     assert in_short(found, SALFORD).startswith(ROOMS_FOUND + "Salford:\n1. ")
     assert in_short(found.model_copy(update={"homes": []}), SALFORD) == ""
+
+
+# The chat answers questions like "is number 1 under 700 metres?" from this note, so every measured figure is in it, with its unit
+# and what it means. A pound sign must stay one: as "\\u00a3563" the check of the numbers would read 3563.
+def test_the_figures_are_in_the_note():
+    needs = [RENT, SHOPS, Rule(about="place", measure="Distance to the University of Salford", compare="at most", limit=500, unit="metres")]
+    facts = [judge(1, RENT, Proof("Rent", 950)), judge(2, SHOPS, Proof("", None)), judge(3, needs[2], Proof("", 1625))]
+    home = Home(name="Old Mill", site="", postcode="", exact=True, centre=None, facts=facts, rooms=[Room(what="Studio", rent=950, when="", url="")])
+    note = in_short(HomesFound(homes=[home], fitting=0, left_out=0, cheapest=None, sites=[]), SALFORD.model_copy(update={"rules": needs}))
+    assert '"rooms": ["Studio £950 a month"]' in note and "\\u" not in note
+    assert '"Rent": "£950 a month, misses"' in note
+    assert f'"{SHOPS.measure}": "no data"' in note
+    assert '"Distance to the University of Salford": "1,625 metres, misses"' in note
 
 
 # A home far from the town is about another town.

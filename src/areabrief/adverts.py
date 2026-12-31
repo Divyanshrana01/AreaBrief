@@ -397,6 +397,9 @@ def find_homes(llm: ChatOpenAI, slots: Slots) -> HomesFound:
     adverts, sites = read_adverts(llm, town)
     centre = centre_of(slots.where)
     wanted = home_types(slots)
+    # Students call any place for one person a room. That can be a studio, or a student house, where the rent is for one room.
+    if "rooms" in wanted:
+        wanted |= {"studio flats", "houses"}
     kinds = {"room": "rooms", "studio": "studio flats", "flat": "flats", "house": "houses"}
 
     # The needs that the advert itself answers: the rent and the bedrooms.
@@ -458,9 +461,15 @@ def in_order(found: list[Home]) -> list[Home]:
     return sorted(joined.values(), key=lambda home: (order.index(home.result), home.rooms[0].rent))
 
 
-# The homes in short, so the chat understands "the second one". Empty if there are none.
+# The homes in short, so the chat understands "the second one" and knows every figure we measured. Empty if there are none.
 def in_short(found: HomesFound, slots: Slots) -> str:
+    def measured_at(home: Home) -> dict[str, str]:
+        needs = [(slots.rules[fact.rule - 1], fact) for fact in home.facts]
+        return {rule.measure: "no data" if fact.value is None else f"{rule.amount(fact.value)}, {fact.result}" for rule, fact in needs}
+
+    # The pound sign stays as it is. As a code, "\u00a3563", the check of the numbers would read it as 3563.
     lines = [f"{number}. " + json.dumps({"name": home.name, "postcode": home.postcode or "not known", "fits": home.result,
-                                         "rooms": [f"{room.what} £{room.rent} a month" for room in home.rooms]})
+                                         "rooms": [f"{room.what} £{room.rent} a month" for room in home.rooms],
+                                         "measured": measured_at(home)}, ensure_ascii=False)
              for number, home in enumerate(found.homes, 1)]
     return "\n".join([f"{ROOMS_FOUND}{slots.where}:", *lines]) if lines else ""

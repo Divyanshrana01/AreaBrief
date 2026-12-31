@@ -18,7 +18,7 @@ import psycopg
 from areabrief.cache import get_or_fetch
 from areabrief.db import get_connection
 from areabrief.graph.baseline_b import find_postcodes
-from areabrief.http import get_json
+from areabrief.http import check_not_silent, get_json, was_silent
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
 
 PHOTON = "https://photon.komoot.io/api/"
@@ -52,10 +52,15 @@ _turn = threading.Lock()
 _last = 0.0
 
 
-# The telling words of a name. "15 Raymond St" gives {"raymond", "street"}: house numbers are mostly not in the data.
+# The telling words of a text, in their order. "15 Raymond St" gives ["raymond", "street"]: house numbers are mostly not in the data.
+def _words(text: str) -> list[str]:
+    words = re.findall(r"[a-z0-9]+", re.sub(r"['’]", "", text.lower()))
+    return [word for word in (SHORT.get(word, word) for word in words if not word.isdigit()) if word not in FILLER]
+
+
+# The same words without their order.
 def telling(name: str) -> set[str]:
-    words = re.findall(r"[a-z0-9]+", re.sub(r"['’]", "", name.lower()))
-    return {SHORT.get(word, word) for word in words if not word.isdigit()} - FILLER
+    return set(_words(name))
 
 
 # The words that name a university or one of its campuses, in any order.
@@ -65,6 +70,7 @@ def _key(name: str) -> frozenset[str]:
 
 with LIST.open(newline="") as file:
     UNIVERSITIES = {_key(row["name"]): row for row in csv.DictReader(file)}
+LONGEST = max(map(len, UNIVERSITIES))  # the most words in one of these names
 
 
 # The line of our list for a university or a campus: its name, postcode and town. None if the name is not on the list,
@@ -73,22 +79,40 @@ def listed(name: str) -> dict[str, str] | None:
     return UNIVERSITIES.get(_key(name))
 
 
+# The universities and campuses that a text names, by their full names. The words of a name must stand together:
+# "a room in Chester, 2 km from the University of Manchester" names only one.
+def universities_in(text: str) -> list[str]:
+    words, found, start = [{"uni": "university"}.get(word, word) for word in _words(text) if word != "campus"], {}, 0
+    while start < len(words):
+        # The longest name first, or a campus would be read as its university.
+        end = next((end for end in range(min(start + LONGEST, len(words)), start, -1) if frozenset(words[start:end]) in UNIVERSITIES), None)
+        if end:
+            found[UNIVERSITIES[frozenset(words[start:end])]["name"]] = True
+        start = end or start + 1
+    return list(found)
+
+
 def _ask(text: str) -> list[dict]:
     def fetch() -> list[dict]:
         global _last
         # One question at a time, with a pause, because this is a free service.
         with _turn:
+            check_not_silent(PHOTON)
             time.sleep(max(0, _last + SECONDS_BETWEEN - time.monotonic()))
             _last = time.monotonic()
-            # The box around Great Britain.
-            reply = httpx.get(PHOTON, params={"q": text, "limit": 5, "lang": "en", "bbox": "-8.7,49.8,1.9,60.9"},
-                              headers=HEADERS, timeout=10)
+            try:
+                # The box around Great Britain.
+                reply = httpx.get(PHOTON, params={"q": text, "limit": 5, "lang": "en", "bbox": "-8.7,49.8,1.9,60.9"},
+                                  headers=HEADERS, timeout=10)
+            except httpx.TransportError:
+                was_silent(PHOTON)
+                raise
         reply.raise_for_status()
         return [one["properties"] | {"at": one["geometry"]["coordinates"]} for one in reply.json()["features"]]
 
     try:
         return get_or_fetch("photon5:" + text.lower(), CACHE_TTL_SECONDS, fetch)
-    except (httpx.HTTPError, KeyError, ValueError):
+    except (httpx.HTTPError, KeyError, ValueError, RuntimeError):
         return []  # no answer is the same as not found: the home is shown without a pin
 
 

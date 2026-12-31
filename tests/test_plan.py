@@ -164,7 +164,9 @@ def test_numbers_we_chose_are_marked():
 @pytest.mark.parametrize(("message", "metres"), [
     ("within a mile of a station", 1609), ("one km from a station", 1000), ("half a kilometre from a station", 500),
     # This is 804.5 metres, so it can be rounded either way.
-    ("Half a mile from a station", 804), ("Half a mile from a station", 805)])
+    ("Half a mile from a station", 804), ("Half a mile from a station", 805), ("a half mile from a station", 804), ("half km", 500),
+    ("nearby leeds uni, not more then 1 and half km", 1500), ("one and a half miles", 2413), ("2 and a half miles max", 4022),
+    ("a mile and a half would be better", 2414), ("two kilometres and a half", 2500)])
 def test_a_distance_in_words_is_theirs(message, metres):
     rule = STATION.model_copy(update={"limit": metres})
     turn = plan.chat(FakeLLM([needs(rule)]), Slots(), message)
@@ -491,6 +493,16 @@ def test_small_talk_is_checked(bad):
     turn = plan.chat(llm, FULL, "tell me more", "", "LS6 3DS: rent 675")
     assert bad not in turn.reply or not bad.strip()
     assert turn.reply and len(llm.seen[Said]) == 2
+
+
+# A question with no answer that passes the checks gets an honest sentence. Only "Paste a home you like" would sound as if nobody
+# had asked anything. When the message also changed the form, the reply is about that change.
+def test_no_answer_says_so():
+    bad = [Said(reply="It costs £500."), Said(reply="It costs £500.")]
+    turn = plan.chat(FakeLLM([needs(RENT, where="Leeds")], [listings(FLAT)], bad), FULL, "what does number 1 cost?")
+    assert turn.reply.startswith(plan.NO_ANSWER) and turn.reply != plan.NO_ANSWER
+    turn = plan.chat(FakeLLM([needs(RENT, where="Leeds", about_you=["No car"])], [listings(FLAT)], bad), FULL, "I have no car")
+    assert "No car" in turn.reply and plan.NO_ANSWER not in turn.reply
 
 
 PRICE = Rule(about="price", measure="", compare="at most", limit=250_000, unit="£")

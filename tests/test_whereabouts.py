@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 
+import httpx
 import psycopg
 import pytest
 
@@ -285,3 +286,32 @@ def test_no_street_table_is_no_problem(monkeypatch):
                                            ("SALIX TREE FARM", []), ("", [])])
 def test_reading_house_numbers(paon, numbers):
     assert load_streets.house_numbers(paon) == numbers
+
+
+# The universities that a question names. The words of a name stand together, so "Chester" and "university" far apart are not one.
+@pytest.mark.parametrize(("text", "names"), [
+    ("How far is S11 8HW from the University of Sheffield?", ["University of Sheffield"]),
+    ("is CH2 1AE close to uni of chester", ["University of Chester"]),
+    ("a room in Chester, 2 km from the University of Manchester", ["University of Manchester"]),
+    ("Manchester Metropolitan University or the University of Manchester?", ["Manchester Metropolitan University", "University of Manchester"]),
+    ("How far is M50 2EQ from the University of Salford MediaCity campus?", ["University of Salford MediaCity"]),
+    ("from Queen's University to the University of St Andrews", ["University of St Andrews"]),
+    ("Which homes near M1 1AE are close to a university?", []),
+    ("How much recorded crime is there near CH1 3DN?", []),
+])
+def test_universities_in_a_question(text, names):
+    assert whereabouts.universities_in(text) == names
+
+
+# The map search is asked one question at a time. When it does not answer, a list of buildings must not wait for each of them.
+def test_a_silent_map_search_is_asked_once(monkeypatch):
+    asked = []
+
+    def no_answer(*args, **settings):
+        asked.append(settings["params"]["q"])
+        raise httpx.ConnectTimeout("too slow")
+
+    monkeypatch.setattr(whereabouts.httpx, "get", no_answer)
+    monkeypatch.setattr(whereabouts, "SECONDS_BETWEEN", 0)
+    assert [whereabouts.find_place(name, "Chester") for name in ("Hill House", "Mill House", "Old Mill")] == [None, None, None]
+    assert asked == ["Hill House, Chester"]

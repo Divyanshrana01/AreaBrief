@@ -938,6 +938,7 @@ const SAY = {
   get_collisions: [() => "Counting road collisions", r => "Counted " + pieces(r.total, "road collision") + " within " + metres(r.radius_m)],
   get_crime: [() => "Reading police records", r => "Read " + pieces(r.total, "crime record") + " over " + pieces(r.months.length, "month")],
   nearest_stations: [() => "Measuring distance to stations", r => "Nearest station is " + stationName(r.stations[0].name) + ", " + metres(r.stations[0].distance_m)],
+  distance_to: [() => "Measuring a distance", r => r.place + " is " + metres(r.distance_m) + " from " + r.postcode],
   nearby_groceries: [() => "Counting grocery stores", r => "Counted " + pieces(r.total, "grocery store") + " within " + metres(r.radius_m)],
 };
 // One step while it runs, and the same step when it is done.

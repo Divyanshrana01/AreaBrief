@@ -21,8 +21,9 @@ from areabrief.fit import FitMap
 from areabrief.graph.plan import Listing, NeedsRead, Rule
 from areabrief.graph.team import Fact
 from areabrief.homes import Link, PlacesToLook
-from areabrief.schemas import Briefing, Finding
+from areabrief.schemas import Briefing, Finding, ToolError
 from areabrief.tools import TEAM_TOOLS
+from areabrief.tools.distance import DistanceResult
 from areabrief.tools.postcode import PostcodeResult
 
 BROWSER = os.environ.get("TEST_BROWSER", "chrome")
@@ -31,6 +32,8 @@ MAP_LIBRARY = "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=700, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most", limit=1000, unit="metres")
 BUS = STATION.model_copy(update={"measure": "Distance to the nearest bus stop", "limit": 400})
+CAMPUS = STATION.model_copy(update={"measure": "Distance to the University of Chester", "limit": 700})
+SHOPS = Rule(about="place", measure="Number of grocery stores within 1000 metres", compare="at least", limit=3, unit="")
 CHESTER, NORTH, UNIVERSITY = [-2.8921, 53.1924], [-2.8915, 53.1967], [-2.8993, 53.2003]
 SPOTS = [{"kind": "store", "name": "Tesco Chester", "metres": 162, "centre": [-2.8914, 53.1910]},
          {"kind": "station", "name": "Chester Rail Station", "metres": 961, "centre": [-2.8796, 53.1967]},
@@ -200,7 +203,12 @@ def test_search_shows_the_homes_on_a_map(visit, monkeypatch, width):
     expect(page.get_by_role("heading", name="1 building fits what you need in Chester")).to_be_visible()
     expect(page.locator(".homes li")).to_have_count(2)
     expect(page.locator(".homes li").first).to_contain_text("£612 a month")
-    expect(page.locator(".homes li").first).to_contain_text("961\u00a0m, Chester. Nearest bus stop: 48\u00a0m, Hoole Way")
+    # Every need has a line of its own that starts with the figure. A need that is missed also says what was asked.
+    expect(page.locator(".homes li").first).to_contain_text("961\u00a0m to the nearest railway station, Chester")
+    expect(page.locator(".homes li").first).to_contain_text("48\u00a0m to the nearest bus stop, Hoole Way")
+    expect(page.locator(".homes li").first).not_to_contain_text("asked for")
+    expect(page.locator(".homes li").nth(1)).to_contain_text("1,820\u00a0m to the nearest railway station. You asked for at most 1,000\u00a0m.")
+    expect(page.get_by_text("Distances are straight lines, so the way on foot is longer.")).to_be_visible()
     # The map is there, it has finished loading, and it has a pin for both homes and for the university.
     expect(page.locator(".town canvas")).to_be_visible()
     page.wait_for_function("maps.at(-1).map.loaded()")
@@ -244,9 +252,14 @@ def test_a_number_shows_only_that_home(visit, monkeypatch):
     def press(name: str) -> None:
         page.locator(".stops").get_by_role("button", name=name, exact=True).click()
 
+    def above_the_map() -> bool:
+        return page.locator(".homes").bounding_box()["y"] < page.locator(".town").bounding_box()["y"]
+
     shows(1, 2, 3, 4)
+    assert not above_the_map()
     press("1")
     shows(1)
+    assert above_the_map()
     # The home and the map are on the screen together, so nobody has to look for it below the map.
     expect(page.get_by_role("heading", name="1. Alexander House")).to_be_in_viewport(ratio=1)
     expect(page.locator(".town canvas")).to_be_in_viewport(ratio=.8)
@@ -263,11 +276,48 @@ def test_a_number_shows_only_that_home(visit, monkeypatch):
     shows(1)
     press("Show all")
     shows(1, 2, 3, 4)
+    assert not above_the_map()
     # With three newer maps this one is put away, and its buttons with it. Then nothing may stay hidden.
     press("1")
     page.evaluate("""() => { for (let i = 0; i < 3; i++) tryTown(document.body.appendChild(el("div")), [], {}, [{name: "Hull", centre: [-0.33, 53.74]}]); }""")
     expect(page.get_by_role("button", name="Show this map again")).to_be_visible()
     shows(1, 2, 3, 4)
+
+
+# "Is number 1 really within 700 m of my university?" The list says how far it is, and the map shows both places with that distance.
+@pytest.mark.parametrize("width", (1280, 375))
+def test_how_far_a_home_is_from_the_university(visit, monkeypatch, width):
+    pretend_ai(monkeypatch, needs=[needs(STATION, CAMPUS, SHOPS, about_you=["Student"], where="Chester")])
+
+    def around(station: int, university: int, shops: int) -> list[Fact]:
+        return [Fact(rule=1, result="fits", label="Nearest railway station", value=station, source="NaPTAN"),
+                Fact(rule=2, result="fits" if university <= 700 else "misses", label="University of Chester, CH1 4BJ", value=university, source="postcodes.io"),
+                Fact(rule=3, result="fits" if shops >= 3 else "misses", label="Grocery stores within 1,000 metres", value=shops, source="Geolytix")]
+
+    homes = [rooms("Walpole Street", 600, "CH1 2HU", CHESTER, around(961, 211, 4)), rooms("Hoole House", 620, "CH1 4LL", NORTH, around(405, 1152, 1))]
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=homes, fitting=1, left_out=0, cheapest=None, sites=["a.example"]))
+    page = visit("/listings", width)
+    send(page, "I'm a student, a house within 700 metres of the University of Chester and 1 km of a station, and some shops")
+    say_yes(page)
+    expect(page.locator(".homes li").first).to_contain_text("211\u00a0m to the University of Chester")
+    expect(page.locator(".homes li").first).to_contain_text("4 grocery stores within 1000 metres")
+    expect(page.locator(".homes li").nth(1)).to_contain_text("1,152\u00a0m to the University of Chester. You asked for at most 700\u00a0m.")
+    # Nobody said how many "some shops" are. So that number is mine, and I do not say that they asked for it.
+    expect(page.locator(".homes li").nth(1)).to_contain_text("1 grocery store within 1000 metres. I looked for at least 3.")
+    # A bar on the map shows how long some metres are.
+    expect(page.locator(".maplibregl-ctrl-scale")).to_contain_text("m")
+    flag = page.locator(".pin.here")
+    expect(flag).to_have_text("University of Chester")
+    for number, metres in (("1", "211"), ("2", "1,152")):
+        page.get_by_role("button", name=number, exact=True).click()
+        page.wait_for_function("!maps.at(-1).map.isMoving()")
+        expect(page.locator(".pin:not([hidden])")).to_have_count(2)
+        expect(flag).to_have_text(f"University of Chester {metres}\u00a0m away")
+        for pin in page.locator(".pin:not([hidden])").all():
+            expect(pin).to_be_in_viewport(ratio=1)
+    page.get_by_role("button", name="Show all").click()
+    expect(flag).to_have_text("University of Chester")
+    assert fits_the_screen(page)
 
 
 # The part that does not fit is darker, by day and by night, also outside of the square that we checked.
@@ -423,6 +473,102 @@ def test_question_in_the_chat(visit, monkeypatch):
     expect(page.get_by_text("There were 5,073 recorded crimes.")).to_be_visible()
     page.get_by_text("Where each figure comes from").click()
     expect(page.get_by_text("Source: data.police.uk")).to_be_visible()
+
+
+# Stands in for the agent when the question is how far a university is.
+class FarAgent(FakeAgent):
+    def stream(self, state, stream_mode):
+        self.log.tools = {"distance_to": lambda postcode, place: DistanceResult(postcode=postcode, place=f"{place}, CH1 4BJ", distance_m=211, source="postcodes.io")}
+        self.log.run("distance_to", {"postcode": "CH1 2HU", "place": "University of Chester"})
+        yield {"tools": {"messages": []}}
+        yield {"agent": {"messages": [SimpleNamespace(tool_calls=[])], "steps": 1}}
+        yield {"finalize": {"briefing": Briefing(question=state["question"], postcodes=["CH1 2HU"], findings=[], caveats=[],
+                                                 summary="CH1 2HU is 211 m from the University of Chester.")}}
+        yield {"check_citations": {"citations": []}}
+
+
+# An answer about a distance shows both ends of it on the map.
+def test_question_about_a_distance(visit, monkeypatch):
+    pretend_ai(monkeypatch, needs=[needs(question="How far is CH1 2HU from the University of Chester?")], listings=[listings(not_listings=["CH1 2HU"])])
+    monkeypatch.setattr(api, "build_graph", FarAgent)
+    page = visit("/listings")
+    send(page, "how far is CH1 2HU from the uni of chester")
+    expect(page.get_by_text("CH1 2HU is 211 m from the University of Chester.")).to_be_visible()
+    expect(page.locator(".pin.here b")).to_have_text(["University of Chester", "CH1 2HU"])
+
+
+# A postcode that does not exist leads nowhere, so there are no links and no ideas for it.
+@pytest.mark.parametrize("others", ([], ["CH1 4LL"]))
+def test_question_about_no_real_postcode(visit, monkeypatch, others):
+    class Lost(FakeAgent):
+        def stream(self, state, stream_mode):
+            self.log.tools = {"lookup_postcode": lambda postcode: ToolError(error="no such postcode")}
+            for change in super().stream(state, stream_mode):
+                if briefing := change.get("finalize", {}).get("briefing"):
+                    change = {"finalize": {"briefing": briefing.model_copy(update={
+                        "postcodes": [*others, "CH1 2HU"], "findings": [], "clarification": "We could not find CH1 2HU."})}}
+                yield change
+
+    codes = [*others, "CH1 2HU"]
+    pretend_ai(monkeypatch, needs=[needs(question=f"How far is the station from {' and '.join(codes)}?")], listings=[listings(not_listings=codes)])
+    monkeypatch.setattr(api, "build_graph", Lost)
+    monkeypatch.setattr(api, "campuses", lambda measures: [])
+    page = visit("/listings")
+    send(page, f"how far is the station from {' and '.join(codes)}")
+    expect(page.get_by_text("We could not find CH1 2HU.")).to_be_visible()
+    page.wait_for_function("!busy")
+    # A second postcode that does exist keeps its map and its suggestions.
+    expect(page.get_by_role("link", name="3D map")).to_have_count(len(others))
+    expect(page.locator(".turn").last.get_by_role("button")).to_have_count(2 * len(others))
+
+
+# A search that found only websites also draws where the needs nearby are met. When such a need changes, the websites are
+# still the right ones, but the map is not.
+def test_the_map_follows_a_changed_distance(visit, monkeypatch):
+    nearer, nearest, looked, searches = CAMPUS.model_copy(update={"limit": 500}), CAMPUS.model_copy(update={"limit": 300}), [], []
+    crime = Rule(about="place", measure="Recorded crimes in the latest 12 months", compare="at most", limit=3000, unit="")
+    pretend_ai(monkeypatch, needs=[needs(RENT, CAMPUS, where="Chester"), needs((2, nearer)), needs(about_you=["No car"]), needs(crime), needs((2, nearest))])
+    monkeypatch.setattr(api, "fit_map", lambda rules, middle, homes=(): looked.append(rules) or FIT.model_copy(
+        update={"words": f"at most {rules[1].limit:g} m to the University of Chester"}))
+    monkeypatch.setattr(api, "places_to_look", lambda slots: searches.append(slots) or PlacesToLook(
+        where=slots.where, students=[], areas=[Link(title="Homes in Chester", url="https://a.example/chester", site="a.example")]))
+    page = visit("/listings")
+    send(page, "a home in Chester up to £700, at most 700 metres from the University of Chester")
+    say_yes(page)
+    expect(page.get_by_text("fits what you need nearby: at most 700 m")).to_be_visible()
+    page.wait_for_function("!busy")
+    send(page, "what if I say 500 metres then")
+    expect(page.get_by_text("fits what you need nearby: at most 500 m")).to_be_visible()
+    page.wait_for_function("!busy")
+    # Something else that changes does not need another map.
+    send(page, "I have no car")
+    page.wait_for_function("!busy")
+    expect(page.locator(".town")).to_have_count(2)
+    assert len(looked) == 2
+    # The map cannot show crime, so it would be the same map once more.
+    send(page, "and at most 3000 crimes a year")
+    page.wait_for_function("!busy")
+    expect(page.locator(".town")).to_have_count(2)
+    assert len(looked) == 3
+    # Without websites on the screen there was no search to go on with.
+    page.evaluate("seen = ''")
+    send(page, "300 metres would be perfect")
+    page.wait_for_function("!busy")
+    expect(page.locator(".town")).to_have_count(2)
+    assert len(looked) == 3 and len(searches) == 1
+
+
+# The server takes only so many letters of earlier results and answers. The newest must be among them.
+def test_the_newest_answer_is_remembered(visit, monkeypatch):
+    pretend_ai(monkeypatch, needs=[needs()])
+    page = visit("/listings")
+    for shown in (100, 7990, 9000):
+        page.evaluate("shown => { seen = 'r'.repeat(shown); told = 'a'.repeat(7000) + 'newest'; }", shown)
+        with page.expect_request("**/chat") as asked:
+            send(page, "hello")
+        remembered = json.loads(asked.value.post_data)["seen"]
+        assert len(remembered) <= 8000 and remembered.startswith("r" * min(shown, 8000)) and (shown > 7990 or remembered.endswith("newest"))
+        page.wait_for_function("!busy")
 
 
 # The AI likes long dashes, and so do the titles of other websites. On our pages they are commas.

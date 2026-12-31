@@ -146,5 +146,7 @@ details > * + * { margin-top: 10px; }
 .maplibregl-map .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line); }
 .maplibregl-map .maplibregl-ctrl-group button:focus:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; box-shadow: none; }
 [data-mode=night] .maplibregl-ctrl-icon { filter: invert(1); }
+/* The bar that shows how long some metres are on this map */
+.maplibregl-map .maplibregl-ctrl-scale { border: 2px solid var(--ink); border-top: 0; background: color-mix(in srgb, var(--paper) 75%, transparent); color: var(--ink); font: var(--text-small); }
 /* The words over a map when someone scrolls across it. The veil below them has the colour of the page, not black. */
 .maplibregl-map .maplibregl-cooperative-gesture-screen { background: color-mix(in srgb, var(--page) 80%, transparent); color: var(--ink); font: var(--text-title); }

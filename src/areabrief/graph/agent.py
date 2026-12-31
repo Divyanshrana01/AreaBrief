@@ -1,5 +1,6 @@
     # The agent: code looks up the postcodes, then the LLM chooses which tools to run, reads the results,
 # and repeats until it has enough.
+from itertools import product
 from typing import Annotated, Any, Literal, TypedDict
 
 from langchain_core.messages import (
@@ -19,6 +20,7 @@ from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.briefing import write_briefing
 from areabrief.schemas import Briefing, FieldBriefing
 from areabrief.toollog import ToolLog
+from areabrief.tools.distance import distance_to, places_in
 
 # Most times the LLM may be asked for tools before it must stop and answer.
 # shortcut: 8 is a placeholder guess, pick the real number once the eval shows how many rounds tasks need.
@@ -230,12 +232,18 @@ def add_writer(graph: StateGraph, llm: ChatOpenAI, log: ToolLog) -> None:
 # Wires the nodes together. The log holds the tools and keeps every result.
 def build_graph(llm: ChatOpenAI, log: ToolLog):
     chooser = llm.bind_tools(list(log.tools.values()))
+    # Only code asks for this one, so the LLM is not told about it.
+    log.tools = log.tools | {"distance_to": distance_to}
 
     # Asks for every postcode in the question to be looked up. Code can spot a postcode by its shape,
     # so this saves a slow LLM call. The request looks like one from the LLM, so the tools node can run it.
+    # The same goes for the distance to a university or a stop that the question names.
     def read_postcodes(state: AgentState) -> dict[str, Any]:
+        codes = find_postcodes(state["question"])
         requests = [{"name": "lookup_postcode", "args": {"postcode": postcode}, "id": f"postcode_{number}"}
-                    for number, postcode in enumerate(find_postcodes(state["question"]), 1)]
+                    for number, postcode in enumerate(codes, 1)]
+        requests += [{"name": "distance_to", "args": {"postcode": postcode, "place": place}, "id": f"distance_{number}"}
+                     for number, (postcode, place) in enumerate(product(codes, places_in(state["question"])), 1)]
         return {"messages": [HumanMessage(state["question"]),
                              *([AIMessage("", tool_calls=requests)] if requests else [])]}
 

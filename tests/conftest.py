@@ -7,6 +7,8 @@ import psycopg
 import pytest
 import uvicorn
 
+from areabrief import http
+
 # Never send test runs to LangSmith, even when .env turns tracing on. This name wins over all the others.
 os.environ["LANGSMITH_TRACING_V2"] = "false"
 
@@ -17,6 +19,12 @@ os.environ["LANGSMITH_TRACING_V2"] = "false"
 def no_cache(monkeypatch):
     monkeypatch.delenv("REDIS_URL", raising=False)
     monkeypatch.delenv("REPLAY_DIR", raising=False)
+
+
+# A service that did not answer in one test must not be left alone in the next one.
+@pytest.fixture(autouse=True)
+def every_service_answers():
+    http.silent_until.clear()
 
 
 # For tests that need our own records. A database without them is not enough, so on GitHub these tests are left out.

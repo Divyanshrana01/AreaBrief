@@ -35,6 +35,7 @@ class FakeLLM:
         self.seen = []  # the chat it was shown each time
 
     def bind_tools(self, tools):
+        self.offered = [tool.__name__ for tool in tools]
         return self
 
     def invoke(self, messages):
@@ -108,6 +109,20 @@ def test_postcodes_are_looked_up_before_the_llm(monkeypatch):
     assert ['"easting":340000' in message.content for message in results] == [True, True]
     # One call to choose and one to write. Before, the look-up itself cost a call too.
     assert state["usage"]["llm_calls"] == 2
+
+
+# A question that names a university or a stop also needs that distance. Code asks for it, for each postcode. The LLM sees the
+# result, but is not offered the look-up, so nothing changes for all other questions.
+def test_distances_are_looked_up_before_the_llm(monkeypatch):
+    monkeypatch.setattr(agent, "write_briefing", fake_writer)
+    monkeypatch.setattr(agent, "distance_to", lambda postcode, place: Found(easting=len(place)))
+    llm, log = FakeLLM(AIMessage(content="done")), ToolLog({"lookup_postcode": lookup_postcode})
+    agent.build_graph(llm, log).invoke({"question": "Is CH1 2HU or M1 1AE closer to the University of Chester?"})
+    assert [(call.tool, call.args) for call in log.calls][2:] == [
+        ("distance_to", {"postcode": code, "place": "University of Chester"}) for code in ("CH1 2HU", "M1 1AE")]
+    assert all(call.ok for call in log.calls)
+    assert len([message for message in llm.seen[0] if isinstance(message, ToolMessage)]) == 4
+    assert llm.offered == ["lookup_postcode"]
 
 
 # With no postcode there is nothing to look up, so the LLM goes first and sees only the question.

@@ -7,7 +7,7 @@ import os
 import re
 import time
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 import httpx
 
@@ -18,6 +18,22 @@ logger = logging.getLogger(__name__)
 MAX_RETRIES = 3
 # How long to wait for a reply before giving up on that one try.
 TIMEOUT_SECONDS = 10
+# How long we leave a service alone after it gave no answer at all.
+REST_SECONDS = 30
+# The services that are left alone now, each with the time when it gets a new chance.
+silent_until: dict[str, float] = {}
+
+
+# Stop at once if this service gave no answer a moment ago. One search makes many look-ups, and each would wait just as long.
+def check_not_silent(url: str) -> None:
+    host = urlsplit(url).netloc
+    if time.monotonic() < silent_until.get(host, 0):
+        raise RuntimeError(f"{host} did not answer a moment ago")
+
+
+# Remember that this service gave no answer.
+def was_silent(url: str) -> None:
+    silent_until[urlsplit(url).netloc] = time.monotonic() + REST_SECONDS
 
 
 # Is this failure worth trying again? Yes for "too many requests" (429)
@@ -52,8 +68,10 @@ def get_json(url: str) -> dict:
     if folder:
         return _replay(url, folder)
 
+    check_not_silent(url)
     for attempt in range(MAX_RETRIES + 1):
         # Make the request. A timeout or lost connection counts as a short failure.
+        reply = None
         try:
             reply = httpx.get(url, timeout=TIMEOUT_SECONDS)
         except httpx.TransportError as error:
@@ -79,5 +97,8 @@ def get_json(url: str) -> dict:
         )
         time.sleep(wait)
 
+    # A bad answer to this address says nothing about the others, but no answer does.
+    if reply is None:
+        was_silent(url)
     # Every try failed. Raise an error the calling tool can turn into a ToolError.
     raise RuntimeError(f"gave up after {MAX_RETRIES + 1} tries: {url} ({problem})")
