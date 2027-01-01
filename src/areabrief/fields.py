@@ -106,6 +106,8 @@ def _label(call: ToolCall, field: str, log: ToolLog) -> tuple[str, str | None, s
 
     if call.tool == "distance_to" and field == "distance_m":
         return f"Straight-line distance from {result['postcode']} to {result['place']}", "m", set()
+    if call.tool == "distance_to" and field == "place":
+        return f"Place measured from {result['postcode']}", None, set()
 
     if call.tool == "nearby_groceries":
         if field == "total":
