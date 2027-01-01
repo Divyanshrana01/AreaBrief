@@ -65,15 +65,180 @@ def test_each_place_on_the_form(monkeypatch):
 # although the map calls it one. An area is [west, north, east, south].
 def test_a_whole_county(monkeypatch):
     def kind(name="Kent", **answer):
-        monkeypatch.setattr(whereabouts, "_ask", lambda text: [{"name": name, "osm_key": "boundary", "at": [0.7, 51.2]} | answer] if answer else [])
+        monkeypatch.setattr(whereabouts, "_ask", lambda text, *box: [{"name": name, "osm_key": "boundary", "at": [0.7, 51.2]} | answer] if answer else [])
         return has_many_towns(name)
 
     kent, brighton, wide_only = [0.03, 51.48, 1.45, 50.91], [-0.25, 50.89, -0.02, 50.80], [0.03, 51.28, 1.45, 51.20]
     assert kind(type="county", extent=kent) and kind(type="other", extent=kent) and kind(type="state", extent=kent) and kind(type="county")
     assert not kind(type="county", extent=brighton) and not kind(type="other", extent=wide_only) and not kind(type="city", extent=kent) and not kind()
-    # A postcode is no county, and the map is not asked about it.
-    monkeypatch.setattr(whereabouts, "_ask", lambda text: pytest.fail("no need to ask"))
-    assert not has_many_towns("M3 5JZ")
+    # A postcode is no county, and the map is not asked about it. Nor about a country: it knows a hamlet called Scotland.
+    monkeypatch.setattr(whereabouts, "_ask", lambda text, *box: pytest.fail("no need to ask"))
+    assert not has_many_towns("M3 5JZ") and has_many_towns("Scotland") and has_many_towns("UK")
+
+
+# One answer of the map.
+def area(name, kind, at, state="England", extent=None, **more):
+    return {"name": name, "osm_key": "place", "type": kind, "state": state, "at": at, "extent": extent} | more
+
+
+# A small map: for each text the places it knows. It also notes each question, and if that was only about a part of the country.
+@pytest.fixture
+def atlas(monkeypatch):
+    def draw(answers):
+        asked = []
+
+        def ask(text, box=whereabouts.BRITAIN, most=5):
+            asked.append((text, box != whereabouts.BRITAIN))
+            west, north, east, south = box
+            return [one for one in answers.get(text.lower(), []) if west <= one["at"][0] <= east and south <= one["at"][1] <= north][:most]
+
+        monkeypatch.setattr(whereabouts, "_ask", ask)
+        monkeypatch.setattr(whereabouts, "_closest", lambda lon, lat: [{"postcode": f"{lon} {lat}"}])
+        monkeypatch.setattr(whereabouts, "lookup_postcode", lambda code: PostcodeResult(
+            postcode=code, easting=1, northing=1, lon=float(code.split()[0]), lat=float(code.split()[1]), local_authority=""))
+        return asked
+
+    return draw
+
+
+# A map with two towns called Newport. It does not know "Newport, Shropshire", because it has the name of the council there.
+@pytest.fixture
+def two_newports(atlas):
+    newports = [area("Newport", "city", [-3.0, 51.59], "Wales", county="Newport"), area("Newport", "city", [-2.38, 52.77], county="Telford and Wrekin")]
+    return atlas({
+        "newport": newports, "shropshire": [area("Shropshire", "county", [-2.7, 52.6], extent=[-3.24, 53.0, -2.23, 52.3])],
+        "headingley": [area("Headingley", "district", [-1.57, 53.82], city="Leeds", county="West Yorkshire")],
+        "west yorkshire": [area("West Yorkshire", "county", [-1.7, 53.8], extent=[-2.17, 53.96, -1.2, 53.52])],
+        "gwent": [area("Gwent", "county", [-3.0, 51.7], "Wales")], "york": [area("York", "city", [-1.08, 53.96]), area("York Hill", "district", [0.5, 51.2])],
+        "essex": [area("Essex", "county", [0.5, 51.8], extent=[-0.02, 52.09, 1.3, 51.45])], "kent": [area("Kent", "county", [0.7, 51.2], extent=[0.03, 51.48, 1.45, 50.91])],
+        # The map can give the name of a county first, and its outline only in a later answer.
+        "lancashire": [area("Lancashire", "county", [-2.6, 53.9]), area("Lancashire", "other", [-2.6, 53.9], extent=[-3.1, 54.24, -2.05, 53.49])], "preston": [area("Preston", "city", [-2.7, 53.76])],
+        # The map also knows the small area of the airport as Southend.
+        "southend": [area("Southend", "district", [-0.01, 51.43], city="London", osm_value="suburb"), area("Southend", "other", [0.7, 51.57], osm_key="boundary", extent=[0.69, 51.58, 0.72, 51.56]), area("Southend-on-Sea", "city", [0.71, 51.54], osm_value="city")],
+        # Inside the outline of Kent there are only two streets and a part of the town with this name.
+        "bromley": [area("Bromley", "street", [0.3, 51.47], osm_key="highway"), area("Bromley Lane", "street", [0.07, 51.41], osm_key="highway"), area("Bromley Common", "district", [0.04, 51.38]),
+                    area("Bromley", "district", [0.015, 51.4], city="London")],
+        "mill lane": [area("Mill Lane", "street", [0.1, 51.2], osm_key="highway")]})
+
+
+# Many people write the county or the country behind a town. That is one place, and it says which town of that name it is.
+def test_a_town_and_its_county(two_newports):
+    for where, lat in (("Newport", 51.59), ("Newport, Shropshire", 52.77), ("newport,shropshire", 52.77), ("Newport, Shropshire, UK", 52.77),
+                       ("Newport, England", 52.77), ("Newport, Wales", 51.59), ("Newport, U.K.", 51.59)):
+        assert each_place(where) == [where] and centre_of(where).lat == lat, where
+        assert (town_around(where)[0].lower(), town_around(where)[1]) == ("newport", False) and not has_many_towns(where)
+    # Southend-on-Sea is meant here, and not a Southend outside of the county. But old addresses also call places Kent that are now just
+    # outside. Short names of counties are common too, and the map does not know them. Without any town it can be a street.
+    for where, lat in (("Southend, Essex", 51.54), ("Bromley, Kent", 51.4), ("Preston, Lancs", 53.76), ("Mill Lane, Kent", 51.2)):
+        assert each_place(where) == [where] and centre_of(where).lat == lat, where
+    # An area with its county is still a part of its town.
+    assert town_around("Headingley, West Yorkshire") == ("Leeds", True) and centre_of("Headingley, West Yorkshire").lat == 53.82
+    # The county is asked about, and the town only inside it.
+    two_newports.clear()
+    centre_of("Newport, Shropshire")
+    assert set(two_newports) == {("Shropshire", False), ("Newport", True)}
+
+
+# Two towns stay two places. So do a town and a county without such a town, and a county without an outline proves nothing.
+def test_a_list_is_not_a_town_and_its_county(two_newports):
+    for where, places in (("Newport, York", ["Newport", "York"]), ("York, Shropshire", ["York", "Shropshire"]), ("York, Gwent", ["York", "Gwent"]), ("York, Kent", ["York", "Kent"]),
+                          ("York, Scotland", ["York", "Scotland"]), ("Newport, Shropshire or York", ["Newport, Shropshire", "York"])):
+        assert each_place(where) == places, where
+    for strange in (",", "Newport,", ", Shropshire", " , , "):
+        assert centre_of(strange) is None
+
+
+# Many places share a name. Most people mean the largest one, but the map names a hamlet first if its name fits best.
+def test_the_largest_place_of_a_name(atlas):
+    def known(name, kind, at, where="district", **more):
+        return area(name, where, at, osm_value=kind, **more)
+
+    cheshire = [-2.9, 53.1, -2.6, 53.0]
+    asked = atlas({
+        "beeston": [known("Beeston", "hamlet", [-2.69, 53.12], extent=cheshire), known("Beeston", "village", [-0.29, 52.12]), known("Beeston", "suburb", [-1.57, 53.77]),
+                    *[known("Beeston", "hamlet", [0.8, 52.7])] * 4, known("Beeston", "town", [-1.22, 52.93])],
+        # The part of Manchester has a longer name. A hamlet that is called just so is not meant, and the parish around it neither.
+        "chorlton": [known("Chorlton", "administrative", [-2.8, 53.03], osm_key="boundary", extent=cheshire), known("Chorlton", "village", [-2.81, 53.02], "city"), known("Chorlton", "political", [-2.3, 53.4], "other"),
+                     known("Chorlton-cum-Hardy", "suburb", [-2.28, 53.44])],
+        # The middle of a council area is not the middle of its town.
+        "dudley": [known("Dudley", "administrative", [-2.1, 52.48], "city", osm_key="boundary", extent=[-2.2, 52.56, -2.0, 52.42]), known("Dudley", "town", [-2.08, 52.51])],
+        # A town with a longer name is not meant if there is a part of a city with just this name.
+        "stratford": [known("Stratford-upon-Avon", "town", [-1.71, 52.19]), known("Stratford", "suburb", [0.0, 51.54], city="London")],
+        # But a county is larger than a part of a town.
+        "somerset": [known("Somerset", "suburb", [-1.4, 54.9]), known("Somerset", "ceremonial", [-2.9, 51.1], "other", osm_key="boundary", extent=[-3.84, 51.5, -2.24, 50.82])],
+        # The map has no place of this name, but it knows streets in the district that is called so.
+        "harehills": [known("Harehills Lane", "secondary", [-1.5, 53.83], "street", osm_key="highway", city="Leeds", district="Chapeltown"), known("Harehills Lane", "secondary", [-1.52, 53.81], "street", osm_key="highway", city="Leeds", district="Harehills")],
+        # A group of buildings is not as large as a county, although the map calls both "other".
+        "uplands": [known("Uplands", "building_complex", [-1.8, 53.9], "other", extent=[-1.81, 53.91, -1.79, 53.89]), known("Uplands", "suburb", [-3.97, 51.62])],
+        # People write it in three ways, and the map in one.
+        **{text: [known("Media City Footbridge", "footway", [-2.31, 53.46], "street", osm_key="highway"), known("MediaCityUK", "neighbourhood", [-2.3, 53.47], "locality", city="Salford")]
+           for text in ("mediacity", "media city", "mediacityuk")},
+        # Our records do not cover Northern Ireland, so a place there is only meant if there is no other.
+        "bangor": [known("Bangor", "city", [-5.67, 54.66], state="Northern Ireland"), known("Bangor", "city", [-4.13, 53.23], state="Wales")],
+        "belfast": [known("Belfast", "city", [-5.93, 54.6], state="Northern Ireland")],
+        # Nobody says the whole name, and for the short one the map gives only small places.
+        "kingston": [known("Kingston", "village", [-0.03, 52.18])], "kingston upon thames": [known("Kingston upon Thames", "town", [-0.3, 51.41], city="London")]})
+    for where, lat in (("Beeston", 52.93), ("Chorlton", 53.44), ("Dudley", 52.51), ("Stratford", 51.54), ("Somerset", 51.1), ("Harehills", 53.81), ("Uplands", 51.62), ("MediaCity", 53.47), ("Media City", 53.47), ("MediaCityUK", 53.47), ("Bangor", 53.23), ("Belfast", 54.6), ("Kingston", 51.41), (" kingston ", 51.41)):
+        assert centre_of(where).lat == lat, where
+    assert has_many_towns("Somerset") and town_around("Kingston") == ("London", True) and town_around("Harehills") == ("Leeds", True) and town_around("Media City") == ("Salford", True)
+    # Each name is one question, because the map service is slow.
+    asked.clear()
+    centre_of("Beeston")
+    assert asked == [("Beeston", False)]
+
+
+# The name of the town can stand behind one of its parts. The map often knows only the council there, like Broxtowe for Beeston. So the
+# place must be close to that town, and smaller.
+def test_a_part_and_its_town(atlas):
+    def known(name, kind, at, city="", **more):
+        return area(name, "district", at, osm_value=kind, city=city, **more)
+
+    beeston = [known("Beeston", "hamlet", [-2.69, 53.12]), known("Beeston", "town", [-1.22, 52.93], "Broxtowe")]
+    asked = atlas({"beeston": beeston, "nottingham": [known("Nottingham", "city", [-1.15, 52.95])],
+           "derby": [known("Derby", "city", [-1.47, 52.92]), known("Derby Road Station", "station", [-1.17, 52.95], "Nottingham", osm_key="railway")],
+           "poole": [known("Poole", "town", [-1.98, 50.72])], "bournemouth": [known("Bournemouth", "town", [-1.88, 50.72])],
+           "derby road": [known("Derby Road", "residential", [-1.2, 52.95], "Broxtowe", osm_key="highway") | {"type": "street"}],
+           "derby, nottingham": [known("Derby Road", "residential", [-1.16, 52.95], "Nottingham", osm_key="highway") | {"type": "street"}],
+           # A longer name can hold both towns, and a house near the second one can be called like the first.
+           "manchester, leeds": [known("Manchester Leeds Road Station", "disused_station", [-2.25, 53.48], "Manchester", osm_key="railway")],
+           "reading": [known("The Reading Room", "house", [-1.14, 51.75], "Oxford"), known("Reading House", "farm", [-1.2, 51.74], "Oxford"), known("Reading", "town", [-0.97, 51.45])], "oxford": [known("Oxford", "city", [-1.26, 51.75])],
+           # The short name of a city does not make it small. An official name has more words, before or behind.
+           "newcastle upon tyne": [known("Newcastle upon Tyne", "city", [-1.61, 54.98])], "gateshead": [known("Gateshead", "town", [-1.6, 54.96])],
+           "london": [known("London", "city", [-0.13, 51.51])], "camden": [known("London Borough of Camden", "administrative", [-0.16, 51.55], "London", osm_key="boundary"), known("Camden Town", "town", [-0.14, 51.54], "London")],
+           "kent": [known("Kent", "ceremonial", [0.7, 51.2], osm_key="boundary", extent=[0.03, 51.48, 1.45, 50.91]) | {"type": "other"}], "tunbridge wells": [known("Royal Tunbridge Wells", "town", [0.26, 51.13])],
+           # This town is in another country than its city, and a road leads from one to the other.
+           "saltney": [known("Saltney Junction", "junction", [-2.91, 53.18], "Chester", osm_key="railway"), known("Saltney", "town", [-2.95, 53.17])], "chester": [known("Chester", "city", [-2.89, 53.19])],
+           "saltney, chester": [known("Chester Road", "primary", [-2.97, 53.16], "Bretton", osm_key="highway", district="Saltney") | {"type": "street"}],
+           "harehills": [known("Harehills Lane", "secondary", [-1.52, 53.81], "Leeds", osm_key="highway", district="Harehills") | {"type": "street"}],
+           "headingley, leeds": [known("Headingley", "suburb", [-1.57, 53.82], "Leeds")], "leeds, headingley": [known("Headingley", "suburb", [-1.57, 53.82], "Leeds")],
+           "leeds": [known("Leeds", "city", [-1.55, 53.8])], "headingley": [known("Headingley", "suburb", [-1.57, 53.82], "Leeds")],
+           "salford": [known("Salford", "city", [-2.29, 53.49], "Salford"), known("Salford", "administrative", [-2.39, 53.48], osm_key="boundary", extent=[-2.49, 53.55, -2.24, 53.42]) | {"type": "city"}],
+           "manchester": [known("Manchester", "city", [-2.25, 53.48], "Manchester"), known("Manchester", "administrative", [-2.23, 53.44], osm_key="boundary") | {"type": "city"}],
+           "manchester, salford": [known("Salford", "city", [-2.29, 53.49], "Salford", county="Greater Manchester")], "salford, manchester": [known("Salford", "city", [-2.29, 53.49], "Salford", county="Greater Manchester")],
+           "sale": [known("Sale", "town", [-2.32, 53.42], "Trafford")], "stretford": [known("Stretford", "town", [-2.31, 53.45], "Trafford")]})
+    # The town that they name is the one to look for homes in.
+    assert each_place("Tunbridge Wells, Kent") == ["Tunbridge Wells, Kent"] and centre_of("Tunbridge Wells, Kent").lat == 51.13
+    for where, lat, town in (("Gateshead, Newcastle", 54.96, "Newcastle"), ("Camden, London", 51.54, "London"), ("Beeston, Nottingham", 52.93, "Nottingham"), ("Derby Road, Nottingham", 52.95, "Nottingham"), ("Sale, Manchester", 53.42, "Manchester"),
+                             ("Saltney, Chester", 53.17, "Chester"), ("Harehills, Leeds", 53.81, "Leeds"), ("Headingley, Leeds", 53.82, "Leeds"), ("Leeds, Headingley", 53.82, "Leeds"), ("Beeston, Nottingham, UK", 52.93, "Nottingham")):
+        assert each_place(where) == [where] and centre_of(where).lat == lat and town_around(where) == (town, True), where
+    assert each_place("Salford, Manchester") == ["Salford, Manchester"]
+    # Two towns are two places, also if they are close together. So is a list, where each one could be a part of the next.
+    for where in ("Derby, Nottingham", "Manchester, Leeds", "Reading, Oxford", "Poole, Bournemouth", "Manchester, Salford", "Beeston, Derby", "Sale, Stretford, Manchester"):
+        assert each_place(where) == where.split(", "), where
+    # For such a list the map is not asked about each pair, because that takes time.
+    assert ("Sale, Stretford", True) not in asked
+
+
+# What the map answers is kept for a month. Another box or another number of answers is another question.
+def test_each_question_is_kept_for_itself(monkeypatch):
+    kept, sent = [], []
+    monkeypatch.setattr(whereabouts, "get_or_fetch", lambda key, seconds, fetch: kept.append(key) or fetch())
+    monkeypatch.setattr(whereabouts, "SECONDS_BETWEEN", 0)
+    monkeypatch.setattr(httpx, "get", lambda url, params, **more: sent.append(params) or httpx.Response(200, json={"features": []}, request=httpx.Request("GET", url)))
+    for more in ({}, {"most": 20}, {"box": (-2.5, 53.6, -2.2, 53.4)}):
+        whereabouts._ask("Beeston", **more)
+    assert len(set(kept)) == 3
+    assert [(one["limit"], one["bbox"]) for one in sent] == [(5, "-8.7,49.8,1.9,60.9"), (20, "-8.7,49.8,1.9,60.9"), (5, "-2.5,53.4,-2.2,53.6")]
 
 
 PLACES = {"M3 5JZ": place("M3 5JZ"), "M7 4AA": place("M7 4AA", 53.5), "CW6 9TU": place("CW6 9TU", 53.1, -2.6)}
@@ -82,7 +247,7 @@ PLACES = {"M3 5JZ": place("M3 5JZ"), "M7 4AA": place("M7 4AA", 53.5), "CW6 9TU":
 @pytest.fixture
 def photon(monkeypatch):
     found = []
-    monkeypatch.setattr(whereabouts, "_ask", lambda text: found)
+    monkeypatch.setattr(whereabouts, "_ask", lambda text, *box: found)
     monkeypatch.setattr(whereabouts, "get_json", lambda url: {"result": [{"postcode": "M7 4AA" if "lat=53.5" in url else "M3 5JZ" if "lon=-2.28" in url else "CW6 9TU"}]})
     monkeypatch.setattr(whereabouts, "lookup_postcode", lambda code: PLACES[code])
     return found
@@ -119,15 +284,15 @@ def test_too_far_away_is_skipped(photon):
 
 # The middle of a council area can be far from the middle of its town. For Manchester it is 4 km.
 def test_a_town_is_its_own_point_and_not_the_middle_of_its_area(photon, monkeypatch):
-    photon += [{"name": "Salford", "osm_key": "boundary", "at": [-2.6, 53.1], "extent": [-2.7, 53.6, -2.2, 53.0]},
-               {"name": "Salford Quays", "osm_key": "place", "at": [-2.2801, 53.5]},
-               {"name": "Salford", "osm_key": "place", "at": [-2.28, 53.48]}]
+    photon += [{"name": "Salford", "osm_key": "boundary", "osm_value": "administrative", "type": "city", "at": [-2.6, 53.1]},
+               {"name": "Salford Quays", "osm_key": "place", "osm_value": "suburb", "at": [-2.2801, 53.5]},
+               {"name": "Salford", "osm_key": "place", "osm_value": "city", "at": [-2.28, 53.48]}]
     looked_up = []
     monkeypatch.setattr(whereabouts, "lookup_postcode", lambda code: looked_up.append(code) or PLACES[code])
     assert find_place("Salford").postcode == "M3 5JZ"
     assert looked_up == ["M3 5JZ"]  # a town is one place, so the others need no look-up
     # A village with the same name in another part of the country is not the town.
-    photon[0]["extent"] = [-2.7, 53.2, -2.5, 53.0]
+    photon[2]["osm_value"] = "village"
     assert find_place("Salford").postcode == "CW6 9TU"
     # A shop can be called anything, so one building is not an area. When we look for a building in a town, it does count.
     photon[:] = [{"name": "Salford", "osm_key": "shop", "type": "house", "city": "Manchester", "at": [-2.28, 53.48]}]
@@ -140,10 +305,19 @@ def test_a_town_is_its_own_point_and_not_the_middle_of_its_area(photon, monkeypa
 
 # "north London" is not North Greenford in London. But a longer name, or an area with its town, is what they mean.
 @pytest.mark.parametrize("asked, name, city, right", [("north Salford", "North Greenford", "Salford", False), ("Newcastle", "Newcastle upon Tyne", "", True),
+                                                     ("Headingley Leeds", "Headingley", "Leeds", True), ("Crescent", "Salford Crescent", "", True), ("Headingley, Bristol", "Headingley", "Leeds", False),
                                                      ("Headingley, Leeds", "Headingley", "Leeds", True), ("Leeds", "Headingley", "Leeds", False)])
 def test_part_of_a_name_is_not_enough(photon, asked, name, city, right):
     photon.append({"name": name, "city": city, "osm_key": "place", "at": [-2.28, 53.48]})
     assert bool(find_place(asked)) is right
+
+
+# A street is not a town that it is named after. And a number is no name at all.
+def test_no_guess_from_a_street_or_a_number(photon):
+    photon.append({"name": "Lisbon Street", "osm_key": "highway", "type": "street", "city": "Salford", "at": [-2.28, 53.48]})
+    assert find_place("Lisbon") is None and find_place("Lisbon St").postcode == "M3 5JZ"
+    photon[0] = {"name": "Salford", "osm_key": "place", "type": "county", "at": [-2.28, 53.48]}
+    assert town_around("12") == ("12", False) and not has_many_towns("12")
 
 
 # "M5" is the first half of a postcode. The place search knows a caravan with that name, 300 km away.
@@ -163,6 +337,10 @@ def test_a_postcode_district_is_a_place(photon, monkeypatch):
     assert (spot_of(" m5 ").postcode, spot_of("m5").lat) == ("M5", 53.48)
     assert town_of("M5") == "Salford" and asked[-1] == "postcodes/M3%205JZ"
     assert centre_of("M5").postcode == "M5"
+    # A town can stand before it. Two places stay two.
+    for where in ("Salford M5", "salford, m5", "Ordsall, Salford, M5"):
+        assert (spot_of(where).postcode, town_around(where), each_place(where)) == ("M5", ("Salford", True), [where])
+    assert spot_of("Leeds and Salford, M5") is None and each_place("Salford M5 or M6") == ["Salford M5", "M6"]
     # Something that only looks like one has no place, and the caravan is not used instead.
     assert spot_of("X9") is None and centre_of("X9") is None and town_of("X9") == "X9" and spot_of("Salford") is None
 
@@ -345,7 +523,7 @@ def test_a_street_without_a_pin(monkeypatch):
     ("Salford", {"osm_key": "place", "name": "Salford", "city": "Salford"}, "Salford", False),
     ("Brighton", {"osm_key": "place", "name": "Brighton", "city": "Brighton and Hove"}, "Brighton", False),
     ("Newcastle", {"osm_key": "place", "name": "Newcastle upon Tyne"}, "Newcastle", False),
-    ("Bath, Somerset", {"osm_key": "boundary", "name": "Bath and North East Somerset"}, "Bath", False),
+    ("Bath, Somerset", {"osm_key": "place", "name": "Bath", "county": "Bath and North East Somerset"}, "Bath", False),
     # The place search did not answer. Then the words of the user are all we have.
     ("Headingley, Leeds", None, "Headingley, Leeds", False),
 ])
@@ -354,12 +532,37 @@ def test_the_town_around_a_place(photon, asked, found, town, part):
     assert town_around(asked) == (town, part)
 
 
+# The map gives the council, and nobody lists homes under "Trafford". Then the built-up area of the nearest postcode says which town it is.
+@pytest.mark.parametrize("asked, name, council, area_there, town, part", [
+    ("Sale", "Sale", "Trafford", "Sale", "Sale", False), ("Leamington Spa", "Royal Leamington Spa", "Warwick", "Royal Leamington Spa", "Leamington Spa", False),
+    ("Shelthorpe", "Shelthorpe", "Charnwood", "Loughborough", "Loughborough", True), ("Ashford, Surrey", "Ashford", "Borough of Spelthorne", "Ashford (Spelthorne)", "Ashford", False),
+    # Leeds is a real town, and its lists also hold homes in the small towns around it. So is a town that they name themselves.
+    ("Pudsey", "Pudsey", "Leeds", "Pudsey", "Leeds", True), ("Cheadle, Stockport", "Cheadle", "Stockport", "Cheadle", "Stockport", True),
+    # A village has no built-up area, so all we have is the council.
+    ("Upton", "Upton", "Trafford", None, "Trafford", True),
+])
+def test_a_council_is_not_a_town(photon, monkeypatch, asked, name, council, area_there, town, part):
+    photon.append({"osm_key": "place", "name": name, "city": council, "at": [-2.28, 53.48], "county": "Surrey"})
+    monkeypatch.setattr(whereabouts, "get_json", lambda url: {"result": [{"postcode": "M3 5JZ", "bua": area_there, "admin_district": "Trafford"}]})
+    assert town_around(asked) == (town, part)
+    # No answer from there: then it stays as the map says.
+    monkeypatch.setattr(whereabouts, "_closest", lambda lon, lat: [])
+    assert town_around(asked) == (council, True)
+
+
+# A whole address is a part of its town too.
+def test_the_town_around_an_address(photon):
+    photon.append({"osm_key": "place", "osm_value": "house", "type": "house", "street": "Raymond Street", "city": "Chester", "at": [-2.28, 53.48]})
+    assert town_around("15 Raymond Street, Chester") == ("Chester", True) and find_place("15 Raymond Street, Chester").postcode == "M3 5JZ"
+
+
 def test_the_town_around_a_postcode(monkeypatch):
     # Our source writes "Leeds (Leeds)" when two places in the country have one name. Nobody else calls the town that.
-    towns = {"LS6 3AB": {"bua": "Leeds (Leeds)", "admin_district": "Leeds"}, "CH1 3DN": {"bua": "Chester", "admin_district": "Cheshire West and Chester"}}
+    towns = {"LS6 3AB": {"bua": "Leeds (Leeds)", "admin_district": "Leeds"}, "CH1 3DN": {"bua": "Chester", "admin_district": "Cheshire West and Chester"},
+             "NG12 5AA": {"bua": None, "admin_district": "Rushcliffe"}}
     monkeypatch.setattr(whereabouts, "get_json", lambda url: {"result": next(row for code, row in towns.items() if code.replace(" ", "%20") in url)})
     assert town_around("ls6 3ab") == ("Leeds", True) and town_of("LS6 3AB") == "Leeds"
-    assert town_around("CH1 3DN") == ("Chester", True)
+    assert town_around("CH1 3DN") == ("Chester", True) and town_of("NG12 5AA") == "Rushcliffe"
 
     def fail(url):
         raise RuntimeError("down")

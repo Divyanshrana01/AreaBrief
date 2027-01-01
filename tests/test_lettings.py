@@ -219,6 +219,24 @@ def test_the_address_of_a_list(web):
     assert "https://www.linleyandsimpson.co.uk/property/to-rent/in-hull/page-1/" in web.asked
 
 
+# The list of a city does not hold the homes of the small towns around it. So the agent for the whole country is asked for them too.
+def test_the_parts_of_a_town(web, monkeypatch):
+    homes, read, silent = let_homes("Salford", None, 0, ["Eccles", "Swinton"])
+    assert sorted(re.findall(r"in-([a-z-]+)/", " ".join(web.asked))) == ["eccles", "salford", "swinton"] and len(web.asked) == 4
+    # All three lists of Hunters hold the same two homes here, and each home counts once.
+    assert len(homes) == 4 and (read, silent) == (["edward-carter.co.uk", "hunters.com"], [])
+
+    # One of these lists fails. What the others hold is shown, and the site is named, because homes are missing.
+    def get(url):
+        if "in-eccles" in url:
+            raise RuntimeError("down")
+        return web.get(url)
+
+    monkeypatch.setattr(lettings, "get_page", get)
+    homes, read, silent = let_homes("Salford", None, 0, ["Eccles"])
+    assert len(homes) == 4 and (read, silent) == (["edward-carter.co.uk", "hunters.com"], ["hunters.com"])
+
+
 # Nobody can use our website to flood theirs: each visitor may open only so many pages a day. The work runs in other threads,
 # and there it must still count for the right visitor.
 def test_only_so_many_pages_a_day(web, monkeypatch):

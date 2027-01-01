@@ -35,7 +35,11 @@ SAME_STREET_KM = 1
 # Words that do not tell one place from another.
 FILLER = {"the", "at", "in", "of", "and", "on", "upon", "under", "flat", "apartment", "apartments", "student", "students", "accommodation", "house", "room", "rooms"}
 SHORT = {"st": "street", "rd": "road", "ave": "avenue", "ln": "lane", "dr": "drive", "cl": "close", "pl": "place", "sq": "square",
-         "cres": "crescent", "gdns": "gardens", "terr": "terrace"}
+         "cres": "crescent", "gdns": "gardens", "terr": "terrace",
+         "mediacity": "mediacityuk",
+         # Short names of counties.
+         "beds": "bedfordshire", "bucks": "buckinghamshire", "glos": "gloucestershire", "hants": "hampshire", "herts": "hertfordshire", "lancs": "lancashire", "leics": "leicestershire",
+         "lincs": "lincolnshire", "northants": "northamptonshire", "notts": "nottinghamshire", "oxon": "oxfordshire"}
 # What can stand between two places. Only the first line is always a border, the others can also be a part of one name.
 BETWEEN_PLACES = [re.compile(words, re.IGNORECASE) for words in (r"\s+and\s*/\s*or\s+|\s*/\s*|,?\s+or\s+", r",?\s+(?:and|&)\s+", r"\s*,\s*")]
 # How many places one search looks in.
@@ -48,6 +52,20 @@ OTHER_SIDE = 6
 RIVAL = 10
 # The first half of a postcode, like "M5" or "EC1A".
 DISTRICT = re.compile(r"[A-Z]{1,2}\d[A-Z\d]?", re.IGNORECASE)
+# The countries, as people write them behind a town, and how the map calls them. For the first ones any town will do. They are not
+# looked up, because the map knows a hamlet called Scotland.
+COUNTRIES = {"uk": "", "gb": "", "united kingdom": "", "great britain": "", "britain": "", "england": "England", "scotland": "Scotland", "wales": "Wales"}
+# The box of Great Britain, as west, north, east and south.
+BRITAIN = (-8.7, 60.9, 1.9, 49.8)
+# The kinds of places, the largest first. A county or a council area counts as a borough.
+KINDS = ["city", "town", "borough", "suburb", "quarter", "village"]
+# Some names have more words than people use, like Southend-on-Sea, Royal Tunbridge Wells or Camden Town. Bromley Common is another
+# place than Bromley.
+FULL_NAME = r"(?:(?:royal|city of|(?:london |royal )?borough of) )?{}(?: town|[ -](?:by|cum|de|in|le|next|on|super|under|upon)\b.*)?"
+# Cities that most people call by a short name. For the short name alone the map gives only smaller places.
+LONG = {"kingston": "Kingston upon Thames", "newcastle": "Newcastle upon Tyne", "southend": "Southend-on-Sea", "stoke": "Stoke-on-Trent"}
+# Addresses use old counties, like "Bromley, Kent". Those reach a bit further than the county of today, so its box grows by this many degrees.
+OLD_BORDER = 0.1
 # Each university with the postcode of its main address, and the town to look for homes in. England comes from the
 # government's register Get Information about Schools (December 2026, Open Government Licence). Wales, Scotland and the
 # campuses, like "University of Salford MediaCity": the address each university gives itself.
@@ -59,7 +77,7 @@ _last = 0.0
 
 # The telling words of a text, in their order. "15 Raymond St" gives ["raymond", "street"]: house numbers are mostly not in the data.
 def _words(text: str) -> list[str]:
-    words = re.findall(r"[a-z0-9]+", re.sub(r"['’]", "", text.lower()))
+    words = re.findall(r"[a-z0-9]+", re.sub(r"['’]", "", text.lower()).replace("media city", "mediacity"))
     return [word for word in (SHORT.get(word, word) for word in words if not word.isdigit()) if word not in FILLER]
 
 
@@ -76,6 +94,8 @@ def _key(name: str) -> frozenset[str]:
 with LIST.open(newline="") as file:
     UNIVERSITIES = {_key(row["name"]): row for row in csv.DictReader(file)}
 LONGEST = max(map(len, UNIVERSITIES))  # the most words in one of these names
+# The towns with a university. They are large, so agents list homes of the small towns around them under their name too.
+TOWNS = {row["town"] for row in UNIVERSITIES.values()}
 
 
 # The line of our list for a university or a campus: its name, postcode and town. None if the name is not on the list,
@@ -97,7 +117,10 @@ def universities_in(text: str) -> list[str]:
     return list(found)
 
 
-def _ask(text: str) -> list[dict]:
+# The answers of the map search for a text, in a box on the map, at most so many.
+def _ask(text: str, box: tuple[float, ...] = BRITAIN, most: int = 5) -> list[dict]:
+    west, north, east, south = box
+
     def fetch() -> list[dict]:
         global _last
         # One question at a time, with a pause, because this is a free service.
@@ -106,8 +129,7 @@ def _ask(text: str) -> list[dict]:
             time.sleep(max(0, _last + SECONDS_BETWEEN - time.monotonic()))
             _last = time.monotonic()
             try:
-                # The box around Great Britain.
-                reply = httpx.get(PHOTON, params={"q": text, "limit": 5, "lang": "en", "bbox": "-8.7,49.8,1.9,60.9"},
+                reply = httpx.get(PHOTON, params={"q": text, "limit": most, "lang": "en", "bbox": f"{west},{south},{east},{north}"},
                                   headers=HEADERS, timeout=10)
             except httpx.TransportError:
                 was_silent(PHOTON)
@@ -116,7 +138,7 @@ def _ask(text: str) -> list[dict]:
         return [one["properties"] | {"at": one["geometry"]["coordinates"]} for one in reply.json()["features"]]
 
     try:
-        return get_or_fetch("photon5:" + text.lower(), CACHE_TTL_SECONDS, fetch)
+        return get_or_fetch(f"photon{most}:{text.lower()}" + ("" if box == BRITAIN else f":{box}"), CACHE_TTL_SECONDS, fetch)
     except (httpx.HTTPError, KeyError, ValueError, RuntimeError):
         return []  # no answer is the same as not found: the home is shown without a pin
 
@@ -130,11 +152,17 @@ def _closest(lon: float, lat: float) -> list[dict]:
         return []
 
 
+# The first half of a postcode at the end of a text, like "M5" in "Salford M5". Empty if there is none, or if there are two places.
+def _half_of(place: str) -> str:
+    last = re.split(r"[\s,]+", place.strip())[-1].upper()
+    return last if DISTRICT.fullmatch(last) and not any(between.search(place) for between in BETWEEN_PLACES[:2]) else ""
+
+
 # The postcode a text is about. For the first half of one, like "M5", it is the postcode closest to the middle of that part.
 # Empty for anything else, like the name of a town.
 def _code_of(place: str) -> str:
-    codes, half = find_postcodes(place), place.strip().upper()
-    if codes or not DISTRICT.fullmatch(half):
+    codes, half = find_postcodes(place), _half_of(place)
+    if codes or not half:
         return codes[0] if codes else ""
     try:
         middle = get_or_fetch("district:" + half, CACHE_TTL_SECONDS,
@@ -142,6 +170,12 @@ def _code_of(place: str) -> str:
         return _closest(middle["longitude"], middle["latitude"])[0]["postcode"]
     except Exception:  # noqa: BLE001  it only looks like a postcode, or there was no answer
         return ""
+
+
+# The town in the data of a postcode, which calls it "bua" for built-up area. "Leeds (Leeds)" becomes "Leeds". A village may have none,
+# so its council area is used.
+def _built_up(found: dict) -> str:
+    return re.sub(r"\s*\(.*\)", "", found.get("bua") or found.get("admin_district") or "")
 
 
 # The town a postcode is in, like "Chester" for "CH1 3DN" or "CH1". Anything else is already a name.
@@ -154,8 +188,7 @@ def town_of(place: str) -> str:
                              lambda: get_json(f"https://api.postcodes.io/postcodes/{quote(code)}"))["result"]
     except Exception:  # noqa: BLE001  the caller says that the town was not found
         return ""
-    # "bua" is the built-up area, like "Leeds (Leeds)". A village may have none, so its council area is used.
-    return re.sub(r"\s*\(.*\)", "", found.get("bua") or found.get("admin_district") or "")
+    return _built_up(found)
 
 
 # The town to look for homes in, and whether the place is only a part of it: "Headingley" and "LS6 3AB" are parts of Leeds.
@@ -163,12 +196,15 @@ def town_around(place: str) -> tuple[str, bool]:
     if _code_of(place):
         town = town_of(place)
         return (town, True) if town else (place, False)
-    best = next(iter(_areas(_ask(place))), None)
+    best = next(iter(_areas(place)), None)
     if best is None:
         return place, False
-    city = best.get("city") or ""
-    part = bool(city) and not telling(best.get("name") or "") <= telling(city)
-    return (city, True) if part else (place.split(",")[0].strip(), False)
+    own, city = telling(_name_of(best)), best.get("city") or ""
+    # The map gives the council, and nobody lists homes under a name like Trafford. Then the nearest postcode knows the real town: for
+    # Sale that is Sale itself. A large town or one that they name themselves is fine.
+    if city and city not in TOWNS and not telling(city) <= telling(place):
+        city = _built_up(next(iter(_closest(*best["at"])), {})) or city
+    return (city, True) if city and not own <= telling(city) else (place.split(",")[0].strip(), False)
 
 
 # The spot of a postcode, or of the first half of one. None if the text names neither, or it does not exist.
@@ -178,7 +214,7 @@ def spot_of(place: str) -> PostcodeResult | None:
     if not isinstance(found, PostcodeResult):
         return None
     # "M5" stays "M5", because nobody typed the postcode in the middle of it.
-    return found if find_postcodes(place) else found.model_copy(update={"postcode": place.strip().upper()})
+    return found if find_postcodes(place) else found.model_copy(update={"postcode": _half_of(place)})
 
 
 # How far apart two points are, in kilometres. Good enough within Great Britain.
@@ -186,18 +222,96 @@ def km_between(one: PostcodeResult, other: PostcodeResult) -> float:
     return hypot((one.lon - other.lon) * 111.3 * cos(radians(one.lat)), (one.lat - other.lat) * 111.2)
 
 
-# The answers where someone can want to live, best first: a town, an area, a street or near a station.
-# Anything else is left out, because a shop can be called anything.
-# The middle of a council area can be far from the middle of its town: 4 km for Manchester.
-# So when the best answer is an area, the town of the same name inside it goes first.
-def _areas(answers: list[dict]) -> list[dict]:
-    answers = [one for one in answers if one.get("osm_key") in ("place", "boundary", "railway") or one.get("type") == "street"]
-    if not answers or not answers[0].get("extent"):
-        return answers
-    west, north, east, south = answers[0]["extent"]
-    towns = [one for one in answers[1:] if one.get("osm_key") == "place" and one.get("name") == answers[0].get("name")
-             and west <= one["at"][0] <= east and south <= one["at"][1] <= north]
-    return towns[:1] + answers
+# The name of an answer. A house mostly has none, so it is called after its street.
+def _name_of(found: dict) -> str:
+    return found.get("name") or found.get("street") or ""
+
+
+# The words of an answer that say what and where it is.
+def _all_words(found: dict) -> set[str]:
+    return telling(" ".join(str(found.get(key) or "") for key in ("name", "street", "district", "city", "county")))
+
+
+# Is this area larger than the circle in which we look for homes? Then it is a county, or as large as one.
+def _is_large(found: dict) -> bool:
+    west, north, east, south = found.get("extent") or (0, 0, 0, 0)
+    return min((east - west) * 111.3 * cos(radians(north)), (north - south) * 111.2) > 2 * MOST_KM
+
+
+# How large a place is that has this name: 0 is a city. Anything over the number of kinds has another name.
+def _size(found: dict, name: str) -> float:
+    kind, own = found.get("osm_value"), _name_of(found)
+    if kind not in KINDS and (found.get("type") in ("city", "county", "state") or _is_large(found)):
+        kind = "borough"
+    size = KINDS.index(kind) if kind in KINDS else len(KINDS)
+    if telling(own) == telling(name):
+        return size
+    # A street in the district that is called so shows where that is.
+    if telling(found.get("district") or "") == telling(name):
+        return len(KINDS)
+    # Chorlton-cum-Hardy in Manchester comes before a village that is called just Chorlton.
+    return max(size, KINDS.index("village") - 0.5) if re.fullmatch(FULL_NAME.format(re.escape(name)), own, re.IGNORECASE) else len(KINDS) + 1
+
+
+# Is this answer the place they mean? The map always gives its best guess. For "Manchester, Salford" that is Swinton (Manchester), a
+# station in Salford. So what stands before the comma must be the name. Some people turn it around, like "Leeds, Headingley".
+def _is_meant(found: dict, name: str) -> bool:
+    own, first, wanted = telling(_name_of(found)), telling(name.split(",")[0]), telling(name)
+    named = _size(found, name.split(",")[0].strip()) <= len(KINDS)
+    if not named and found.get("type") != "street":
+        turned = own <= wanted and first in (telling(found.get("city") or ""), telling(found.get("county") or ""))
+        # Without a comma it can also be a part of a longer name, but "north London" is not North Greenford in London.
+        named = turned or ("," not in name and (own <= first or first <= own))
+    return bool(first) and named and wanted <= _all_words(found)
+
+
+# What the map knows by this name where someone can want to live: a town, an area, a street or near a station. Anything else is left
+# out, because a shop, a farm or a single house can be called anything.
+# Many places share a name, and most people mean the largest. But the map named a hamlet in Cheshire before the town of Beeston. So the
+# largest comes first. The town also comes before its council area, whose middle can be far away: 4 km for Manchester.
+# Places outside of Great Britain come last, because our records do not know them. A street comes after a place of the same size.
+def _areas(name: str, box: tuple[float, ...] = BRITAIN) -> list[dict]:
+    first, _, behind = (part.strip() for part in name.rpartition(","))
+    behind = SHORT.get(behind.lower(), behind)
+    if telling(first) and behind and (found := _in_county(first, behind, box) or _near_town(first, behind)):
+        return found
+    if box == BRITAIN:
+        name = LONG.get(name.strip().lower(), name)
+    answers = [one for one in _ask(name, box, 20) if (one.get("osm_key") in ("place", "boundary", "railway") or one.get("type") == "street")
+               and not (one.get("name") and one.get("osm_value") in ("farm", "house", "isolated_dwelling")) and _is_meant(one, name)]
+    answers.sort(key=lambda one: (one.get("state") not in COUNTRIES.values(), _size(one, name.split(",")[0].strip()), one.get("type") == "street"))
+    return answers
+
+
+# "Newport, Shropshire" or "Newport, UK": the county or the country only says which Newport it is. The map often does not know such a
+# pair, because it has the name of the council there. So we look for the town inside the box around the county, and that proves where it is.
+def _in_county(name: str, behind: str, box: tuple[float, ...]) -> list[dict]:
+    country = COUNTRIES.get(behind.lower().replace(".", ""))
+    if country is not None:
+        return [one for one in _areas(name, box) if country in (one.get("state") or "")]
+    county = _areas(behind) if has_many_towns(behind) else []
+    # The name of a county can come first, and its outline only in a later answer.
+    outline = next((one["extent"] for one in county if one.get("extent")), None)
+    found: list[dict] = []
+    for more in (0, OLD_BORDER) if outline else ():
+        west, north, east, south = outline
+        found = [one for one in _areas(name, (west - more, north + more, east + more, south - more)) if _size(one, name.split(",")[0]) <= len(KINDS)]
+        # Kent also has a street called Bromley. So a street is only the answer if there is nothing else.
+        if found and found[0].get("type") != "street":
+            break
+    return found
+
+
+# "Beeston, Nottingham": the map knows this Beeston only by its council, Broxtowe. So we look for it close to the town behind the comma,
+# and that is then its town. It must be smaller, because "Poole, Bournemouth" are two towns.
+def _near_town(name: str, town: str) -> list[dict]:
+    middle = next(iter(_areas(town)), None)
+    if not middle or "," in name:
+        return []
+    lon, lat = middle["at"]
+    wide, high = MOST_KM / (111.3 * cos(radians(lat))), MOST_KM / 111.2
+    found = _areas(name, (lon - wide, lat + high, lon + wide, lat - high))
+    return [one | {"city": town} for one in found] if found and _size(middle, _name_of(middle)) < _size(found[0], name) <= len(KINDS) else []
 
 
 # The place, as its nearest postcode, or None if nothing found has the right name.
@@ -207,12 +321,7 @@ def find_place(name: str, town: str = "", near: PostcodeResult | None = None) ->
     if not wanted:
         return None
     matches: list[PostcodeResult] = []
-    for found in _ask(f"{name}, {town}") if town else _areas(_ask(name)):
-        words = telling(" ".join(str(found.get(key) or "") for key in ("name", "street", "district", "city", "county")))
-        # An area must match by its own name: "north London" is not North Greenford in London.
-        own = telling(found.get("name") or "")
-        if not wanted <= words or not (town or wanted <= own or own <= wanted):
-            continue
+    for found in [one for one in _ask(f"{name}, {town}") if wanted <= _all_words(one)] if town else _areas(name):
         lon, lat = found["at"]
         closest = _closest(lon, lat)
         if closest:
@@ -328,10 +437,10 @@ def each_place(where: str) -> list[str]:
 # Is this a whole county, like Kent? Then most of its towns are outside the circle in which we look for homes. The map service
 # calls an old county "other", and does not know the size of each one.
 def has_many_towns(place: str) -> bool:
-    best = {} if _code_of(place) else next(iter(_areas(_ask(place))), {})
-    box = best.get("extent")
-    large = not box or min((box[2] - box[0]) * 111.3 * cos(radians(box[1])), (box[1] - box[3]) * 111.2) > 2 * MOST_KM
-    return best.get("type") in ("county", "state", "other") and large
+    if place.lower().replace(".", "") in COUNTRIES:
+        return True
+    best = {} if _code_of(place) else next(iter(_areas(place)), {})
+    return best.get("type") in ("county", "state", "other") and (not best.get("extent") or _is_large(best))
 
 
 # The same place for the map. "postcode" is empty when it is the middle of a larger area.

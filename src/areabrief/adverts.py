@@ -393,9 +393,9 @@ def read_adverts(llm: ChatOpenAI, where: str) -> Read:
     return list(adverts.values()), sorted({site_of(url) for url in pages}), sorted({site_of(url) for url, homes in zip(pages, read, strict=True) if homes is None})
 
 
-# The homes in the lists of letting agents, in the same form as the rooms on student sites.
-# Homes for students only are left out for everyone else.
-def read_agents(where: str, centre: PostcodeResult | None, budget: float | None, bedrooms: float, student: bool) -> Read:
+# The homes in the lists of letting agents, in the same form as the rooms on student sites. "parts" are the parts of the town that were
+# named. Homes for students only are left out for everyone else.
+def read_agents(where: str, centre: PostcodeResult | None, budget: float | None, bedrooms: float, student: bool, parts: list[str]) -> Read:
     # Some sites answer with homes in other parts of the country: "Hull" can bring Solihull. The first half of a postcode tells
     # them apart at once, and the middle of such a part can be a bit further away than the home itself.
     def here(homes: list[LetHome]) -> list[LetHome]:
@@ -406,7 +406,7 @@ def read_agents(where: str, centre: PostcodeResult | None, budget: float | None,
 
     # If this town has nothing within the budget, what costs more shows how close it comes: up to twice as much, or else anything.
     for most, size in dict.fromkeys([(budget, bedrooms), (budget and 2 * budget, bedrooms), (None, 0)]):
-        homes, sites, silent = let_homes(where, most, size)
+        homes, sites, silent = let_homes(where, most, size, parts)
         if homes := here(homes):
             break
 
@@ -528,7 +528,10 @@ def read_places(llm: ChatOpenAI | None, where: str, budget: float | None, bedroo
         of = f" of {town}" if len(areas) > 1 else ""
         if student:
             sources[f"student housing sites{of}"] = partial(read_adverts, llm, town)
-        sources[f"lists of the letting agents{of}"] = partial(read_agents, town, centre, budget, bedrooms, student)
+        # A small town next to a city has a list of its own, so agents are asked for a part by its name too. A postcode has none.
+        parts = [own for place, area in areas.items() if area.near and area.town == town and not spot_of(place)
+                 for own in [name.strip() for name in place.split(",") if telling(name) != telling(town)][:1]]
+        sources[f"lists of the letting agents{of}"] = partial(read_agents, town, centre, budget, bedrooms, student, parts)
     every, sites, missing = read_all(sources)
     if unknown := " or ".join(place for place, area in areas.items() if area.centre is None):
         missing += f" I could not find {unknown} on the map, so homes may be missing here."

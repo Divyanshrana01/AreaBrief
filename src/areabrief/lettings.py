@@ -205,18 +205,20 @@ def _homes_of(agent: Agent, town: str, budget: float | None, bedrooms: float) ->
         return list({home.link: home for homes in pool.map(lambda number: first if number == 1 else later(number), numbers) for home in homes}.values())
 
 
-# The regular homes to rent in a town, from every agent that works there, the sites we read, and those that did not answer.
-# A few sites can also be asked for a budget and a size, so that the pages we open hold more homes that fit.
+# The regular homes to rent in a town, from every agent that works there, the sites we read, and those with a list that is missing.
+# A few sites can also be asked for a budget and a size, so that the pages we open hold more homes that fit. "parts" are places in or
+# next to this town. An agent for the whole country has lists for them too: the one for Leeds held none of the homes in Pudsey.
 # Raises RuntimeError if no site answers.
-def let_homes(town: str, budget: float | None = None, bedrooms: float = 0) -> tuple[list[LetHome], list[str], list[str]]:
-    asked = []
+def let_homes(town: str, budget: float | None = None, bedrooms: float = 0, parts: Iterable[str] = ()) -> tuple[list[LetHome], list[str], list[str]]:
+    asked = [(agent, part) for part in parts for agent in AGENTS if not agent.towns]
     for agent in AGENTS:
         # An official name can be longer, like "Kingston upon Hull", and a site only knows its own name for a town.
         name = next((one for one in agent.towns if telling(one) <= telling(town)), "") if agent.towns else town
         asked += [(agent, name)] if name else []
     with ContextThreadPoolExecutor(len(asked)) as pool:
         found = list(pool.map(lambda one: _homes_of(*one, budget, bedrooms), asked))
-    read = {agent.site: homes for (agent, _), homes in zip(asked, found, strict=True) if homes is not None}
+    read, silent = ({agent.site for (agent, _), homes in zip(asked, found, strict=True) if (homes is None) is missing} for missing in (False, True))
     if not read:
         raise RuntimeError("The websites of the letting agents did not answer. Try again.")
-    return [home for homes in read.values() for home in homes], sorted(read), sorted({agent.site for agent, _ in asked} - set(read))
+    # A home can stand in the list of the town and in that of a part.
+    return list({home.link: home for homes in found if homes for home in homes}.values()), sorted(read), sorted(silent)

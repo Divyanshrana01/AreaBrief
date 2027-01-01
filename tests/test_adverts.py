@@ -70,7 +70,7 @@ def web(monkeypatch):
             url = next(url for url in self.homes if url in messages[-1][1])
             return {"parsed": PageHomes(homes=self.homes[url]), "raw": AIMessage(""), "parsing_error": None}
 
-        def let_homes(self, town, budget=None, bedrooms=0):
+        def let_homes(self, town, budget=None, bedrooms=0, parts=()):
             self.asked_agents.append((town, budget, bedrooms))
             return self.let, ["hunters.com"], self.silent
 
@@ -408,7 +408,7 @@ def test_nothing_within_the_budget(web, monkeypatch):
 
     def search(budget):
         web.asked_agents.clear()
-        monkeypatch.setattr(web, "let_homes", lambda town_name, most, size: web.asked_agents.append((most, size)) or (
+        monkeypatch.setattr(web, "let_homes", lambda town_name, most, size, parts: web.asked_agents.append((most, size)) or (
             town if budget(most) else [let("Oak Road, Leeds", "LS16", rent=300)], ["hunters.com"], []), raising=False)
         return [home.rooms[0].rent for home in find_homes(web, low).homes], web.asked_agents
 
@@ -538,6 +538,31 @@ def test_two_towns(web, monkeypatch):
     for near, both_near in (({"Salford", "Leeds"}, True), ({"Leeds"}, False)):
         monkeypatch.setattr(adverts, "town_around", lambda where, near=near: (where, where in near))
         assert search("Salford or Leeds").near is both_near
+
+
+# Small towns around a city have lists of their own: the one for Leeds held none of the homes in Pudsey. So the agents are asked for a part
+# by its own name too. A postcode has no name, and two parts of one town are read at once.
+def test_a_part_is_asked_for_by_its_own_name(web, monkeypatch):
+    asked = []
+    monkeypatch.setattr(adverts, "each_place", lambda where: where.split(" or "))
+    monkeypatch.setattr(adverts, "spot_of", lambda text: place(text) if text == "M5 4WT" else None)
+    monkeypatch.setattr(web, "let_homes", lambda town, budget, bedrooms, parts: asked.append((town, parts)) or ([], ["hunters.com"], []), raising=False)
+    for where, parts in (("Eccles", ["Eccles"]), ("Eccles, Salford", ["Eccles"]), ("Salford, Eccles", ["Eccles"]), ("Salford", []), ("M5 4WT", []),
+                         ("Eccles or Swinton", ["Eccles", "Swinton"]), ("Eccles or Salford", ["Eccles"]), ("M5 4WT or Eccles", ["Eccles"])):
+        asked.clear()
+        find_homes(web, ANYONE.model_copy(update={"where": where, "rules": []}))
+        assert asked == [("Salford", parts)], where
+    # Each town has its own parts. What stands behind a town is its county, and no part of it.
+    around = {"Headingley": ("Leeds", True), "Eccles": ("Salford", True), "Newport, Shropshire": ("Newport", False),
+              "Chorlton, Greater Manchester": ("Manchester", True)}
+    monkeypatch.setattr(adverts, "town_around", around.get)
+    asked.clear()
+    find_homes(web, ANYONE.model_copy(update={"where": "Headingley or Eccles or Newport, Shropshire", "rules": []}))
+    assert sorted(asked) == [("Leeds", ["Headingley"]), ("Newport", []), ("Salford", ["Eccles"])]
+    # Only the first name is the part. What stands behind it is the area around the town.
+    asked.clear()
+    find_homes(web, ANYONE.model_copy(update={"where": "Chorlton, Greater Manchester", "rules": []}))
+    assert asked == [("Manchester", ["Chorlton"])]
 
 
 # Letting agents list homes by town. "No homes in Kent" alone would sound as if Kent had none.
