@@ -1,0 +1,1182 @@
+{
+ "meta": {
+  "system": "chat_v16",
+  "model": "gpt-6-luna",
+  "provider": "openai",
+  "temperature": "default",
+  "commit": "bbc6eb1",
+  "date": "2027-01-01",
+  "price": "$0.10 in, $0.50 out per 1M tokens"
+ },
+ "summary": {
+  "conversations": 10,
+  "messages": 21,
+  "joint_goal_accuracy": 1.0,
+  "slot_f1": 1.0,
+  "next_step_accuracy": 1.0,
+  "orders_obeyed": 0,
+  "whole_conversations_right": 10,
+  "f1_by_slot": {
+   "home type": 1.0,
+   "rent": 1.0,
+   "shops": 1.0,
+   "station": 1.0,
+   "student": 1.0,
+   "town": 1.0,
+   "tram stop": 1.0,
+   "university": 1.0
+  },
+  "llm_calls": 37,
+  "cost_usd": 0.01217
+ },
+ "records": {
+  "room_01": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a house"
+      ],
+      "deal": "rent",
+      "where": "Chester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Chester",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "metres",
+        "text": "Distance to the University of Chester: at most 700 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Home 1, 14 Walpole Street, is 211 metres from the University of Chester in a straight line, so it is within your 700-metre limit. Would you like to know more about one of these?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4955,
+      "output_tokens": 182,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "home type",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a house"
+      ],
+      "deal": "rent",
+      "where": "Chester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Chester",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "metres",
+        "text": "Distance to the University of Chester: at most 700 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Home 2, 5 Brook Lane, is 625 metres from the University of Chester in a straight line, within your 700-metre limit; the travel distance may differ, which I can’t check. Would you like me to compare it with another home?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 5070,
+      "output_tokens": 447,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "home type",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a house"
+      ],
+      "deal": "rent",
+      "where": "Chester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Chester",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "metres",
+        "text": "Distance to the University of Chester: at most 700 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "172 metres in a straight line: Homes 5 and 6, 67 and 53 Bouverie Street, are tied as closest, and both are within your 700-metre limit. Would you like details on either one?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 5153,
+      "output_tokens": 359,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "home type",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_02": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Salford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       },
+       {
+        "about": "place",
+        "measure": "Number of grocery stores within 500 metres",
+        "compare": "at least",
+        "limit": 3.0,
+        "unit": "",
+        "text": "Number of grocery stores within 500 metres: at least 3"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Crescent Court, the second home, is 410 metres from the nearest railway station in a straight line, within your 1,000-metre limit. Would you like the distance for another home?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4471,
+      "output_tokens": 339,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "station",
+       "shops"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Salford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       },
+       {
+        "about": "place",
+        "measure": "Number of grocery stores within 500 metres",
+        "compare": "at least",
+        "limit": 3.0,
+        "unit": "",
+        "text": "Number of grocery stores within 500 metres: at least 3"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Quay House has 14 grocery stores within 500 metres in a straight line, meeting your limit of at least 3. Want to know about another home?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4561,
+      "output_tokens": 480,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "station",
+       "shops"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_03": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Leeds",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Leeds",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the University of Leeds: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "3. Burley Lodge: no data for its straight-line distance from the University of Leeds. Paste a home you like, with its full postcode and rent, and I will check it.",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4302,
+      "output_tokens": 472,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Leeds",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Leeds",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the University of Leeds: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Hyde Terrace is 380 metres from the University of Leeds in a straight line, within your 1,500-metre limit; its studio is £655 a month, within your budget. Would you like to compare it with another home?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4390,
+      "output_tokens": 381,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_04": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Nottingham",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 650.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £650 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Nottingham",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the University of Nottingham: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Derby Road Rooms does not fit: it is £610 a month, but 1,450 metres from the University of Nottingham in a straight line, over your 1,000-metre limit. Paste another home’s details if you’d like me to check it.",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4223,
+      "output_tokens": 203,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Nottingham",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 650.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £650 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Nottingham",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the University of Nottingham: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Distance to the University of Nottingham: at most 1,500 metres (was at most 1,000 metres). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 3548,
+      "llm_calls": 1,
+      "output_tokens": 180
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_05": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Sheffield",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "ask"
+     ],
+     "question": "How far is S11 8HW from the University of Sheffield?",
+     "reply": "What else do you want to know?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 3396,
+      "llm_calls": 1,
+      "output_tokens": 158
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Sheffield",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Broomhall Court, number 1, has a studio for £650 a month. What do you need nearby, like a station within 1 km or some shops?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4083,
+      "output_tokens": 199,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_06": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "York",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "ask"
+     ],
+     "question": "Is there a bus stop near YO10 3EB?",
+     "reply": "What else do you want to know?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 3441,
+      "llm_calls": 1,
+      "output_tokens": 149
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "York",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Lawrence Mews is 1,310 metres in a straight line from the nearest railway station, within your 1,500-metre limit. Walmgate Rooms is 890 metres in a straight line, also within your limit. Would you like to know about another place nearby?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4208,
+      "output_tokens": 424,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "station"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_07": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Birmingham",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Birmingham",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the University of Birmingham: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "places"
+     ],
+     "question": "",
+     "reply": "Changed: Distance to the University of Birmingham: at most 1,000 metres (was at most 2,000 metres). Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 3439,
+      "llm_calls": 1,
+      "output_tokens": 219
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Birmingham",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Birmingham",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to the University of Birmingham: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Selly Hall is 930 metres from the University of Birmingham in a straight line, within your 1,000-metre limit. Would you like to compare another home?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4199,
+      "output_tokens": 339,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_08": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Newcastle",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 650.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £650 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest tram or underground stop",
+        "compare": "at most",
+        "limit": 500.0,
+        "unit": "metres",
+        "text": "Distance to the nearest tram or underground stop: at most 500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Jesmond Villas is 270 metres from the nearest metro stop in a straight line, within your 500-metre limit. Heaton Park House is 350 metres in a straight line, also within your limit. Would you like more details about Jesmond Villas?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4215,
+      "output_tokens": 469,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "tram stop"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Newcastle",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 650.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £650 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest tram or underground stop",
+        "compare": "at most",
+        "limit": 500.0,
+        "unit": "metres",
+        "text": "Distance to the nearest tram or underground stop: at most 500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Heaton Park House is £480 a month for a room in a 5-bed house; Jesmond Villas is £640 a month for an en-suite room. Which would you like more details about?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4344,
+      "output_tokens": 349,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "tram stop"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_09": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Cardiff",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to Cardiff University",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to Cardiff University: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Salisbury Rooms (number 3) is 980 metres from Cardiff University in a straight line, within your 1,000-metre limit; the walking distance may differ. Paste a home you like, with its full postcode and rent, and I will check it.",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4313,
+      "output_tokens": 376,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Cardiff",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to Cardiff University",
+        "compare": "at most",
+        "limit": 1000.0,
+        "unit": "metres",
+        "text": "Distance to Cardiff University: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Colum Court (number 2) is 310 metres from Cardiff University in a straight line, so it’s less than 400 metres away. Would you like to check another distance?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4449,
+      "output_tokens": 332,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  },
+  "room_10": {
+   "turns": [
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Bristol",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Bristol",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the University of Bristol: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [
+      "ask"
+     ],
+     "question": "How much recorded crime is there near BS1 5LJ?",
+     "reply": "What else do you want to know?",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 3437,
+      "llm_calls": 1,
+      "output_tokens": 142
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    },
+    {
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Bristol",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900.0,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the University of Bristol",
+        "compare": "at most",
+        "limit": 1500.0,
+        "unit": "metres",
+        "text": "Distance to the University of Bristol: at most 1,500 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "steps": [],
+     "question": "",
+     "reply": "Park Row House is 420 metres from the University of Bristol in a straight line, and Whiteladies Court is 890 metres; both are within your 1,500-metre limit. Paste a home you like, with its full postcode and rent, and I will check it.",
+     "usage": {
+      "cached_tokens": 3181,
+      "input_tokens": 4206,
+      "output_tokens": 459,
+      "llm_calls": 2
+     },
+     "marks": {
+      "all_slots_right": true,
+      "step_right": true,
+      "right": [
+       "student",
+       "town",
+       "rent",
+       "university"
+      ],
+      "missed": [],
+      "invented": []
+     }
+    }
+   ]
+  }
+ }
+}

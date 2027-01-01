@@ -13,6 +13,7 @@ from areabrief.graph import team
 from areabrief.graph.plan import Listing, Rule
 from areabrief.graph.team import Comparison, build_team, look_up_for, next_step
 from areabrief.schemas import ToolError
+from areabrief.tools.collisions import get_collisions
 
 # Where each fake place is, and how many shops it has.
 PLACES = {"LS6 3DS": 1, "L15 4HJ": 2, "M14 6WT": 3}
@@ -364,6 +365,11 @@ def test_why_a_figure_is_missing():
     prices = KNOWN.model_copy(update={"measure": "Median sale price of flats in 2025", "unit": "£"})
     assert reason({"get_sale_prices": lambda postcode_sector, years, property_type: Prices()}, prices) == "No records were found."
     assert reason({"nearby_groceries": lambda **where: ToolError(error="timeout")}, KNOWN) == "The look-up failed, so we have no figure."
+    # A year that we have no records of is no failure, and it must never become "0 collisions".
+    crashes = KNOWN.model_copy(update={"measure": "Road collisions within 500 metres in 2024 to 2026", "unit": ""})
+    assert reason({"get_collisions": get_collisions}, crashes) == "We have no records for 2026."
+    only_2026 = crashes.model_copy(update={"measure": "Road collisions within 500 metres in 2026"})
+    assert reason({"get_collisions": get_collisions}, only_2026) == "We have no records for 2026."
     # An agent that gives up on a look-up full of shops has not shown that there are none.
     gives_up = lambda messages, turn: good(messages, turn) if turn == 1 else report((1, "c2", "none"))
     assert reason({}, STORES, gives_up) == "We could not prove a figure for this."

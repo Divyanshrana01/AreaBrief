@@ -34,3 +34,16 @@ look-up. This test breaks every service that the website needs, one at a time, w
   - Case 22: one letting agent was down and its homes were missing, and nobody was told.
 - **One weakness that no mark caught:** in case 23 the answer was honest, but it took 34.5 seconds, because every look-up waited 5 seconds
   for the same dead database.
+
+## The second run, after the repairs (written on 2027-01-01)
+
+- **Score: 23 of 23** (`failures_v2`). Short failures that nobody felt: 8 of 8, before 7. Long ones with an honest answer: 15 of 15, before
+  12. No figure was invented (8 of 8). All 23 answers were read by hand as well, and the marks agree with what stands there.
+- **Seconds to an answer while something is broken:** 6.0 in the middle and 18.0 at worst. Before it was 7.1 and 34.5.
+- **What was repaired:**
+  - Without the place search, the council of a postcode decides whether a home is in the town. The page also says that homes may be missing.
+  - After a restart of the database, all its dead connections are replaced at once.
+  - A database that does not answer gets a rest of 10 seconds. Until then every look-up fails at once and nobody waits for it again.
+  - "I found no websites" is only said after a search that worked.
+  - A letting agent that did not answer is named on the page.
+- **What this does not show:** the set is known now. It shows that these repairs work, and nothing about failures that nobody thought of.

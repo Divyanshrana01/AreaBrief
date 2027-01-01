@@ -82,6 +82,27 @@ def test_year_filter(sample_db):
     assert [y.year for y in result.years] == [2023]
 
 
+# A year that we have no records of would look like a year without any crash: "0 in 2026" is a false figure, and good news.
+def test_a_year_without_records(sample_db):
+    result = collisions.get_collisions(1000, 1000, radius_m=100, years=[2026])
+    assert isinstance(result, ToolError) and "We have no records for 2026." in result.error
+    # If only some of the years are missing, the others still count, and the note says what is missing.
+    result = collisions.get_collisions(1000, 1000, radius_m=100, years=[2023, 2024, 2026])
+    assert result.total == 4 and result.note.startswith("We have no records for 2026.") and "straight-line" in result.note
+    assert "no records" not in collisions.get_collisions(1000, 1000, radius_m=100, years=[2023]).note
+
+
+# An AI can write the years as text, or not as years at all. The first still works, and the second is an error instead of a crash.
+def test_years_in_a_strange_form(sample_db):
+    assert collisions.get_collisions(1000, 1000, radius_m=100, years=["2024"]).total == 3
+    assert isinstance(collisions.get_collisions(1000, 1000, radius_m=100, years=["last year"]), ToolError)
+
+
+# No years at all means every year, like leaving the setting out.
+def test_an_empty_list_of_years(sample_db):
+    assert collisions.get_collisions(1000, 1000, radius_m=100, years=[]).total == 4
+
+
 # A bigger radius reaches the far point too.
 def test_bigger_radius(sample_db):
     result = collisions.get_collisions(1000, 1000, radius_m=250)

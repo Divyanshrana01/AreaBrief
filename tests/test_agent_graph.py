@@ -1,4 +1,5 @@
 # Tests for the agent, with a fake LLM and a fake tool, so nothing calls OpenAI.
+from datetime import date
 from unittest.mock import MagicMock
 
 import pytest
@@ -7,7 +8,7 @@ from langsmith import Client, tracing_context
 from pydantic import BaseModel
 
 from areabrief.graph import agent
-from areabrief.graph.agent import MAX_STEPS, route_after_agent
+from areabrief.graph.agent import MAX_STEPS, route_after_agent, year_note
 from areabrief.schemas import FieldBriefing, FieldFinding, ToolError
 from areabrief.toollog import ToolLog
 
@@ -132,6 +133,36 @@ def test_no_postcode_goes_straight_to_the_llm(monkeypatch):
     agent.build_graph(llm, log).invoke({"question": "Prices in CH1?"})
     assert log.calls == []
     assert [message.content for message in llm.seen[0][1:]] == ["Prices in CH1?"]
+
+
+# "Last year" depends on the day. The LLM may not know the date, so code tells it, and only if the question has such words.
+@pytest.mark.parametrize("asked", ["What did flats sell for near L1 8JQ last year", "crashes in the last 3 years", "this year?",
+                                   "prices over the last couple of years", "two years ago", "How were the past few years?"])
+def test_the_year_is_told(asked):
+    note = year_note(asked, date(2027, 1, 1))
+    assert "2027" in note and "last year was 2026" in note and "2021 to 2025" in note
+
+
+@pytest.mark.parametrize("asked", ["Prices in 2024 near CH1 2HU", "crimes in the last 12 months", "near the last one, yearly rent",
+                                   "What was the latest year when the median price was below £260,000?"])
+def test_the_year_is_not_told_without_need(asked):
+    assert year_note(asked, date(2027, 1, 1)) == ""
+
+
+# Both steps of the LLM get to know the year, and an honest "we have nothing for last year" is no invented number.
+def test_an_honest_answer_about_last_year(monkeypatch):
+    last_year = date.today().year - 1
+    honest, asked = answer(340000, f"We have no records for {last_year}. It was 340000 before."), []
+
+    def writer(llm, question, evidence, **settings):
+        asked.append(question)
+        return honest, {"llm_calls": 1, "input_tokens": 10, "output_tokens": 5}
+
+    monkeypatch.setattr(agent, "write_briefing", writer)
+    llm, log = FakeLLM(AIMessage(content="done")), ToolLog({"lookup_postcode": lookup_postcode})
+    state = agent.build_graph(llm, log).invoke({"question": "Prices near CH1 2HU last year?"})
+    assert state["briefing"].summary == honest.summary and not state.get("blocked")
+    assert len(asked) == 1 and all(f"last year was {last_year}" in text for text in (asked[0], llm.seen[0][1].content))
 
 
 # A full run: ask for a tool, read it, say done, write the answer, check it.

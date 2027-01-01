@@ -105,6 +105,37 @@ def test_messy_sector_input(sample_db):
     assert len(result.years) == 2
 
 
+# A year that we have no records of must not look like a year without sales. "Last year" is such a year each January.
+def test_a_year_without_records(sample_db):
+    result = sale_prices.get_sale_prices("AB1 2", years=[2026])
+    assert isinstance(result, ToolError)
+    assert result.error == "We have no records for 2026. Our records are for 2021 to 2025."
+    # If only some of the years are missing, the others still count.
+    result = sale_prices.get_sale_prices("AB1 2", years=[2026, 2025, 2020])
+    assert [y.year for y in result.years] == [2025]
+    assert result.note.startswith("We have no records for 2020, 2026. Our records are for 2021 to 2025. Standard market sales only")
+    # The same for a place with no sales at all, and for a place outside the records.
+    assert "no records for 2026" in sale_prices.get_sale_prices("ZZ9 9", years=[2025, 2026]).note
+    assert "no records for 2026" in sale_prices.get_sale_prices("EH1 1", years=[2025, 2026]).note
+
+
+# The note says nothing about years if all of them are there.
+def test_all_years_have_records(sample_db):
+    assert "no records" not in sale_prices.get_sale_prices("AB1 2", years=[2021, 2025]).note
+
+
+# An AI can write the years as text, or not as years at all. The first still works, and the second is an error instead of a crash.
+def test_years_in_a_strange_form(sample_db):
+    assert [y.year for y in sale_prices.get_sale_prices("AB1 2", years=["2024", 2025.0]).years] == [2024, 2025]
+    for strange in (["last year"], 2024, [None]):
+        assert isinstance(sale_prices.get_sale_prices("AB1 2", years=strange), ToolError)
+
+
+# No years at all means every year, like leaving the setting out.
+def test_an_empty_list_of_years(sample_db):
+    assert sale_prices.get_sale_prices("AB1 2", years=[]) == sale_prices.get_sale_prices("AB1 2")
+
+
 # A sector with no sales gives an empty list, not an error.
 def test_no_sales(sample_db):
     result = sale_prices.get_sale_prices("ZZ9 9")

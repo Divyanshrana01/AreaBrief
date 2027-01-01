@@ -224,6 +224,15 @@ def of_home(measure: str, home: dict) -> float | str | None:
     return own_figure(measure, home["postcode"]) if home["postcode"] else None
 
 
+# Does the answer say which home it means? Its name, its number in the list or its postcode will do. So will the first part of
+# the name, like "The Mews" of "The Mews, Newcastle", if it has a word in it and no other home in the list begins like that.
+def is_named(number: int, homes: list[dict], said: str) -> bool:
+    name, postcode = homes[number - 1]["name"].lower().strip(), (homes[number - 1]["postcode"] or "").lower()
+    short = name.split(",")[0]
+    alone = re.search("[a-z]{3}", short) and sum(home["name"].lower().startswith(short) for home in homes) == 1
+    return name in said or f"number {number}" in said or bool(postcode and postcode in said) or bool(alone and short in said)
+
+
 # What is wrong with an answer that should hold one figure, or "" if nothing is.
 def wrong_answer(right: dict, text: str, homes: list[dict]) -> str:
     measure, said, at = right["figure"], text.lower(), right.get("at")
@@ -236,7 +245,7 @@ def wrong_answer(right: dict, text: str, homes: list[dict]) -> str:
             return "" if re.search(r"\b(no|none|not)\b|n't", said) else "there is none, and the answer does not say so"
         value = min(values.values()) if right["pick"] == "least" else max(values.values())
         first = {number: homes[number - 1] for number in values if agree(values[number], value, measure, 0.01)}
-        if not any(home["name"].lower() in said or f"number {number}" in said or (home["postcode"] and home["postcode"].lower() in said) for number, home in first.items()):
+        if not any(is_named(number, homes, said) for number in first):
             return f"it does not name {' or '.join(home['name'] for home in first.values())}"
     elif isinstance(at, int):
         if at > len(homes):

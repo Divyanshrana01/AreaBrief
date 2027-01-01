@@ -9,6 +9,7 @@ import threading
 from collections import Counter
 from collections.abc import Callable
 from contextlib import nullcontext
+from datetime import date
 from functools import partial
 from math import prod
 from pathlib import Path
@@ -305,6 +306,18 @@ def is_gone(home: FoundHome, text: str) -> bool:
     return bool(places) and all(gone for fit, gone in places if fit == best)
 
 
+# The years in the words of an advert: "Sept 2025 - Sept 2026" names two, and so does "26/27".
+YEAR, YEARS_OF_STUDY = re.compile(r"\b20\d\d\b"), re.compile(r"\b(?:20)?([2-9]\d) ?[/-] ?(?:20)?([2-9]\d)\b")
+
+
+# Is the time over that this home is offered for? Student homes are let for one year of study, which ends with September.
+# shortcut: one year alone is taken for the start, so "Free from May 2026" counts until September 2027.
+def is_over(when: str, today: date) -> bool:
+    years = {int(year) for year in YEAR.findall(when)}
+    years |= {2000 + int(year) for pair in YEARS_OF_STUDY.findall(when) if int(pair[1]) == int(pair[0]) + 1 for year in pair}
+    return bool(years) and (max(years) + (len(years) == 1), 9) < (today.year, today.month)
+
+
 # Keep a copied home only if its building and its rent are really on the page, and the page does not say it is gone.
 def is_on(home: FoundHome, text: str) -> bool:
     return (home.rent in _pounds(text) and bool(telling(home.building)) and telling(home.building) <= telling(text)
@@ -366,11 +379,12 @@ def read_adverts(llm: ChatOpenAI, where: str) -> Read:
     adverts: dict[tuple, Advert] = {}
     for (url, text), homes in zip(pages.items(), read, strict=True):
         for home in homes or []:
-            if not is_on(home, text):
+            when = home.when[:60] if home.when in text else ""
+            if not is_on(home, text) or is_over(when, date.today()):
                 continue
             rent = rent_a_month(home)
             link = home.link if home.link in text and site_of(home.link) == site_of(url) else url
-            room = Room(what=home.what[:60], rent=rent, when=home.when[:60] if home.when in text else "", url=link)
+            room = Room(what=home.what[:60], rent=rent, when=when, url=link)
             building = site_of(url), frozenset(_marks(home.building))
             # The same room on two pages is one room.
             adverts.setdefault((building, room.what.lower(), rent),
@@ -597,7 +611,7 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
                 return None
             # A rent or a size that fits needs no words, because it is already shown.
             facts = [fact for fact in in_advert(first) if fact.result != "fits"] + [judge(number, rule, measured(rule, at)) for number, rule in quick]
-            return Home(name=first.home.building[:80], site=first.building[0], postcode=at.postcode if at else "", exact=exact, facts=facts,
+            return Home(name=first.home.building[:80].strip(), site=first.building[0], postcode=at.postcode if at else "", exact=exact, facts=facts,
                         centre=[at.lon, at.lat] if at else None, rooms=[one.room for one in rooms[:MOST_ROOMS]], type=type_of(first),
                         student=first.student), at
 

@@ -1,4 +1,6 @@
 # Tests for finding homes: on student housing sites, and in the lists of letting agents. The pages, the AI and the map search are all fake.
+from datetime import date
+
 import openai
 import pytest
 from langchain_core.messages import AIMessage
@@ -17,6 +19,7 @@ from areabrief.adverts import (
     find_homes,
     in_short,
     is_on,
+    is_over,
     one_rent_once,
     table_rents,
 )
@@ -109,6 +112,31 @@ def test_only_what_is_on_the_page_counts(web):
                       ROOM.model_copy(update={"link": "https://evil.example/pay", "when": "Call me now"})]
     rooms = find_homes(web, SALFORD).homes[0].rooms
     assert len(rooms) == 1 and rooms[0].url == URL and rooms[0].when == ""
+
+
+# The periods are from real pages. Student homes are let for one year of study. One that is over is an old advert.
+@pytest.mark.parametrize(("when", "over"), [
+    ("in Sept 2025 - Sept 2026", True), ("Book for September 2025", True), ("2025/26", True), ("Free for 25-26", True),
+    ("in Sept 2026 - Sept 2027", False), ("Available for 26/27 academic year", False), ("26-27 Accommodation Now Available!", False),
+    ("2027/28", False), ("Book now for 2026", False), ("Available from June 27", False), ("Be quick, almost gone", False), ("", False),
+    # These are days, and not years of study.
+    ("Free from 5 January 2026", False), ("Free from 25/08/2026", False), ("Free from 22-25 June", False)])
+def test_a_year_of_study_that_is_over(when, over):
+    assert is_over(when, date(2027, 1, 1)) == over
+
+
+# The year of study ends with September.
+def test_the_last_day_of_a_year_of_study():
+    for when in ("2026/27", "September 2026"):
+        assert [is_over(when, day) for day in (date(2027, 9, 30), date(2027, 10, 1))] == [False, True]
+
+
+def test_a_room_of_last_year_is_not_shown(web):
+    web.pages[0] = web.pages[0] | {"raw_content": TEXT + "\nRooms in Sept 2020 - Sept 2021, and for 2098/99"}
+    web.homes[URL] = [ROOM.model_copy(update={"when": "Sept 2020 - Sept 2021"}),
+                      ROOM.model_copy(update={"what": "Premium Studio", "rent": 302, "when": "2098/99"})]
+    found = find_homes(web, SALFORD.model_copy(update={"rules": [STATION]}))
+    assert [(room.what, room.when) for home in found.homes for room in home.rooms] == [("Premium Studio", "2098/99")]
 
 
 # The layouts of real pages. "Sold out" can stand in the row of a price or above it, next to homes that are still free.

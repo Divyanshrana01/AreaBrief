@@ -1,5 +1,11 @@
 # Pydantic checks that data has the right fields and types.
-from pydantic import BaseModel
+import re
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel
+
+# Words that an AI writes for the reader. The website has no long dashes, so they become commas.
+Prose = Annotated[str, AfterValidator(lambda text: re.sub(r"\s*\u2014\s*", ", ", text))]
 
 
 # What every tool returns when something goes wrong.
@@ -22,11 +28,11 @@ class Briefing(BaseModel):
     question: str
     postcodes: list[str]
     findings: list[Finding]
-    summary: str  # a short written answer built only from the findings
-    caveats: list[str]  # limits the reader must know, like "distance is straight-line"
+    summary: Prose  # a short written answer built only from the findings
+    caveats: list[Prose]  # limits the reader must know, like "distance is straight-line"
     refused: bool = False  # True when the agent should not answer, like "is this area safe?"
-    refusal_reason: str | None = None
-    clarification: str | None = None  # a question back to the user, like "which postcode in CH1?"
+    refusal_reason: Prose | None = None
+    clarification: Prose | None = None  # a question back to the user, like "which postcode in CH1?"
 
 
 # A finding that also names the exact field it came from, so code can check it.

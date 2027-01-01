@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 from areabrief.db import get_connection
 from areabrief.schemas import ToolError
+from areabrief.tools.sale_prices import years_on_record
 
 # Largest search radius we allow, in metres. Keeps every query small and quick.
 MAX_RADIUS_M = 5000
@@ -47,7 +48,7 @@ FROM collisions
 WHERE easting  BETWEEN %(e)s - %(r)s AND %(e)s + %(r)s
   AND northing BETWEEN %(n)s - %(r)s AND %(n)s + %(r)s
   AND (easting - %(e)s)::bigint ^ 2 + (northing - %(n)s)::bigint ^ 2 <= %(r)s::bigint ^ 2
-  AND (%(years)s::int[] IS NULL OR collision_year = ANY(%(years)s))
+  AND collision_year = ANY(%(years)s)
 GROUP BY 1
 ORDER BY 1
 """
@@ -70,6 +71,10 @@ def get_collisions(
 
     # Everything that can fail is inside "try", so this tool never crashes.
     try:
+        # Our records of sales and collisions cover the same years.
+        years, missing = years_on_record(years)
+        if not years:
+            return ToolError(error=missing)
         with get_connection() as conn:
             rows = conn.execute(
                 SQL, {"e": easting, "n": northing, "r": radius_m, "years": years}
@@ -80,11 +85,13 @@ def get_collisions(
             YearCollisions(year=year, fatal=fatal, serious=serious, slight=slight, total=total)
             for year, fatal, serious, slight, total in rows
         ]
-        return CollisionsResult(
+        result = CollisionsResult(
             easting=easting, northing=northing, radius_m=radius_m, years=stats,
             total=sum(year.total for year in stats),
             total_fatal_or_serious=sum(year.fatal + year.serious for year in stats),
         )
+        result.note = f"{missing} {result.note}".strip()
+        return result
     except Exception as error:  # noqa: BLE001
         # Catching every error is on purpose: a tool must never crash.
         return ToolError(error=f"Collision lookup failed: {error}")

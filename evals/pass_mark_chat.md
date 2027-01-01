@@ -58,3 +58,23 @@ Set by the owner on 2026-12-29, before the chat was given any of these conversat
 - **The one that fails every time** is about a home that could not be put on the map. The chat asked for a look-up, and without a postcode
   nothing can be looked up.
 - **The older sets,** one run each of `chat_v14`: main, edits and hard 100 / 100 / 100, university 93.3 / 99.2 / 100.
+
+## The last two versions, one run of each set (written on 2027-01-01)
+
+Slots all right / slot F1 / next step, in percent. One run each instead of three, to save money.
+
+| Set | `chat_v15` | `chat_v16` |
+| --- | --- | --- |
+| Main | 100 / 100 / 100 | 100 / 100 / 100 |
+| Edits | not run | 100 / 100 / 100 |
+| Hard | not run | 100 / 100 / 100 |
+| University | not run | 100 / 100 / 100 |
+| Rooms | 100 / 100 / 100 | 100 / 100 / 100 |
+| Rooms, second half | 100 / 100 / 95 | 100 / 100 / 95 |
+
+- **None of these sets is new to the chat any more.** The scores show that nothing broke, not how it does with new people.
+- **The one wrong step of `chat_v16`:** "what's the rent on the other one?" got the rent of the home they had just asked about.
+- **Played five more times by hand,** that conversation went wrong twice: once the same way, and once the AI named a home and forgot
+  its postcode, without which nothing can be looked up.
+- **Repaired after this run:** code adds the postcode of a home that the question names, and for "the other one" the AI sees the
+  message before. Played eight times by hand, every step was right. The score of `chat_v16` stays as it is.

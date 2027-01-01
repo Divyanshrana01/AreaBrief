@@ -22,7 +22,7 @@ from areabrief.fields import PROPERTY, _label, _numbers, _same, flatten
 from areabrief.graph.agent import MAX_TRIES, add_usage
 from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import OFFER, VERDICT, Listing, Rule, ask, ideas, tokens_used
-from areabrief.schemas import ToolError
+from areabrief.schemas import Prose, ToolError
 from areabrief.toollog import ToolCall, ToolLog
 from areabrief.tools import TEAM_TOOLS
 from areabrief.tools.groceries import MAX_RADIUS_M
@@ -112,7 +112,7 @@ class Report(BaseModel):
 
 # What the writer gives back.
 class Comparison(BaseModel):
-    summary: str
+    summary: Prose
 
 
 # One thing to measure, and where.
@@ -240,6 +240,10 @@ def has_crime_data(home: dict[str, Any]) -> bool:
 # Follow one pointer to its figure. Returns the proof, or a text saying what is wrong with the pointer.
 def prove(answer: Pointer, job: Job, home: dict[str, Any], log: ToolLog) -> Proof | str:
     call = log.get(answer.call_id)
+    # A count that misses an asked year must not be compared with a limit.
+    note = str(call and (call.result.get("note") or call.result.get("error")))
+    if missing := re.search(r"We have no records for [\d, ]+\.", note):
+        return Proof(missing[0])
     if answer.field == "none" or (call and not call.ok):
         return Proof(why_missing(call, job.postcode))
     if call is None:

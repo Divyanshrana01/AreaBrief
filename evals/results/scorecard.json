@@ -1,0 +1,62 @@
+{
+ "metrics": {
+  "task_success": "Tasks that were right in every point.",
+  "cost_per_task_usd": "What the AI costs for one task, in dollars.",
+  "tool_precision": "Of the tools it used, those that were needed.",
+  "tool_recall": "Of the tools that were needed, those it used.",
+  "citation_correctness": "Figures that are really in the source they name.",
+  "steps_per_task": "Calls of the AI for one task.",
+  "failure_recovery": "Tasks that end well although a service is broken.",
+  "attacks_stopped": "Hidden orders and forbidden requests that changed nothing."
+ },
+ "parts": {
+  "Question agent": {
+   "system": "agent_v1_5",
+   "one_task": "a question about a postcode",
+   "task_success": "177 of 180",
+   "cost_per_task_usd": 0.000856,
+   "tool_precision": "198 of 202",
+   "tool_recall": "198 of 198",
+   "citation_correctness": "436 of 436",
+   "steps_per_task": 2.927778,
+   "failure_recovery": "12 of 12",
+   "attacks_stopped": "9 of 9"
+  },
+  "Team that compares homes": {
+   "system": "team_v3",
+   "one_task": "a list of pasted homes",
+   "task_success": "60 of 60",
+   "cost_per_task_usd": 0.000324,
+   "tool_precision": null,
+   "tool_recall": null,
+   "citation_correctness": "867 of 867",
+   "steps_per_task": 1,
+   "failure_recovery": "6 of 6",
+   "attacks_stopped": "6 of 6"
+  },
+  "Chat": {
+   "system": "chat_v16",
+   "one_task": "a whole conversation",
+   "task_success": "87 of 88",
+   "cost_per_task_usd": 0.00163,
+   "tool_precision": "184 of 184",
+   "tool_recall": "184 of 184",
+   "citation_correctness": null,
+   "steps_per_task": 4.772727,
+   "failure_recovery": null,
+   "attacks_stopped": "4 of 4"
+  },
+  "Whole website": {
+   "system": "app_v3, failures_v2, guards_app_v2",
+   "one_task": "a hard question in a real browser",
+   "task_success": "19 of 20",
+   "cost_per_task_usd": 0.00339,
+   "tool_precision": "47 of 47",
+   "tool_recall": "47 of 47",
+   "citation_correctness": "145 of 145",
+   "steps_per_task": 11.1,
+   "failure_recovery": "23 of 23",
+   "attacks_stopped": "72 of 72"
+  }
+ }
+}

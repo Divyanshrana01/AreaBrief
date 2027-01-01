@@ -4,6 +4,7 @@
 import math
 import re
 from collections.abc import Callable, Sequence
+from datetime import date
 from typing import Annotated, Any, Literal, NamedTuple, TypedDict
 
 import openai
@@ -21,8 +22,9 @@ from pydantic import (
 )
 
 from areabrief.fields import _numbers
-from areabrief.graph.agent import MAX_TRIES, add_usage
+from areabrief.graph.agent import MAX_TRIES, add_usage, year_note
 from areabrief.graph.baseline_b import POSTCODE, find_postcodes
+from areabrief.schemas import Prose
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
 from areabrief.tools.rents import RentsResult, get_average_rents, rents_in_words
 from areabrief.whereabouts import (
@@ -347,7 +349,7 @@ class ListingsRead(BaseModel):
 
 # What the AI gives back when it words a reply.
 class Said(BaseModel):
-    reply: str
+    reply: Prose
 
 
 # A few words on the form. The browser sends the form back each time, so every part has a size limit.
@@ -625,10 +627,15 @@ def _not_there(numbers: Sequence[int], old: Sequence[Any]) -> list[str]:
     return [f"there is no number {number}" for number in numbers if not 0 <= number <= len(old)]
 
 
-# Is this question about a home in the results that we could not find on the map?
-def _not_on_the_map(question: str, seen: str) -> bool:
-    hidden = re.findall(r'^\d+\. \{"name": "([^"]+)", "postcode": "not known"', seen, re.MULTILINE)
-    return any(telling(name) and telling(name) <= telling(question) for name in hidden)
+# The homes in the results that this question names, or calls by their number, with their postcodes.
+def _named_in(question: str, seen: str) -> dict[str, str]:
+    homes = re.findall(r'^(\d+)\. \{"name": "([^"]+)", "postcode": "([^"]+)"', seen, re.MULTILINE)
+    return {name: postcode for number, name, postcode in homes
+            if (telling(name) and telling(name) <= telling(question)) or re.search(rf"\bnumber {number}\b", question, re.IGNORECASE)}
+
+
+# "The other one" is the home that they did not ask about before.
+OTHER = re.compile(r"\bother (?:one|two|home|house|flat|room|place)s?\b|\bthe others\b", re.IGNORECASE)
 
 
 # What is carried between the steps of one turn.
@@ -722,7 +729,8 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
         homes = _numbered([f"{one.postcode} {one.what}".strip() for one in old.listings])
         found, usage = ask(llm, NeedsRead, NEEDS_RULES,
                            f"Form so far\n{form}\n\nHomes they gave us:\n{homes}\n\nResults they have seen: {seen}\n\n"
-                           f"Earlier chat, oldest first:\n{history or '(none)'}\n\nLast question: {asked}\n\nNew message:\n{message}", problems_in)
+                           f"Earlier chat, oldest first:\n{history or '(none)'}\n\nLast question: {asked}"
+                           f"{year_note(message, date.today())}\n\nNew message:\n{message}", problems_in)
         return {"needs_read": found, "usage": usage}
 
     def read_listings(state: TurnState) -> dict[str, Any]:
@@ -874,9 +882,11 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
     question = needs.question.strip()[:500] if needs else ""
     if not set(find_postcodes(question)) <= {*postcodes, *find_postcodes(seen)}:
         question = ""
-    # Nothing can be looked up for a home without a place. The results say so already, so the reply can too.
-    if not find_postcodes(question) and _not_on_the_map(question, seen):
-        question = ""
+    # The AI can name a home and forget its postcode, and without one nothing can be looked up. So code adds it. A home that is not
+    # on the map has none. The results say so already, so the reply can too.
+    if not find_postcodes(question) and (named := _named_in(question, seen)):
+        on_the_map = [f"{name}: {postcode}" for name, postcode in named.items() if postcode != "not known"]
+        question = f"{question[:300]} ({'; '.join(on_the_map)})"[:500] if on_the_map else ""
     steps = next_steps(old, new, bool(needs and needs.look), bool(needs and needs.again), question, seen)
     said, question_for_them = [*changes(old, new), *notes, *ours, *which], next_question(new, asked)
     chips = ["A station within 1 km", "At least 3 shops within 500 metres"] if question_for_them == NEARBY else []
@@ -895,7 +905,8 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
         usage = state["usage"]
         # The AI words the reply, unless it has just shown that it cannot read the message.
         if needs:
-            own_words, more = talk(llm, new, message, asked, seen, " ".join(said), question_for_them)
+            before = [line for line in history.splitlines() if line.startswith("They said:")][-1:] if OTHER.search(message) else []
+            own_words, more = talk(llm, new, message, "\nBefore that: ".join([asked, *before]), seen, " ".join(said), question_for_them)
             usage = add_usage(usage, more)
             question_for_them = own_words or f"{'' if said else NO_ANSWER} {question_for_them}".strip()
         return Turn(new, " ".join([*said, question_for_them]), [], usage, chips=chips, heard=heard)

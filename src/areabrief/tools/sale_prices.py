@@ -8,9 +8,20 @@ from areabrief.schemas import ToolError
 
 # The years we loaded. Used when the caller gives no years.
 ALL_YEARS = [2021, 2022, 2023, 2024, 2025]
+
 # Postcode areas in Scotland and Northern Ireland, where this data has no sales.
 # shortcut: DG and TD cross the border and do have some sales, so an empty result there is not explained.
 OUTSIDE = re.compile(r"(AB|DD|EH|FK|G|HS|IV|KA|KW|KY|ML|PA|PH|ZE|BT)\d")
+
+
+# A year that we have no records of would look like a year without any sales or crashes.
+# So this gives the asked years that we do have, and a sentence about the others, which is empty if none is missing.
+def years_on_record(asked: list[int] | None) -> tuple[list[int], str]:
+    asked = {int(year) for year in asked or ALL_YEARS}
+    missing = sorted(asked - {*ALL_YEARS})
+    note = (f"We have no records for {', '.join(map(str, missing[:5]))}. "
+            f"Our records are for {ALL_YEARS[0]} to {ALL_YEARS[-1]}.") if missing else ""
+    return [year for year in ALL_YEARS if year in asked], note
 
 
 # Yearly stats for one postcode sector.
@@ -68,13 +79,14 @@ def get_sale_prices(
     F flat, O other, default all. England and Wales only."""
     # Tidy the input, so "ch1 2 " still matches "CH1 2" in the table.
     sector = postcode_sector.strip().upper()
-    if years is None:
-        years = ALL_YEARS
     if property_type is not None:
         property_type = property_type.strip().upper()
 
     # Everything that can fail is inside "try", so this tool never crashes.
     try:
+        years, missing = years_on_record(years)
+        if not years:
+            return ToolError(error=missing)
         with get_connection() as conn:
             rows = conn.execute(
                 SQL, {"sector": sector, "years": years, "ptype": property_type}
@@ -90,6 +102,7 @@ def get_sale_prices(
         if not stats and OUTSIDE.match(sector):
             result.note = ("We do not have this data: it covers England and Wales only. "
                            "It does not cover Scotland or Northern Ireland.")
+        result.note = f"{missing} {result.note}".strip()
         return result
     except Exception as error:  # noqa: BLE001
         # Catching every error is on purpose: a tool must never crash.

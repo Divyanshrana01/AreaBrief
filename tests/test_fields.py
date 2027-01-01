@@ -156,6 +156,15 @@ def test_claims_in_the_question_are_not_proof(log, question, summary):
     assert unproven_numbers(question, briefing(summary=summary), [], log)
 
 
+# A total says which years it counts. A year without records is not one of them, even if somebody asked for it.
+@pytest.mark.parametrize(("asked", "period"), [([2024, 2025, 2026], "2024 to 2025"), ([2025, 2026], "2025"),
+                                               ([2026, 2023, 2025], "2023, 2025"), ([], "2021 to 2025")])
+def test_a_total_names_only_the_years_it_counts(log, asked, period):
+    call = log.run("get_collisions", {"easting": 340494, "northing": 366521, "years": asked})
+    found = check(log, "total", 52, call_id=call.call_id)
+    assert found.passed and found.claim == f"Road collisions in {period} within 1000 m of CH1 2HU"
+
+
 # The user's own limits and settings may be repeated: budgets, rents, distances, periods and years.
 @pytest.mark.parametrize(("question", "summary"), [
     ("I can pay up to £230,000.", "Three are within your £230,000 limit."),

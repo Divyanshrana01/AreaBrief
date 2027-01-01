@@ -99,6 +99,17 @@ def test_the_right_one_of_all_homes():
     assert wrong_answer(cheap | {"within": [UNI, 100]}, "None of them is that close.", HOMES) == ""
 
 
+# "The Mews" is enough for "The Mews, Newcastle", as long as no other home in the list begins like that.
+def test_the_short_name_of_a_home():
+    homes = [home("Charlotte Mews, Newcastle ", "CH1 4HG", 563, 211, "fits"), home("The Mews, Newcastle ", "CH2 2AP", 640, 625, "fits")]
+    far = {"figure": UNI, "pick": "most"}
+    assert wrong_answer(far, "625 metres: The Mews is the furthest.", homes) == ""
+    assert "The Mews" in wrong_answer(far, "625 metres: Charlotte Mews is the furthest.", homes)
+    assert "The Mews" in wrong_answer(far, "625 metres: The Mews is the furthest.", [*homes, home("The Mews, Leeds", "CH1 4HG", 563, 211, "fits")])
+    # A house number alone is no name.
+    assert wrong_answer(far, "It is 625 metres away.", [homes[0], home("25, Mill Lane", "CH2 2AP", 640, 625, "fits")]) != ""
+
+
 # Every figure and every verdict on the screen is worked out again.
 def test_the_homes_on_the_screen():
     assert wrong_homes(HOMES, [RENT, NEAR]) == []

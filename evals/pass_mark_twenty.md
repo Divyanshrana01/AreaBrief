@@ -55,3 +55,16 @@ should also touch every component of our pipeline and then calculate the results
     form and on the map.
 - **Since `app_v3` the marks also check** that every home is within 15 km of the town, with a second source for where the town is, and
   they read the size of a home from its words, like "2 bedroom flat". Neither changes a mark of the first two runs.
+
+## The third run, `app_v3` (written on 2027-01-01)
+
+- **Score:** 19 of 20 questions, 48 of 49 steps. It was first marked 18 and 47, because one mark was wrong:
+  - Question 4: "655 metres: The Mews is closest to Northumbria University" is right, but the marks wanted the whole name,
+    "The Mews, Newcastle Upon Tyne". The part before the comma is enough now, if no other home in the list begins like that.
+    This changes nothing in the marks of the first two runs.
+- **One real fault:** question 9, "what did flats sell for near L1 8JQ last year". When it was written, last year was 2025. The run was
+  played on New Year's Day, so it was 2026, and we have no records of that year. The website said "No flat sale prices were recorded in
+  sector L1 8 in 2026", as if nothing had been sold. For road collisions it would even have been a false zero.
+- **Repaired after this run:** a year without records is named as missing, the newest year stands in for "last year", and code tells the
+  AI which year it is. Asked again by hand, the answers were right. The score of `app_v3` stays as it is.
+- **Found by reading, and not in the score:** rooms for "Sept 2025 - Sept 2026" were shown as a fit in January 2027. Now they are left out.

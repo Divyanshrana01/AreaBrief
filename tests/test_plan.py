@@ -18,6 +18,8 @@ from areabrief.graph.plan import (
     Said,
     Slots,
 )
+from areabrief.graph.team import Comparison
+from areabrief.schemas import Briefing
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=700, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most",
@@ -74,6 +76,17 @@ def listings(*found, remove=(), not_listings=()):
 def chat(*given):
     turn = plan.chat(*given)
     return turn.slots, f"{turn.reply} {turn.then}".strip(), turn.usage
+
+
+# "Last year" depends on the day, so code tells the AI which year it is. It stands before the message, because the user did not say it.
+def test_the_ai_knows_what_last_year_is():
+    told = {}
+    for message in ("Where flats sold for under 200k last year", "Where flats sold for under 200k in 2024"):
+        llm = FakeLLM([needs()])
+        plan.chat(llm, Slots(), message)
+        told[message[-4:]], own = llm.seen[NeedsRead][0].split("New message:\n")
+        assert own == message
+    assert "last year was" in told["year"] and "last year was" not in told["2024"]
 
 
 # A whole conversation: each message fills more of the hidden form, and results are fetched as soon as they can be.
@@ -255,24 +268,40 @@ def test_no_guess_where_a_student_studies():
     assert turn.slots.about_you == ["Student"]
 
 
-# Some adverts hide where the home is. Nothing can be looked up for such a home, so the question is not sent on, and the chat answers
-# itself: the results say that the postcode is not known. The note about the homes is the one that the app writes.
-def test_a_question_about_a_home_without_a_place():
+# Homes in Glasgow on the screen. The chat gets to know them from the note that the app writes. "question" is what the AI makes of the message.
+def asks(question: str, message: str = "is it close to the subway?") -> plan.Turn:
     homes = [Home(name=name, site="a.example", postcode=code, exact=True, centre=None, facts=[], rooms=[Room(what="Studio", rent=600, when="", url="")])
-             for name, code in (("Byres Road Studios", "G12 8TL"), ("Cessnock Street Rooms", ""), ("Student Rooms", ""))]
+             for name, code in (("Byres Road Studios", "G12 8TL"), ("Cessnock Street Rooms", ""), ("Student Rooms", ""), ("Dover Street", "G3 7BA"))]
     form = Slots(where="Glasgow")
     seen = in_short(HomesFound(homes=homes, fitting=2, left_out=0, cheapest=None, sites=[]), form)
+    words = Said(reply="We could not measure that.")
+    return plan.chat(FakeLLM([needs(question=question)], [listings(not_listings=["G51 1AP"])], [words]), form, message, "", seen)
 
-    def asks(question: str, message: str = "is it close to the subway?") -> plan.Turn:
-        words = Said(reply="We could not measure that.")
-        return plan.chat(FakeLLM([needs(question=question)], [listings(not_listings=["G51 1AP"])], [words]), form, message, "", seen)
 
+# The AI can name a home and forget its postcode. Nothing can be looked up without one, so code adds it from the results.
+@pytest.mark.parametrize(("question", "added"), [
+    ("How far is Byres Road Studios from the nearest underground stop?", "Byres Road Studios: G12 8TL"),
+    ("How far is number 4 from the nearest underground stop?", "Dover Street: G3 7BA"),
+    ("Which is closer to the underground, Dover Street or the Byres Road studios?", "Byres Road Studios: G12 8TL; Dover Street: G3 7BA"),
+    # The other home is not on the map, and that holds nothing back.
+    ("Which is closer to the underground, Dover Street or Cessnock Street Rooms?", "Dover Street: G3 7BA")])
+def test_the_postcode_of_a_named_home_is_added(question, added):
+    turn = asks(question)
+    assert (turn.steps, turn.question) == (["ask"], f"{question} ({added})")
+    # It must still fit into the next request, however long the question is.
+    assert len(asks(question + " Please" * 90).question) <= 500
+
+
+# Some adverts hide where the home is. Nothing can be looked up for such a home, so the question is not sent on, and the chat answers
+# itself: the results say that the postcode is not known.
+def test_a_question_about_a_home_without_a_place():
     turn = asks("How far is Cessnock Street Rooms from the nearest tram or underground stop?")
     assert turn.steps == [] and turn.question == "" and turn.reply == "We could not measure that."
     # Another home, another street, and the town itself. A name that says nothing, like "Student Rooms", holds nothing back.
     for question in ("How far is G12 8TL from the nearest tram or underground stop?", "What did flats in Argyle Street sell for?",
                      "How many crimes are recorded in Glasgow?"):
-        assert asks(question).steps == ["ask"], question
+        turn = asks(question)
+        assert (turn.steps, turn.question) == (["ask"], question)
     # They can tell us where it is.
     assert asks("How far is Cessnock Street Rooms, G51 1AP, from the nearest underground stop?", "it is at G51 1AP, how far is the subway?").steps == ["ask"]
 
@@ -598,6 +627,25 @@ def test_small_talk():
     turn = plan.chat(llm, FULL, "how much was it again?", "", seen)
     assert turn.reply == "LS6 3DS costs £675. Do you want to paste another home?" and turn.steps == []
     assert seen in llm.seen[Said][0]
+
+
+# The website has no long dashes, so those of an AI become commas. A range like 2023\u20132025 stays as it is.
+def test_no_long_dashes():
+    text, clean = "No data\u2014I could not \u2014 sorry, 2023\u20132025", "No data, I could not, sorry, 2023\u20132025"
+    answer = Briefing(question="q", postcodes=[], findings=[], summary=text, caveats=[text], refusal_reason=text, clarification=text)
+    assert {answer.summary, *answer.caveats, answer.refusal_reason, answer.clarification, Said(reply=text).reply, Comparison(summary=text).summary} == {clean}
+
+
+# "The other one" is the home that they did not ask about before, so the AI gets to see that message again. Nothing else changes.
+def test_the_other_one():
+    def told(message: str) -> str:
+        llm = FakeLLM([needs()], [], [Said(reply="Elvet Rooms.")])
+        plan.chat(llm, Slots(where="Durham"), message, "What else?", "", "They said: hi\nYou said: Hello.\nThey said: how far is Gilesgate House\nYou said: 400 metres.")
+        return llm.seen[Said][0]
+
+    for message in ("whats the rent on the other one?", "and the others?", "is the other flat cheaper"):
+        assert "They said: how far is Gilesgate House" in told(message) and "They said: hi" not in told(message)
+    assert "Gilesgate House" not in told("whats the rent on the first one?")
 
 
 # Its words are checked too. After two bad tries, code asks its own question.

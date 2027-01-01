@@ -8,7 +8,7 @@ from typing import Any
 from areabrief.citations import CitationCheck, _as_number
 from areabrief.schemas import Briefing, FieldBriefing, FieldFinding
 from areabrief.toollog import ToolCall, ToolLog
-from areabrief.tools.sale_prices import ALL_YEARS
+from areabrief.tools.sale_prices import years_on_record
 from areabrief.tools.stops import KINDS
 
 # A postcode or the start of one: "CH1", "CH1 2", "CH1 2HU". Its digits are not figures.
@@ -86,8 +86,8 @@ def _label(call: ToolCall, field: str, log: ToolLog) -> tuple[str, str | None, s
                 {int(month[:4]) for month in months})
 
     if call.tool == "get_collisions" and last in COLLISIONS:
-        # A total covers every year asked for, even a year with no collisions.
-        years = [year] if year else sorted(call.args.get("years") or ALL_YEARS)
+        # A total covers every year asked for that we have records of, even a year with no collisions.
+        years = [year] if year else years_on_record(call.args.get("years"))[0]
         in_a_row = years == list(range(years[0], years[-1] + 1))
         period = f"{years[0]} to {years[-1]}" if len(years) > 1 and in_a_row else ", ".join(map(str, years))
         return (f"{COLLISIONS[last]} in {period} within {result['radius_m']} m of {_place(call, log)}", None, set(years))

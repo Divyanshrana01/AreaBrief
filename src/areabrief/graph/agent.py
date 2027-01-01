@@ -1,5 +1,7 @@
 # The agent: code looks up the postcodes, then the LLM chooses which tools to run, reads the results,
 # and repeats until it has enough.
+import re
+from datetime import date
 from itertools import product
 from typing import Annotated, Any, Literal, TypedDict
 
@@ -21,6 +23,7 @@ from areabrief.graph.briefing import write_briefing
 from areabrief.schemas import Briefing, FieldBriefing
 from areabrief.toollog import ToolLog
 from areabrief.tools.distance import distance_to, places_in
+from areabrief.tools.sale_prices import ALL_YEARS
 
 # Most times the LLM may be asked for tools before it must stop and answer.
 # shortcut: 8 is a placeholder guess, pick the real number once the eval shows how many rounds tasks need.
@@ -125,6 +128,19 @@ say what is wrong and what to send: "We could not find YO99 9ZZ. Please send a f
 - A postcode look-up with status 404 means the postcode does not exist, so ask for another. Any other error \
 means the service did not answer, so say that and do not ask for a postcode.
 """
+
+
+# Words whose meaning depends on the day they are written, like "last year" or "the past few years".
+RELATIVE_YEARS = re.compile(r"\b(?:this|last|past|previous|recent) (?:\w+ ){0,3}?years?\b|\byears? ago\b", re.IGNORECASE)
+
+
+# Tells the LLM which year it is, because it does not always know, and which years can stand in for the ones we do not have yet.
+# Empty for a text without such words, so nothing changes for it.
+def year_note(text: str, today: date) -> str:
+    if not RELATIVE_YEARS.search(text):
+        return ""
+    return (f"\n\n(It is {today.year} now, so last year was {today.year - 1}. Our records of sales and collisions are for "
+            f"{ALL_YEARS[0]} to {ALL_YEARS[-1]}. Only if a year is missing, use the same number of years up to {ALL_YEARS[-1]} instead.)")
 
 
 # Adds up LLM calls and tokens across the nodes.
@@ -239,12 +255,15 @@ def build_graph(llm: ChatOpenAI, log: ToolLog):
     # so this saves a slow LLM call. The request looks like one from the LLM, so the tools node can run it.
     # The same goes for the distance to a university or a stop that the question names.
     def read_postcodes(state: AgentState) -> dict[str, Any]:
-        codes = find_postcodes(state["question"])
+        note = year_note(state["question"], date.today())
+        question = state["question"] + note + "\n(Say which year is missing.)" * bool(note)
+        codes = find_postcodes(question)
         requests = [{"name": "lookup_postcode", "args": {"postcode": postcode}, "id": f"postcode_{number}"}
                     for number, postcode in enumerate(codes, 1)]
         requests += [{"name": "distance_to", "args": {"postcode": postcode, "place": place}, "id": f"distance_{number}"}
-                     for number, (postcode, place) in enumerate(product(codes, places_in(state["question"])), 1)]
-        return {"messages": [HumanMessage(state["question"]),
+                     for number, (postcode, place) in enumerate(product(codes, places_in(question)), 1)]
+        return {"question": question,
+                "messages": [HumanMessage(question),
                              *([AIMessage("", tool_calls=requests)] if requests else [])]}
 
     # The LLM looks at the chat and either asks for tools or says it is done.
