@@ -577,15 +577,14 @@ async function findPlaces(box) {
   if (offer.length) return {then: "Student housing is only for students. If you are one, I can look there too.", chips: offer};
 }
 
-// The average rent in the adverts we can read. The official figure is shown below it at once, because opening the pages takes longer.
+// What homes usually cost in the adverts we can read. The official figure is shown below it at once, because opening the pages takes longer.
 async function advertRents(box, place, bedrooms) {
-  box.append(el("p", "Reading student adverts near " + place, "soft"));
-  const {text} = await readJson(await post("/rents", {place, bedrooms}));
-  // The answer is large. Where it comes from is small and below it.
-  const [answer, note] = text.split("\n");
-  box.replaceChildren(el("p", answer, "answer"));
-  if (note) box.append(el("p", note, "small soft"));
-  return text;
+  box.append(el("p", "Reading adverts for homes in " + place, "soft"));
+  const {texts, failed} = await readJson(await post("/rents", {place, bedrooms, slots}));
+  // Each answer is large. Where it comes from is small and below it.
+  box.replaceChildren(...texts.flatMap(text => text.split("\n").map((line, number) => el("p", line, number ? "small soft" : "answer"))));
+  if (failed) box.append(el("p", failed, "small soft"));
+  return texts.join("\n");
 }
 
 // A question about a place. The agent that answers questions looks it up, and code checks its figures.

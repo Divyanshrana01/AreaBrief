@@ -849,40 +849,101 @@ def test_another_town_is_left_out(web, monkeypatch):
     assert find_homes(web, SALFORD).homes[0].result == "not sure"
 
 
-# The average of the adverts themselves. Code does the sums, and says how many adverts it is based on.
-def test_average_of_the_adverts(web):
+# What homes usually cost is the middle rent: a few very dear homes pull a mean far up. Code does the sums, and says how many
+# adverts there are. Regular homes are for everyone, and need no AI.
+def test_the_usual_rents(web):
+    web.let = [let(f"{n} Mill Lane, Salford", rent=rent) for n, rent in enumerate((1000, 1400, 900))]
+    web.let += [let(f"{n} Oak Road, Salford", kind="house", bedrooms=3, rent=rent) for n, rent in enumerate((6000, 1200, 1100))]
+    # Here the rent is for each person, so it says nothing about a whole home.
+    web.let += [let(f"{n} Elm Road, Salford", kind="house", bedrooms=3, rent=500, student=True) for n in range(5)]
+    # One studio says nothing about studios. So it does not count, and its website is not named.
+    web.let += [let("9 Elm Road, Salford", kind="studio", bedrooms=0, rent=100)._replace(site="a.example")]
+    # The first line is the answer and nothing else, the lowest rent first, and "a month" is said once. The second says where it comes from.
+    usual = "£1,000 a month for a flat, £1,200 for a house\nThe middle of 6 homes in Salford: half cost less, half more. From hunters.com."
+    assert advert_rents(None, "Salford") == ([usual], "")
+    assert advert_rents(None, "Salford", 3)[0] == ["£1,200 a month for a house\nThe middle of 3 homes with 3 bedrooms in Salford: half cost less, half more. From hunters.com."]
+    assert web.asked_agents[-1] == ("Salford", None, 3)
+    # Homes of an unknown type are not named when there are enough of the others.
+    web.let += [let(f"{n} Ash Road, Salford", kind="", rent=5000) for n in range(3)]
+    assert advert_rents(None, "Salford")[0] == [usual]
+    # Too few of one type: then all whole homes together. A room is not a whole home, and too few homes say nothing.
+    web.let = [let(rent=700), let("5 Oak Road, Salford", kind="", rent=800), let("6 Oak Road, Salford", kind="house", rent=950)]
+    web.let += [let(f"Room {n}, 7 Oak Road, Salford", kind="room", bedrooms=1, rent=400) for n in range(2)]
+    assert advert_rents(None, "Salford")[0][0].startswith("£800 a month for a home\nThe middle of 3 homes in Salford")
+    web.let = [let(f"Room {n}, 7 Oak Road, Salford", kind="room", bedrooms=1, rent=400) for n in range(3)]
+    assert advert_rents(None, "Salford")[0][0].startswith("£400 a month for a room\n")
+    assert advert_rents(None, "Salford", 1)[0] == ["Too few adverts with 1 bedroom in Salford to say what is usual."]
+    web.let = [let(rent=700), let("5 Oak Road, Salford", kind="", rent=800)]
+    assert advert_rents(None, "Salford")[0] == ["Too few adverts in Salford to say what is usual."]
+
+
+# Students also get the rents of student housing, before the regular homes and not mixed with them.
+def test_the_usual_rents_for_a_student(web):
     web.pages[0] = web.pages[0] | {"raw_content": TEXT + " £200 £220" + 3 * " £180"}
     web.homes[URL] = [ROOM.model_copy(update={"what": f"Studio {rent}", "rent": rent}) for rent in (180, 200, 220)]
-    # The first line is the answer and nothing else. The second says where it comes from.
-    assert advert_rents(web, "Salford") == "£867 a month for a studio\nAverage of 3 student adverts in Salford, from truestudent.com."
-    assert "Too few student adverts" in advert_rents(web, "Salford", 2)
-    # The lowest rent comes first, and "a month" is said once.
-    web.homes[URL] += [ROOM.model_copy(update={"kind": "house", "what": f"House {n}", "rent": 180}) for n in range(3)]
-    answer, note = advert_rents(web, "Salford").split("\n")
-    assert answer == "£780 a month for a student house, £867 for a studio"
-    assert "6 student adverts" in note and "usually for each person" in note
-    web.homes[URL] = [ROOM]
-    assert advert_rents(web, "Salford") == "Too few student adverts in Salford for an average."
+    studios = "£867 a month for a studio\nThe middle of 3 student adverts in Salford: half cost less, half more. From truestudent.com."
+    assert advert_rents(web, "Salford")[0] == [studios]
+    web.let = [let(f"{n} Mill Lane, Salford", rent=1000) for n in range(3)]
+    texts = advert_rents(web, "Salford")[0]
+    assert len(texts) == 2 and texts[0] == studios and texts[1].startswith("£1,000 a month for a flat\nThe middle of 3 homes in Salford")
+    # A house for students from a letting agent is student housing too.
+    web.let += [let(f"{n} Elm Road, Salford", kind="house", bedrooms=3, rent=500, student=True) for n in range(3)]
+    answer, note = advert_rents(web, "Salford")[0][0].split("\n")
+    assert answer == "£500 a month for a student house, £867 for a studio"
+    assert "6 student adverts" in note and "From hunters.com, truestudent.com." in note and "usually for each person" in note
 
 
-# Someone who names a postcode wants the rents near it, not those of the whole town.
-def test_average_near_a_postcode(web, monkeypatch):
-    # 0.01 of a degree north is about 1.1 km. "Near" is at the postcode, "Far" is 1.7 km away.
-    monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("M6 5JT", 53.48 if "Near" in name else 53.495))
-    web.pages[0] = web.pages[0] | {"raw_content": TEXT + " £200 £220" + 3 * " £400" + " Near Court Far Court"}
-    near = [ROOM.model_copy(update={"building": "Near Court", "postcode": "", "what": f"Studio {rent}", "rent": rent}) for rent in (180, 200, 220)]
-    far = [ROOM.model_copy(update={"building": "Far Court", "postcode": "", "what": f"Big studio {n}", "rent": 400}) for n in range(3)]
-    at = place("M3 5JZ")
-    web.homes[URL] = near + far
-    text = advert_rents(web, "Salford", near=at)
-    assert text.startswith("£867 a month for a studio\n") and "3 student adverts within about 1 km of M3 5JZ" in text
+# An address in the list of a town can leave the name of the town out, or stand in the next one. The council says which.
+def test_the_usual_rents_of_one_town_only(web, monkeypatch):
+    monkeypatch.setattr(adverts, "find_street", lambda address, half, near: None if "Nowhere" in address else
+                        (place(half + " 1AA", council="Trafford" if "Hale" in address else "Salford"), False))
+    web.let = [let(rent=900), *[let(f"{n} Oak Road, Upton", "M6", rent=920) for n in range(3)], let("5 Nowhere", "M6", rent=5000),
+               *[let(f"{n} Elm Road, Hale", "WA15", rent=5000)._replace(site="a.example") for n in range(3)]]
+    assert advert_rents(None, "Salford")[0] == ["£920 a month for a flat\nThe middle of 4 homes in Salford: half cost less, half more. From hunters.com."]
+
+
+# Someone who names a postcode or a part of a town wants the rents near it, and not those of the whole town.
+def test_the_usual_rents_near_a_place(web, monkeypatch):
+    # 0.01 of a degree north is about 1.1 km, so these are 0.5, 1.7 and 9 km away.
+    monkeypatch.setattr(adverts, "lookup_postcode", lambda code: place(code, {"M5 1AA": 53.485, "M5 2AA": 53.495}.get(code, 53.56)))
+    monkeypatch.setattr(adverts, "centre_of", lambda where: place("M3 5JZ"))
+
+    def homes(street, code, rent):
+        return [let(f"{n} {street}, Salford", code, rent=rent) for n in range(3)]
+
+    close, further, away = homes("Mill Lane", "M5 1AA", 900), homes("Oak Road", "M5 2AA", 1000), homes("Elm Road", "M7 1AA", 1100)
+    web.let = close + further + away
+    assert advert_rents(None, "M3 5JZ")[0] == ["£900 a month for a flat\nThe middle of 3 homes within about 1 km of M3 5JZ: half cost less, half more. From hunters.com."]
     # Nothing close by: look a little further, and say how far.
-    web.homes[URL] = far
-    assert "within about 2 km of M3 5JZ" in advert_rents(web, "Salford", near=at)
-    # Too few near the postcode: say so first, then give the town.
-    monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: None)
-    text = advert_rents(web, "Salford", near=at)
-    assert text.startswith("Too few adverts near M3 5JZ. In all of Salford: £1,733 a month for a studio\n")
+    web.let = further + away
+    assert "within about 2 km of Ordsall:" in advert_rents(None, "Ordsall")[0][0]
+    # Too few near it. Then the answer is for the whole town, and says so at once.
+    web.let = away
+    assert advert_rents(None, "M3 5JZ")[0] == ["In all of Salford: £1,100 a month for a flat\nToo few adverts near M3 5JZ. The middle of 3 homes in Salford: half cost less, half more. From hunters.com."]
+    web.let = []
+    assert advert_rents(None, "M3 5JZ")[0] == ["Too few adverts in Salford to say what is usual."]
+
+
+# Two places have two answers. One average of both would be right for neither.
+def test_the_usual_rents_of_two_places(web, monkeypatch):
+    spots = {"Salford": place("M6 5JT"), "Leeds": place("LS1 4AP", 53.8, "Leeds")}
+    monkeypatch.setattr(adverts, "centre_of", spots.get)
+    monkeypatch.setattr(adverts, "town_around", lambda where: (where, False))
+    for look_up in ("lookup_postcode", "spot_of"):
+        monkeypatch.setattr(adverts, look_up, lambda code: place(code, 53.8, "Leeds") if code.startswith("LS") else place(code))
+    lists = {"Salford": [let(f"{n} Mill Lane, Salford", rent=900) for n in range(3)], "Leeds": [let(f"{n} Kirkgate, Leeds", "LS2 7DJ", rent=700) for n in range(3)]}
+    monkeypatch.setattr(web, "let_homes", lambda town, *more: (lists.get(town, []), ["hunters.com"], []), raising=False)
+    texts, missing = advert_rents(None, "Leeds or Salford")
+    assert [text.split("\n")[0] for text in texts] == ["Leeds: £700 a month for a flat", "Salford: £900 a month for a flat"] and missing == ""
+    # What is missing is said, and does not hide the other place.
+    texts, missing = advert_rents(None, "Leeds or Atlantis")
+    assert texts[0].startswith("Leeds: £700") and texts[1] == "Too few adverts in Atlantis to say what is usual." and "I could not find Atlantis" in missing
+    # Two parts of one town are read once.
+    asked = []
+    monkeypatch.setattr(adverts, "town_around", lambda where: ("Leeds", True))
+    monkeypatch.setattr(web, "let_homes", lambda town, *more: asked.append(town) or (lists[town], ["hunters.com"], []), raising=False)
+    monkeypatch.setattr(adverts, "centre_of", lambda where: spots["Leeds"])
+    assert [text.split(":")[0] for text in advert_rents(None, "Headingley or Armley")[0]] == ["Headingley", "Armley"] and asked == ["Leeds"]
 
 
 # Another advert for the same building may hold its postcode, even if that room does not fit.

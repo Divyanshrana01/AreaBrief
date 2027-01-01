@@ -18,6 +18,7 @@ from areabrief import api, fit
 from areabrief.adverts import Home, HomesFound, Room
 from areabrief.around import to_lon_lat
 from areabrief.fit import FitMap
+from areabrief.graph import plan
 from areabrief.graph.plan import Listing, NeedsRead, Rule
 from areabrief.graph.team import Fact
 from areabrief.homes import Link, PlacesToLook
@@ -676,6 +677,29 @@ def test_question_in_the_chat(visit, monkeypatch):
     expect(page.get_by_text("There were 5,073 recorded crimes.")).to_be_visible()
     page.get_by_text("Where each figure comes from").click()
     expect(page.get_by_text("Source: data.police.uk")).to_be_visible()
+
+
+# What homes usually cost in two places: each has its own answer above the official figure, and where it comes from is small.
+@pytest.mark.parametrize("width", (1280, 375))
+def test_usual_rents_of_two_places(visit, monkeypatch, width):
+    asked = []
+    texts = ["York: £1,012 a month for a flat\nThe middle of 24 homes in York: half cost less, half more. From a.example.", "Too few adverts in Atlantis to say what is usual."]
+    monkeypatch.setattr(api, "advert_rents", lambda llm, where, bedrooms: asked.append((llm, where, bedrooms)) or (texts, "I could not find Atlantis on the map."))
+    monkeypatch.setattr(plan, "rents_near", lambda where, bedrooms: "Official average for all of York: £1,105 a month.")
+    fake = pretend_ai(monkeypatch, needs=[needs(rents_in="York or Atlantis"), needs(about_you=["Student"]), needs(rents_in="York", rents_beds=1)], listings=[listings()] * 3)
+    page = visit("/listings", width=width)
+    send(page, "what do flats cost in York or Atlantis?")
+    expect(page.locator(".answer")).to_have_text(["York: £1,012 a month for a flat", "Too few adverts in Atlantis to say what is usual."])
+    note = page.get_by_text("The middle of 24 homes in York")
+    assert note.evaluate("one => parseFloat(getComputedStyle(one).fontSize)") < page.locator(".answer").first.evaluate("one => parseFloat(getComputedStyle(one).fontSize)")
+    expect(page.get_by_text("I could not find Atlantis on the map.")).to_be_visible()
+    assert note.bounding_box()["y"] < page.get_by_text("Official average for all of York").bounding_box()["y"] and fits_the_screen(page)
+    # Only a student needs the AI, because only the pages of student housing are in free text. The form tells the server.
+    send(page, "I'm a student")
+    expect(page.get_by_text("Got it: Student.")).to_be_visible()
+    send(page, "and for a 1 bed in York?")
+    expect(page.locator(".answer")).to_have_count(4)
+    assert asked == [(None, "York or Atlantis", None), (fake, "York", 1)]
 
 
 # Stands in for the agent when the question is how far a university is.

@@ -181,7 +181,7 @@ CHECK = {"listings": [{"postcode": "CH1 2HU", "rent": 700, "per": "month", "bedr
     ("/brief", {"question": "Is CH1 2HU quiet?"}, 1, 0),
     ("/check", CHECK, 1, 0),
     ("/homes", NEED, 2, 1),
-    ("/rents", {"place": "Chester"}, 2, 1),
+    ("/rents", {"place": "Chester", "slots": NEED}, 2, 1),
     ("/places", NEED, 0, 2),
 ])
 def test_every_paid_address_counts(monkeypatch, address, body, calls, searches):
@@ -199,7 +199,7 @@ def test_every_paid_address_counts(monkeypatch, address, body, calls, searches):
     ("/brief", {"question": "Is CH1 2HU quiet?"}, "dollars"),
     ("/homes", NEED, "dollars"),
     ("/homes", NEED, "searches"),
-    ("/rents", {"place": "Chester"}, "dollars"),
+    ("/rents", {"place": "Chester", "slots": NEED}, "dollars"),
     ("/places", NEED, "searches"),
 ])
 def test_the_visitor_reads_why(monkeypatch, address, body, what):

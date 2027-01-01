@@ -4,6 +4,7 @@ from test_plan import FULL, FakeLLM, listings, needs
 from areabrief.graph import plan
 from areabrief.graph.plan import Slots
 from areabrief.schemas import ToolError
+from areabrief.tools.postcode import PostcodeResult
 from areabrief.tools.rents import RentsResult, rents_in_words
 
 CHESTER = RentsResult(area="Cheshire West and Chester", month="November 2026", any_size=1018, one_bed=743, two_bed=939,
@@ -33,3 +34,13 @@ def test_no_average_rent_is_said_plainly(monkeypatch):
     monkeypatch.setattr(plan, "lookup_postcode", lambda code: ToolError(error="no"))
     monkeypatch.setattr(plan, "find_place", lambda name: None)
     assert plan.rents_near("CH1 3DN", None) == "I have no average rent for CH1 3DN."
+
+
+# Two places have two averages. Two parts of one town have one, which is said once.
+def test_the_average_rents_of_two_places(monkeypatch):
+    councils = {"Chester": "Cheshire West and Chester", "Hoole": "Cheshire West and Chester", "Leeds": "Leeds"}
+    monkeypatch.setattr(plan, "find_place", lambda name: PostcodeResult(postcode="", easting=1, northing=1, lat=53, lon=-2, local_authority=councils[name]))
+    monkeypatch.setattr(plan, "get_average_rents", lambda area: CHESTER.model_copy(update={"area": area}))
+    both = plan.rents_near("Chester or Leeds", 1)
+    assert both.count("£743 a month") == 2 and both.index("all of Cheshire West and Chester, 1 bedroom") < both.index("all of Leeds, 1 bedroom")
+    assert plan.rents_near("Chester or Hoole", None).count("£1,018") == 1

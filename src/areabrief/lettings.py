@@ -154,7 +154,7 @@ def _home(agent: Agent, found: dict[str, str], published: dict[str, str]) -> Let
                    monthly(rent) if each else rent, each, "for each person" if each else "is the lowest rent there" if found.get("lowest") else "", link)
 
 
-# The homes on one page of a list, and how many of its pages to open.
+# The homes on one page of a list, and how many pages the whole list has.
 def read_list(agent: Agent, page: str) -> tuple[list[LetHome], int]:
     text, published = _lines(page, agent.address), dict(PUBLISHED.findall(page))
     homes = [home for one in agent.form.finditer(text) if (home := _home(agent, one.groupdict(""), published))]
@@ -163,7 +163,7 @@ def read_list(agent: Agent, page: str) -> tuple[list[LetHome], int]:
     if rents and not homes:
         logger.warning("%s shows %d rents but I could read no home: all are taken, or its pages have a new form", agent.site, rents)
     total = next((int(number) for number in sum(TOTAL.findall(text), ()) if number), 0)
-    return homes, min(MOST_PAGES, max(1, ceil(total / rents))) if rents else 1
+    return homes, max(1, ceil(total / rents)) if rents else 1
 
 
 # All homes of one agent in a town, or None if its site did not answer.
@@ -177,7 +177,7 @@ def _homes_of(agent: Agent, town: str, budget: float | None, bedrooms: float) ->
             limits.take("pages", 1)
             return read_list(agent, get_page(url))
 
-        homes, pages = get_or_fetch("list:" + url, CACHE_TTL_SECONDS, fetch)
+        homes, pages = get_or_fetch("list2:" + url, CACHE_TTL_SECONDS, fetch)
         return (LetHome(*home) for home in homes), pages
 
     # The first page is needed, because it says how many there are. A later one that fails only costs the homes on it.
@@ -198,9 +198,11 @@ def _homes_of(agent: Agent, town: str, budget: float | None, bedrooms: float) ->
     except RuntimeError as error:
         logger.warning("%s is missing: %s", agent.site, error)
         return None
+    # Many sites begin with their dearest homes. So of a long list we open pages from its whole length: the middle one of each part.
+    numbers = sorted({ceil((part + 0.5) * pages / MOST_PAGES) for part in range(MOST_PAGES)})
     with ContextThreadPoolExecutor(AT_ONCE) as pool:
         # A list can move on while we read it, so a home can stand on two pages.
-        return list({home.link: home for homes in [first, *pool.map(later, range(2, pages + 1))] for home in homes}.values())
+        return list({home.link: home for homes in pool.map(lambda number: first if number == 1 else later(number), numbers) for home in homes}.values())
 
 
 # The regular homes to rent in a town, from every agent that works there, the sites we read, and those that did not answer.

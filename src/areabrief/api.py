@@ -355,21 +355,24 @@ def homes(slots: Slots) -> dict:
     return found.model_dump() | marks | {"read": True, "student": is_student(slots), "seen": in_short(found, slots), "fit": fit}
 
 
-# The average rent in the adverts we can read, for someone who asks what rents are like in a place.
+# What homes usually cost in the adverts we can read, for someone who asks what rents are like in a place. The form is only
+# needed to know if they are a student.
 class RentQuestion(BaseModel):
     place: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
-    bedrooms: int | None = None
+    bedrooms: Annotated[int, Field(ge=0, le=20)] | None = None
+    slots: Slots = Slots()
 
 
 @app.post("/rents")
 def rents(body: RentQuestion) -> dict:
-    town = town_of(body.place)
-    if not town:
+    if not any(town_of(place) for place in each_place(body.place)):
         raise HTTPException(422, f"I could not find which town {body.place} is in.")
     try:
-        return {"text": advert_rents(get_llm(max_retries=1), town, body.bedrooms, near=spot_of(body.place))}
+        # Only the pages of the student sites need an AI.
+        texts, failed = advert_rents(get_llm(max_retries=1) if is_student(body.slots) else None, body.place, body.bedrooms)
     except (openai.OpenAIError, RuntimeError) as error:
         raise sorry(error) from None
+    return {"texts": texts, "failed": failed}
 
 
 # Run the team once. Each scout's steps and each finished listing are reported as they happen.

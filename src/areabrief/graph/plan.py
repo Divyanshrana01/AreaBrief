@@ -28,7 +28,9 @@ from areabrief.schemas import Prose
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
 from areabrief.tools.rents import RentsResult, get_average_rents, rents_in_words
 from areabrief.whereabouts import (
+    MOST_PLACES,
     UNIVERSITIES,
+    each_place,
     find_place,
     listed,
     measured_to,
@@ -443,12 +445,15 @@ def ideas(code: str, covered: str) -> list[str]:
             if word not in covered.lower() and also.get(word, word) not in covered.lower()][:2]
 
 
-# The average rent for the council area of a place, in words. Plain code, because the figure must be exact.
-def rents_near(place: str, bedrooms: int | None) -> str:
-    codes = find_postcodes(place)
-    at = lookup_postcode(codes[0]) if codes else find_place(place)
-    found = get_average_rents(at.local_authority) if isinstance(at, PostcodeResult) else None
-    return rents_in_words(found, bedrooms) if isinstance(found, RentsResult) else f"I have no average rent for {place}."
+# The average rent for the council area of each place they name, in words. Plain code, because the figure must be exact.
+def rents_near(where: str, bedrooms: int | None) -> str:
+    def official(place: str) -> str:
+        codes = find_postcodes(place)
+        at = lookup_postcode(codes[0]) if codes else find_place(place)
+        found = get_average_rents(at.local_authority) if isinstance(at, PostcodeResult) else None
+        return rents_in_words(found, bedrooms) if isinstance(found, RentsResult) else f"I have no average rent for {place}."
+
+    return " ".join(dict.fromkeys(map(official, each_place(where)[:MOST_PLACES])))
 
 
 # The tokens one AI reply used.

@@ -13,6 +13,7 @@ from datetime import date
 from functools import partial
 from math import prod
 from pathlib import Path
+from statistics import median
 from types import SimpleNamespace
 from typing import Literal, NamedTuple
 
@@ -94,7 +95,7 @@ TYPE_GAP = {"right": 1, "not given": 1.1, "other": 1.25}
 CLOSE = 1.25
 PAGE_CHARS = 12_000
 CACHE_TTL_SECONDS = 24 * 60 * 60
-# How far to look around a postcode for its average rent, in kilometres. The first with enough adverts is used.
+# How far to look around a postcode for its usual rent, in kilometres. The first with enough adverts is used.
 NEAR_KM = (1, 2, 3)
 # Fewer adverts than this say nothing about what is usual.
 FEWEST_ADVERTS = 3
@@ -449,40 +450,32 @@ def where_is(building: tuple, adverts: list[Advert], where: str, centre: Postcod
     return find_place(home.building, where, near=centre) or (find_place(home.street, where, near=centre) if home.street else None), False
 
 
-# The average for each kind of home that has enough adverts, the lowest first, like "£592 a month for a student house".
-# Also a note on where it comes from. "place" is like "in Chester". Both are empty if no kind has enough.
-def averages(adverts: list[Advert], bedrooms: int | None, place: str, sites: list[str]) -> tuple[str, str]:
-    names = {"room": "a room", "studio": "a studio", "flat": "a flat", "house": "a student house"}
-    rents: dict[str, list[int]] = {}
+# What homes usually cost: the middle rent of each type that has enough adverts, the lowest first, like "£592 a month for a room".
+# The middle and not the mean, because a few very dear homes pull a mean far up. For houses in Manchester it was £2,315, and half
+# of them cost less than £1,250. Also a note on where it comes from. "place" is like "in Chester". Both are empty if there are too few.
+def middle_rents(adverts: list[Advert], bedrooms: int | None, place: str) -> tuple[str, str]:
+    groups: dict[str, list[Advert]] = {}
     for one in adverts:
         if bedrooms is None or (one.home.kind != "room" and one.home.bedrooms == bedrooms):
-            rents.setdefault(one.home.kind, []).append(one.room.rent)
-    rents = {kind: found for kind, found in rents.items() if len(found) >= FEWEST_ADVERTS}
-    if not rents:
+            groups.setdefault(one.home.kind, []).append(one)
+    enough = {kind: found for kind, found in groups.items() if kind and len(found) >= FEWEST_ADVERTS}
+    whole = [one for kind, found in groups.items() if kind != "room" for one in found]
+    if not enough and len(whole) >= FEWEST_ADVERTS:
+        enough = {"home": whole}
+    if not enough:
         return "", ""
-    means = sorted((round(sum(found) / len(found)), names[kind]) for kind, found in rents.items())
-    answer = ", ".join(f"£{mean:,}{'' if number else ' a month'} for {name}" for number, (mean, name) in enumerate(means))
-    note = f"Average of {sum(map(len, rents.values()))} student adverts {place}, from {', '.join(sites)}."
-    return answer, note + (" The house price is usually for each person." if "house" in rents else "")
+    counted = [one for found in enough.values() for one in found]
+    student = counted[0].student
+    names = {"house": "a student house"} if student else {}
+    rents = sorted((round(median(one.room.rent for one in found)), names.get(kind, f"a {kind}")) for kind, found in enough.items())
+    answer = ", ".join(f"£{rent:,}{'' if number else ' a month'} for {name}" for number, (rent, name) in enumerate(rents))
+    note = (f"The middle of {len(counted)} {'student adverts' if student else 'homes'}{of_size(bedrooms)} {place}: half cost less, half more. "
+            f"From {', '.join(sorted({one.building[0] for one in counted}))}.")
+    return answer, note + (" The house price is usually for each person." if student and "house" in enough else "")
 
 
-# The average rent in the adverts we can read. The first line is the answer, the second says where it comes from.
-# Code does the sums. "bedrooms" is None for every size.
-# With "near", only homes close to that postcode count. The whole town is used only if there are too few, and we say so.
-def advert_rents(llm: ChatOpenAI, where: str, bedrooms: int | None = None, near: PostcodeResult | None = None) -> str:
-    adverts, sites, _ = read_adverts(llm, where)
-    first = ""
-    if near:
-        spots = {building: where_is(building, adverts, where, near)[0] for building in {one.building for one in adverts}}
-        away = {building: km_between(at, near) for building, at in spots.items() if at}
-        for km in NEAR_KM:
-            close = [one for one in adverts if away.get(one.building, km + 1) <= km]
-            answer, note = averages(close, bedrooms, f"within about {km} km of {near.postcode}", sites)
-            if answer:
-                return f"{answer}\n{note}"
-        first = f"Too few adverts near {near.postcode}. In all of {where}: "
-    answer, note = averages([one for one in adverts if one.in_town], bedrooms, f"in {where}", sites)
-    return f"{first}{answer}\n{note}" if answer else f"Too few student adverts in {where} for an average."
+def of_size(bedrooms: int | None) -> str:
+    return f" with {bedrooms} bedroom{'s' * (bedrooms > 1)}" if bedrooms else ""
 
 
 # How far these figures are from what was asked for, as one factor. It is 1 if nothing is missed, and always more if something is,
@@ -524,29 +517,67 @@ class Area(NamedTuple):
     centre: PostcodeResult | None
 
 
-# Find homes for the form. Raises RuntimeError with the reason if nothing could be read.
-# Regular homes are for everyone, and students also get student housing. The type of home they want decides the order and not what
-# is shown, unless they rule a type out.
-def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
-    places = each_place(slots.where)
+# Read all adverts for the places they name: regular homes for everyone, and for students also student housing, which needs the AI.
+# Gives the places, the adverts, the websites we read, and what is missing, in words. Raises RuntimeError with the reason if
+# nothing could be read.
+def read_places(llm: ChatOpenAI | None, where: str, budget: float | None, bedrooms: float, student: bool) -> tuple[dict[str, Area], list[Advert], list[str], str]:
+    places = each_place(where)
     areas = {place: Area(*town_around(place), centre_of(place)) for place in places[:MOST_PLACES]}
-    student = is_student(slots)
-    # Letting agents have long lists, so ask only for homes within the budget and with enough bedrooms.
-    budget = min((rule.limit + 1 for rule in slots.rules if rule.about == "rent" and rule.compare in ("at most", "under")), default=None)
-    bedrooms = max((rule.limit + (rule.compare == "over") for rule in slots.rules if rule.about == "bedrooms" and rule.compare in ("at least", "over")), default=0)
     sources: dict[str, Callable[[], Read]] = {}
     for town, _, centre in areas.values():
         of = f" of {town}" if len(areas) > 1 else ""
         if student:
             sources[f"student housing sites{of}"] = partial(read_adverts, llm, town)
         sources[f"lists of the letting agents{of}"] = partial(read_agents, town, centre, budget, bedrooms, student)
-    every, sites, failed = read_all(sources)
+    every, sites, missing = read_all(sources)
     if unknown := " or ".join(place for place, area in areas.items() if area.centre is None):
-        failed += f" I could not find {unknown} on the map, so homes may be missing here."
+        missing += f" I could not find {unknown} on the map, so homes may be missing here."
     if wide := " or ".join(place for place in areas if has_many_towns(place)):
-        failed += f" Letting agents list homes by town, so name a town in {wide} to see more."
+        missing += f" Letting agents list homes by town, so name a town in {wide} to see more."
     if rest := " and ".join(places[MOST_PLACES:]):
-        failed += f" I look in {MOST_PLACES} places at a time, so I left out {rest}."
+        missing += f" I look in {MOST_PLACES} places at a time, so I left out {rest}."
+    return areas, every, sites, missing.strip()
+
+
+# What homes usually cost in each place they name, from the adverts we can read, and what is missing. The first line of a text is
+# the answer, and the second says where it comes from. "bedrooms" is None for every size. Students ("llm" is not None) get the rents
+# of student housing first, and then those of regular homes.
+def advert_rents(llm: ChatOpenAI | None, where: str, bedrooms: int | None = None) -> tuple[list[str], str]:
+    areas, every, _, missing = read_places(llm, where, None, bedrooms or 0, llm is not None)
+
+    def usual(adverts: list[Advert], place: str, area: Area) -> str:
+        name = next(iter(find_postcodes(place)), place)
+        unsure = list({one.building for one in adverts if area.near or not one.in_town})
+        with ContextThreadPoolExecutor(AT_ONCE) as pool:
+            spots = dict(zip(unsure, pool.map(lambda building: where_is(building, adverts, area.town, area.centre)[0], unsure), strict=True))
+        # Near a postcode or in one part of a town, only homes close to it count.
+        away = {building: km_between(at, area.centre) for building, at in spots.items() if at and area.near and area.centre}
+        for km in NEAR_KM:
+            answer, note = middle_rents([one for one in adverts if away.get(one.building, km + 1) <= km], bedrooms, f"within about {km} km of {name}")
+            if answer:
+                return f"{name + ': ' if len(areas) > 1 else ''}{answer}\n{note}"
+        # An address can leave its town out, or a list can hold homes of the next town. Then the council says which town it is.
+        here = [one for one in adverts if one.in_town or ((at := spots.get(one.building)) and telling(area.town) <= telling(at.local_authority))]
+        answer, note = middle_rents(here, bedrooms, f"in {area.town}")
+        if answer and area.near:
+            return f"In all of {area.town}: {answer}\nToo few adverts near {name}. {note}"
+        return answer and f"{name + ': ' if len(areas) > 1 else ''}{answer}\n{note}"
+
+    texts = []
+    for place, area in areas.items():
+        found = [usual([one for one in every if one.town == area.town and one.student == student], place, area) for student in (True, False)]
+        texts += list(filter(None, found)) or [f"Too few adverts{of_size(bedrooms)} in {area.town} to say what is usual."]
+    return texts, missing
+
+
+# Find homes for the form. Raises RuntimeError with the reason if nothing could be read.
+# Regular homes are for everyone, and students also get student housing. The type of home they want decides the order and not what
+# is shown, unless they rule a type out.
+def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
+    # Letting agents have long lists, so ask only for homes within the budget and with enough bedrooms.
+    budget = min((rule.limit + 1 for rule in slots.rules if rule.about == "rent" and rule.compare in ("at most", "under")), default=None)
+    bedrooms = max((rule.limit + (rule.compare == "over") for rule in slots.rules if rule.about == "bedrooms" and rule.compare in ("at least", "over")), default=0)
+    areas, every, sites, failed = read_places(llm, slots.where, budget, bedrooms, is_student(slots))
     # The lists of two towns can hold the same home. Then it belongs to the town that its page names. A home of a letting agent is
     # known by its link and not by its name, because we end an address after the name of the town.
     unique: dict[tuple, Advert] = {}
@@ -646,7 +677,7 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
     left = [one.room.rent for one in adverts if one.in_town and id(one.room) in bad]
     fitting = [home.type != "other" for home in good if home.result == "fits"]
     return HomesFound(homes=shown, fitting=sum(fitting), others=len(fitting) - sum(fitting), left_out=len(left), cheapest=min(left, default=None),
-                      sites=sites, wanted=" or ".join(sorted(wanted)), near=all(area.near for area in areas.values()), failed=failed.strip())
+                      sites=sites, wanted=" or ".join(sorted(wanted)), near=all(area.near for area in areas.values()), failed=failed)
 
 
 # How well a home fits, the best first: how close it is to what they asked for, and then how sure that is.

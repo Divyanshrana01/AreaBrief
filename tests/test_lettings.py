@@ -1,7 +1,9 @@
 # Tests for reading the lists of letting agents. The homes are made up, but each page has the same form as on the real site.
 import contextvars
 import json
+import re
 from collections import defaultdict
+from statistics import mean
 
 import pytest
 
@@ -238,13 +240,31 @@ def test_only_so_many_pages_a_day(web, monkeypatch):
         contextvars.copy_context().run(ann, "Norwich")
 
 
-# The first page says how many homes there are, so we open exactly as many pages as we need, but never too many.
-@pytest.mark.parametrize("total, pages", [(2, 1), (3, 2), (5, 3), (400, MOST_PAGES)])
+# The first page says how many homes there are, so we open exactly as many pages as we need.
+@pytest.mark.parametrize("total, pages", [(2, [1]), (3, [1, 2]), (5, [1, 2, 3]), (2 * MOST_PAGES, [1, 2, 3, 4, 5, 6]), (2 * MOST_PAGES + 1, [1, 2, 3, 5, 6, 7])])
 def test_the_number_of_pages(web, total, pages):
     web.pages["hunters.com"] = HUNTERS.replace("2 of 2 results", f"2 of {total} results")
     homes = let_homes("Norwich")[0]
-    assert sorted(web.asked) == [f"https://www.hunters.com/search-results/for-letting/in-norwich/page-{number}/" for number in range(1, pages + 1)]
+    assert sorted(web.asked) == [f"https://www.hunters.com/search-results/for-letting/in-norwich/page-{number}/" for number in pages]
     assert len(homes) == 2  # the same homes on every page count once
+
+
+# Many sites begin with their dearest homes. Of a long list we open pages from its whole length, and never too many. Then cheap homes
+# are found too, and the average is nearly right.
+def test_a_long_list_is_read_evenly(web, monkeypatch):
+    rents = [3000 - 25 * number for number in range(96)]  # 48 pages with two homes each, the dearest first
+
+    def get(url):
+        web.get(url)
+        number = int(re.search(r"page-(\d+)", url)[1])
+        dear, cheap = rents[2 * number - 2:2 * number]
+        page = HUNTERS.replace("2 of 2 results", "2 of 96 results").replace("£1,200", f"£{dear:,}").replace("£650", f"£{cheap:,}")
+        return page.replace("salford-m5/1/", f"salford-m5/{number}1/").replace("m7/2/", f"m7/{number}2/")
+
+    monkeypatch.setattr(lettings, "get_page", get)
+    read = [home.rent for home in let_homes("Norwich")[0]]
+    assert len(web.asked) == MOST_PAGES + 1 and len(read) == 2 * MOST_PAGES
+    assert abs(mean(read) - mean(rents)) < 50 and min(read) < 1000 and max(read) > 2500
 
 
 # One site that is down must not hide the homes of the others. Only when no site answers there is nothing to show.

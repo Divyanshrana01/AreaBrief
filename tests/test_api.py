@@ -93,7 +93,7 @@ def test_health_of_the_real_database(our_data):
     ("/chat", {"message": "a flat in Chester"}),
     ("/brief", {"question": "Is CH1 2HU quiet?"}),
     ("/homes", {"where": "Chester", "deal": "rent", "about_you": ["student"]}),
-    ("/rents", {"place": "Chester"}),
+    ("/rents", {"place": "Chester", "slots": {"about_you": ["student"]}}),
 ])
 def test_no_openai_key(monkeypatch, address, body):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
@@ -158,7 +158,7 @@ def test_strange_input_never_crashes(monkeypatch, others_know_nothing, address):
     rules = [RULE, {"about": "place", "measure": "Distance to the nearest railway station", "compare": "at most", "limit": 900, "unit": "metres"}]
     form = {"about_you": ["Student"], "deal": "rent", "where": "Chester", "rules": rules, "listings": [LISTING], "cannot_check": ["pets"], "ours": [1]}
     good = {"/chat": {"message": "a flat in Chester", "slots": form, "asked": "x", "seen": "y", "history": "z"}, "/brief": {"question": "Is LS6 3DS quiet?"},
-            "/rents": {"place": "Chester", "bedrooms": 1}, "/check": {"listings": [LISTING], "rules": rules}}.get(address, form)
+            "/rents": {"place": "Chester", "bedrooms": 1, "slots": form}, "/check": {"listings": [LISTING], "rules": rules}}.get(address, form)
 
     # Every body that has one field of this one replaced.
     def spoiled(value, new):
@@ -497,9 +497,13 @@ def test_homes(monkeypatch):
 
 
 def test_rents(monkeypatch):
-    monkeypatch.setattr(api, "get_llm", lambda **settings: None)
-    monkeypatch.setattr(api, "town_of", lambda place: "Chester" if place == "CH1 3DN" else "")
-    monkeypatch.setattr(api, "advert_rents", lambda llm, town, bedrooms, near: f"{town} {bedrooms} {near}")
-    monkeypatch.setattr(api, "spot_of", lambda place: "spot" if place == "CH1 3DN" else None)
-    assert client.post("/rents", json={"place": "CH1 3DN", "bedrooms": 1}).json() == {"text": "Chester 1 spot"}
-    assert client.post("/rents", json={"place": "ZZ1 1ZZ"}).status_code == 422
+    monkeypatch.setattr(api, "get_llm", lambda **settings: "the AI")
+    monkeypatch.setattr(api, "town_of", lambda place: "" if place == "ZZ1 1ZZ" else "Chester")
+    monkeypatch.setattr(api, "advert_rents", lambda llm, place, bedrooms: ([f"{llm} {place} {bedrooms}"], "No Atlantis."))
+    # Only the pages for students need the AI.
+    assert client.post("/rents", json={"place": "CH1 3DN", "bedrooms": 1}).json() == {"texts": ["None CH1 3DN 1"], "failed": "No Atlantis."}
+    assert client.post("/rents", json={"place": "Chester", "slots": {"about_you": ["Student"]}}).json()["texts"] == ["the AI Chester None"]
+    # One postcode that does not exist does not hide the other place.
+    assert client.post("/rents", json={"place": "ZZ1 1ZZ or Chester"}).status_code == 200
+    for wrong in ({"place": "ZZ1 1ZZ"}, {"place": "Chester", "bedrooms": -1}, {"place": "Chester", "bedrooms": 10**30}):
+        assert client.post("/rents", json=wrong).status_code == 422
