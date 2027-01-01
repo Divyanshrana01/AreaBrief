@@ -605,7 +605,7 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
         listing = SimpleNamespace(rent=one.room.rent, price=None, bedrooms=one.home.bedrooms)
         return [judge(number, rule, from_listing(rule, listing)) for number, rule in enumerate(slots.rules, 1) if rule.about in ("rent", "bedrooms")]
 
-    # Is it where they want to live?
+    # Is it where they want to live? "in_town" says that a page names the town of this area.
     def is_here(one: Advert, at: PostcodeResult | None, in_town: bool, area: Area) -> bool:
         town, near, centre = area
         # Without a place on the map, the page itself must name the town. That does not show it is near a postcode.
@@ -641,7 +641,7 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
             first, named = rooms[0], [one for one in rooms if one.in_town]
             town, _, centre = next(area for area in areas.values() if area.town == (named or rooms)[0].town)
             at, exact = where_is(first.building, adverts, town, centre)
-            if not any(is_here(first, at, bool(named), area) for area in areas.values()):
+            if not any(is_here(first, at, any(one.town == area.town for one in named), area) for area in areas.values()):
                 return None
             # A rent or a size that fits needs no words, because it is already shown.
             facts = [fact for fact in in_advert(first) if fact.result != "fits"] + [judge(number, rule, measured(rule, at)) for number, rule in quick]

@@ -540,6 +540,20 @@ def test_two_towns(web, monkeypatch):
         assert search("Salford or Leeds").near is both_near
 
 
+# A home without a place on the map counts only for its own town. "Headingley or York" once showed homes from all over Leeds as a fit:
+# the search for York accepts a home whose address names its town, and nobody asked which town that was.
+def test_a_home_without_a_place_counts_for_its_own_town(web, monkeypatch):
+    monkeypatch.setattr(adverts, "centre_of", {"Headingley": place("LS6 3AB", 53.82, "Leeds"), "York": place("YO1 7HH", 53.96, "York")}.get)
+    monkeypatch.setattr(adverts, "town_around", {"Headingley": ("Leeds", True), "York": ("York", False)}.get)
+    monkeypatch.setattr(adverts, "spot_of", lambda text: None)
+    lists = {"Leeds": [let("King Lane, Leeds", "LS17")], "York": [let("Stockton Lane, York", "YO31")]}
+    monkeypatch.setattr(web, "let_homes", lambda town, *more: (lists[town], ["hunters.com"], []), raising=False)
+    for where in ("Headingley or York", "York or Headingley"):
+        found = find_homes(web, ANYONE.model_copy(update={"where": where, "rules": [RENT]}))
+        assert [home.name for home in found.homes] == ["Stockton Lane, York"], where
+
+
+
 # Small towns around a city have lists of their own: the one for Leeds held none of the homes in Pudsey. So the agents are asked for a part
 # by its own name too. A postcode has no name, and two parts of one town are read at once.
 def test_a_part_is_asked_for_by_its_own_name(web, monkeypatch):
