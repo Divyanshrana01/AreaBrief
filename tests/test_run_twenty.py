@@ -22,6 +22,8 @@ from run_twenty import (
     functions,
     lookup_for,
     mark,
+    middles,
+    too_far,
     tools,
     wrong_answer,
     wrong_homes,
@@ -105,6 +107,35 @@ def test_the_homes_on_the_screen():
     # The rent is over the budget, so it cannot fit.
     [verdict] = wrong_homes([home("14 Walpole Street", "CH1 4HG", 900, 211, "fits")], [RENT, NEAR])
     assert "misses" in verdict
+
+
+# A size that fits is not in the list of facts, because it is in the words of the home already, like "2 bedroom flat".
+def test_the_size_is_in_the_words():
+    beds = Rule(about="bedrooms", measure="Bedrooms", compare="at least", limit=2, unit="").model_dump()
+
+    def wrong(what: str, result: str = "fits") -> list[str]:
+        return wrong_homes([{"name": "Elm Road", "postcode": "CH1 4HG", "rooms": [{"rent": 600, "what": what}], "facts": [], "result": result}], [RENT, beds])
+
+    assert wrong("2 bedroom flat") == wrong("3 bedroom house") == wrong("1 bedroom flat", "misses") == wrong("Studio", "misses") == []
+    assert "misses" in wrong("1 bedroom flat")[0] and "misses" in wrong("Studio")[0] and "not sure" in wrong("Flat")[0]
+    # Eleven people live in this house, but the advert is for one room.
+    assert "not sure" in wrong("Room in 11 bedroom house")[0]
+
+
+# A home must be near the place they asked for. Where that is comes from a second source, the national list of place names.
+def test_the_homes_are_near_the_town(monkeypatch):
+    found = [{"name_1": name, "local_type": kind, "latitude": lat, "longitude": lon} for name, kind, lat, lon in (
+        ("Salford", "Village", 51.95, -1.58), ("Salford", "City", 53.48, -2.29), ("Salford Quays", "Town", 50.0, 0.0))]
+    monkeypatch.setattr(run_twenty, "live", lambda url: {"result": found if url.endswith("/places?q=Salford&limit=100") else None})
+    # Only the largest place with exactly this name counts.
+    assert middles("Salford") == middles("Salford, Greater Manchester") == [(53.48, -2.29)] and middles("Atlantis") == []
+    here, village, swansea = (HOMES[0] | {"name": name, "centre": at} for name, at in (
+        ("Atlas Court", [-2.23, 53.46]), ("Manor Farm", [-1.58, 51.95]), ("true Swansea", [-3.94, 51.62])))
+    assert too_far([here, HOMES[1]], "Salford") == too_far([swansea], "Atlantis") == []
+    assert ["Manor Farm" in one or "true Swansea is 2" in one for one in too_far([here, village, swansea], "Salford")] == [True, True]
+    # The marks of a message use it.
+    done = {"slots": Slots(where="Salford").model_dump(), "goes": ["search"], "text": "", "said": "", "homes": [swansea], "places": [], "problems": []}
+    assert "true Swansea" in mark({"say": "", "goes": "search"}, done, ["town: salford"], [])["homes"][0]
 
 
 # One message: the form, the next step, the words, the homes and the page.
@@ -229,6 +260,13 @@ def test_the_numbers_of_the_whole_app(monkeypatch):
     # Two of the three homes are on the map, and one of those figures is wrong. The answer cites three figures, and one of them failed.
     assert found["citation_correctness"] == "3 of 5"
     assert (found["ai_calls_per_question"], found["ai_calls_per_message"], found["cost_usd_per_question"], found["cost_usd_per_message"]) == (6, 2, 0.003, 0.001)
+    # A search is a first one if it had to open pages: those of the student sites, or the lists of the letting agents.
+    stages = [{"AI reads the pages": 8.0}, {"Lists of the letting agents": 1.5}, {"Lists of the letting agents": 0.1}, {"Links to other websites": 0.4}]
+    done = [empty | {"goes": ["search"], "slots": slots, "stages": one} for one in stages]
+    monkeypatch.setattr(run_twenty, "QUESTIONS", [{"id": "one", "turns": turns[:1] * 4}])
+    found = run_twenty.summarise({"one": {"turns": done, "used": [], "cost_usd": 0.003, "calls": []}})["stages_of_a_search"]
+    assert (found["first"]["AI reads the pages"], found["first"]["Lists of the letting agents"]) == (4.0, 0.8)
+    assert (found["again"]["AI reads the pages"], found["again"]["Links to other websites"]) == (0, 0.2)
 
 
 # Every AI call is written down for the job it does, with its tokens, its time and its cost.

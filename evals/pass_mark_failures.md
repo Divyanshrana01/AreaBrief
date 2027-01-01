@@ -17,3 +17,20 @@ look-up. This test breaks every service that the website needs, one at a time, w
 - **First run:** the website as it was that day, before this test was used to improve it. Later runs show that the repairs work.
 - No case and no right answer is changed after the first run. If the marking itself is wrong, that is written down here.
 - The cases were written by an AI assistant that knows the code. They still need a check by a person.
+
+## The first run (written on 2027-01-01)
+
+- **Score: 19 of 23.** Below the pass mark of 21. No figure was invented (8 of 8).
+- **One mistake in the marking,** found by reading every answer by hand. Before it was repaired the score was 18 of 23. Case 21 asks for at
+  least 2 bedrooms. The page does not list a need that fits, because "2 bedroom flat" says it already, and the marks could not read
+  that. No case and no right answer was changed.
+- **Four real faults:**
+  - Case 15, the worst one: without the place search the app did not know where Salford is, and then it let every home pass. It showed
+    homes in Swansea, Leeds and Portsmouth as "fits". The marks first saw only that a hint was missing. Now they also check that a home is
+    within 15 km of the town.
+  - Case 16: after a restart of the database the first question failed. The app finds its dead connections one by one and waits
+    longer after each one, so with four or more of them the time runs out.
+  - Case 14: with the free web searches used up, the page said "I found no websites with homes". It could not search at all.
+  - Case 22: one letting agent was down and its homes were missing, and nobody was told.
+- **One weakness that no mark caught:** in case 23 the answer was honest, but it took 34.5 seconds, because every look-up waited 5 seconds
+  for the same dead database.

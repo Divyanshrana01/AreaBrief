@@ -48,3 +48,13 @@ Set by the owner on 2026-12-29, before the chat was given any of these conversat
   that was not measured must lead to a look-up with the full postcode of the home and the name of the place.
 - The rooms and figures are made up, except for the first conversation. Its homes and figures are what the site found that day.
 - The answers were written by an AI assistant. They still need a check by a person.
+
+### What came out (written on 2027-01-01)
+
+- **Before the chat was changed** (`chat_v12`, first half): every slot right, but only 19.0% right next steps, and 0 of 10 conversations
+  right from start to end. That is what the owner saw.
+- **After it** (`chat_v14`), first half: 100 / 100 / 95.2. Second half, never seen before, three runs: 100 / 100 / 90.0 each time. That is
+  exactly on the pass mark, with 9 of 10 conversations right.
+- **The one that fails every time** is about a home that could not be put on the map. The chat asked for a look-up, and without a postcode
+  nothing can be looked up.
+- **The older sets,** one run each of `chat_v14`: main, edits and hard 100 / 100 / 100, university 93.3 / 99.2 / 100.

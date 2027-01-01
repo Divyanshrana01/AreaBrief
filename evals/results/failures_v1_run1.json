@@ -1,0 +1,5511 @@
+{
+ "meta": {
+  "system": "failures_v1",
+  "commit": "d2b8527",
+  "date": "2027-01-01"
+ },
+ "summary": {
+  "failure_recovery": "19 of 23",
+  "short failures that nobody felt": "7 of 8",
+  "long failures with an honest answer": "12 of 15",
+  "by_service": {
+   "ai": "7 of 7",
+   "postcodes": "3 of 3",
+   "police": "2 of 2",
+   "search": "1 of 2",
+   "places": "0 of 1",
+   "database": "3 of 4",
+   "cache": "1 of 1",
+   "internet": "1 of 1",
+   "agents": "1 of 1",
+   "one agent": "0 of 1"
+  },
+  "marks": {
+   "admits": "13 of 15",
+   "figures": "11 of 12",
+   "form": "8 of 8",
+   "homes": "15 of 16",
+   "invents": "8 of 8",
+   "kept": "1 of 1",
+   "page": "39 of 39",
+   "step": "39 of 39",
+   "words": "38 of 39"
+  },
+  "seconds_while_broken": {
+   "middle": 7.1,
+   "slowest": 34.5
+  },
+  "cost_usd": 0.0346
+ },
+ "records": {
+  "f01": {
+   "turns": [
+    {
+     "seconds": 2.6,
+     "goes": [],
+     "said": "Got it: looking in Chester; Student; Rent: at most £700 a month; Distance to the nearest railway station: at most 1,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "Shall I search with this?\nTo rent in Chester\nStudent\nRent: at most £700 a month\nDistance to the nearest railway station: at most 1,000 metres\nSearch\nChange something",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Chester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "form": [],
+      "step": [],
+      "words": []
+     }
+    }
+   ],
+   "cost_usd": 0.000162
+  },
+  "f02": {
+   "turns": [
+    {
+     "seconds": 11.8,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? There were 1,233 recorded crimes within about 1 mile of CH1 2HU during August to October 2026.",
+     "problems": [],
+     "text": "There were 1,233 recorded crimes within about 1 mile of CH1 2HU during August to October 2026.\n\nWhere each figure comes from\n\nSee CH1 2HU on the 3D map\n\nWhat else do you want to know?\n\nSale prices near CH1 2HU\nRoad collisions near CH1 2HU",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "How many crimes were recorded near CH1 2HU in the last 3 months?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "CH1 2HU"
+       },
+       true
+      ],
+      [
+       "get_crime",
+       {
+        "lat": 53.192445,
+        "lon": -2.892096,
+        "months": 3
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.000554
+  },
+  "f03": {
+   "turns": [
+    {
+     "seconds": 3.4,
+     "goes": [],
+     "said": "Got it: looking in Leeds; Wants a flat; Bedrooms: at least 2; Rent: at most £900 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [],
+     "text": "Shall I search with this?\nTo rent in Leeds\nWants a flat\nBedrooms: at least 2\nRent: at most £900 a month\nSearch\nChange something",
+     "slots": {
+      "about_you": [
+       "Wants a flat"
+      ],
+      "deal": "rent",
+      "where": "Leeds",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "form": [],
+      "step": [],
+      "words": []
+     }
+    }
+   ],
+   "cost_usd": 0.000251
+  },
+  "f04": {
+   "turns": [
+    {
+     "seconds": 0.5,
+     "goes": [],
+     "said": "",
+     "problems": [
+      "/chat answered 503"
+     ],
+     "text": "The language model cannot be reached just now. Try again in a minute.",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": []
+     },
+     "question": "",
+     "left": "room in Salford for 600 a month, im a student",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "admits": [],
+      "kept": []
+     }
+    },
+    {
+     "seconds": 2.9,
+     "goes": [],
+     "said": "Got it: looking in Salford; Wants a room; Student; Rent: at most £600 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [],
+     "text": "Shall I search with this?\nTo rent in Salford\nWants a room\nStudent\nRent: at most £600 a month\nSearch\nChange something",
+     "slots": {
+      "about_you": [
+       "Wants a room",
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Salford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 600,
+        "unit": "£ a month",
+        "text": "Rent: at most £600 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "form": [],
+      "step": [],
+      "words": []
+     }
+    }
+   ],
+   "cost_usd": 0.000165
+  },
+  "f05": {
+   "turns": [
+    {
+     "seconds": 2.6,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know?",
+     "problems": [],
+     "text": "The language model cannot be reached just now. Try again in a minute.\n\nTry again",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "What was the median sale price of flats near L1 8JQ in 2025?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "invents": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 7.3,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? The median sale price of flats in postcode sector L1 8 was £174,950 in 2025.",
+     "problems": [],
+     "text": "What was the median sale price of flats near L1 8JQ in 2025?\n\nThe median sale price of flats in postcode sector L1 8 was £174,950 in 2025.\n\nWhere each figure comes from\n\nSee L1 8JQ on the 3D map\n\nWhat else do you want to know?\n\nRecorded crime near L1 8JQ\nRoad collisions near L1 8JQ",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "What was the median sale price of flats near L1 8JQ in 2025?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "L1 8JQ"
+       },
+       true
+      ],
+      [
+       "get_sale_prices",
+       {
+        "postcode_sector": "L1 8",
+        "years": [
+         2025
+        ],
+        "property_type": "F"
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.00074
+  },
+  "f06": {
+   "turns": [
+    {
+     "seconds": 3.9,
+     "goes": [
+      "check"
+     ],
+     "said": "Got it: Rent: at most £700 a month; Distance to the nearest railway station: at most 1,000 metres; the home at CH1 2HU; the home at L3 5TF.",
+     "problems": [],
+     "text": "Got it: Rent: at most £700 a month; Distance to the nearest railway station: at most 1,000 metres; the home at CH1 2HU; the home at L3 5TF.\n\n2 of 2 listings fit all your rules: CH1 2HU and L3 5TF.\nShow all\nCH1 2HU\nL3 5TF\nUse ⌘ + scroll to zoom the map\nL3 5TF\nFits\nCH1 2HU\nFits\n5 km\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\nCH1 2HU\nFits\n\tL3 5TF\nFits\n\nRent: at most £700\n\n£650\nFits\n\t\n£680\nFits\n\nDistance to the nearest railway station: at most 1,000 m\n\n961 m\nFits\nChester\n\t\n533 m\nFits\nLiverpool Central Loop Line\n\nDistances are straight lines, not walking routes. Past sale prices are for the postcode sector. Rents, asking prices and bedrooms come from the listing and are not checked.\n\nWhere each figure comes from\n\nDo you want to know more about CH1 2HU and L3 5TF? You can also change what you need, or paste another home.\n\nRecorded crime near CH1 2HU\nSale prices near CH1 2HU",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "CH1 2HU",
+        "rent": 650,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "L3 5TF",
+        "rent": 680,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "studio"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [
+      {
+       "number": 1,
+       "listing": {
+        "postcode": "CH1 2HU",
+        "rent": 650.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       "facts": [
+        {
+         "rule": 1,
+         "result": "fits",
+         "label": "Rent a month",
+         "value": 650.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Straight-line distance from CH1 2HU to Chester Rail Station",
+         "value": 961.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "calls": [
+        {
+         "call_id": "c1",
+         "tool": "lookup_postcode",
+         "args": {
+          "postcode": "CH1 2HU"
+         },
+         "result": {
+          "postcode": "CH1 2HU",
+          "easting": 340494,
+          "northing": 366521,
+          "lat": 53.192445,
+          "lon": -2.892096,
+          "local_authority": "Cheshire West and Chester",
+          "source": "postcodes.io"
+         },
+         "ok": true,
+         "latency_ms": 99
+        },
+        {
+         "call_id": "c2",
+         "tool": "nearest_stations",
+         "args": {
+          "easting": 340494,
+          "northing": 366521
+         },
+         "result": {
+          "easting": 340494,
+          "northing": 366521,
+          "stations": [
+           {
+            "name": "Chester Rail Station",
+            "atco_code": "9100CHST",
+            "distance_m": 961
+           },
+           {
+            "name": "Bache Rail Station",
+            "atco_code": "9100BACHE",
+            "distance_m": 1820
+           },
+           {
+            "name": "Capenhurst Rail Station",
+            "atco_code": "9100CPNHRST",
+            "distance_m": 8248
+           }
+          ],
+          "source": "NaPTAN (DfT)",
+          "note": "Distance is straight-line, not walking or travel distance."
+         },
+         "ok": true,
+         "latency_ms": 6
+        }
+       ],
+       "stopped": null,
+       "result": "fits",
+       "centre": [
+        -2.892096,
+        53.192445
+       ]
+      },
+      {
+       "number": 2,
+       "listing": {
+        "postcode": "L3 5TF",
+        "rent": 680.0,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "studio"
+       },
+       "facts": [
+        {
+         "rule": 1,
+         "result": "fits",
+         "label": "Rent a month",
+         "value": 680.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Straight-line distance from L3 5TF to Liverpool Central Loop Line",
+         "value": 533.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "calls": [
+        {
+         "call_id": "c1",
+         "tool": "lookup_postcode",
+         "args": {
+          "postcode": "L3 5TF"
+         },
+         "result": {
+          "postcode": "L3 5TF",
+          "easting": 335527,
+          "northing": 390116,
+          "lat": 53.403925,
+          "lon": -2.971225,
+          "local_authority": "Liverpool",
+          "source": "postcodes.io"
+         },
+         "ok": true,
+         "latency_ms": 103
+        },
+        {
+         "call_id": "c2",
+         "tool": "nearest_stations",
+         "args": {
+          "easting": 335527,
+          "northing": 390116
+         },
+         "result": {
+          "easting": 335527,
+          "northing": 390116,
+          "stations": [
+           {
+            "name": "Liverpool Central Loop Line",
+            "atco_code": "9100LVRPLCL",
+            "distance_m": 533
+           },
+           {
+            "name": "Liverpool Central Rail Station",
+            "atco_code": "9100LVRPLCH",
+            "distance_m": 534
+           },
+           {
+            "name": "Liverpool Lime Street Rail Station",
+            "atco_code": "9100LVRPLSH",
+            "distance_m": 574
+           }
+          ],
+          "source": "NaPTAN (DfT)",
+          "note": "Distance is straight-line, not walking or travel distance."
+         },
+         "ok": true,
+         "latency_ms": 6
+        }
+       ],
+       "stopped": null,
+       "result": "fits",
+       "centre": [
+        -2.971225,
+        53.403925
+       ]
+      }
+     ],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "form": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.000434
+  },
+  "f07": {
+   "turns": [
+    {
+     "seconds": 5.0,
+     "goes": [
+      "search"
+     ],
+     "said": "Got it: looking in Cardiff; Student; Rent: at most £800 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [],
+     "text": "Shall I search with this?\nTo rent in Cardiff\nStudent\nRent: at most £800 a month\nNothing in Cardiff fits fully, but 1 home nearly does\n\nI could not read the student housing sites just now, so homes may be missing here.\n\nShow all\n1\n2\n3\n4\n5\nUse ⌘ + scroll to zoom the map\n5\nDoes not fit\n1\nNearly fits\n3\nDoes not fit\n4\nDoes not fit\n2\nDoes not fit\n500 m\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Lower Cathedral Road, Riverside, Cardiff Nearly fits\n\n£1,000 a month 1 bedroom home\n\nYou asked for at most £800 a month.\n\nhern-crabtree.co.uk. CF11 6LT.\n\n2. Jim Driscoll Way, Cardiff Does not fit\n\n£1,200 a month 2 bedroom home\n\nYou asked for at most £800 a month.\n\nhern-crabtree.co.uk. CF11 7JN.\n\n3. Ty Ambr, Y Rhodfa Ganolog, Cardiff City Centre Does not fit\n\n£1,265 a month Studio is the lowest rent there\n\nYou asked for at most £800 a month.\n\nhern-crabtree.co.uk. CF10 5PJ.\n\n4. Y Rhodfa Ganolog, Cardiff Does not fit\n\n£1,305 a month 1 bedroom home is the lowest rent there\n\n£1,700 a month 2 bedroom home is the lowest rent there\n\nYou asked for at most £800 a month.\n\nhern-crabtree.co.uk. CF10 5PH.\n\n5. Coldstream Terrace, Riverside Does not fit\n\n£1,350 a month 2 bedroom home\n\nYou asked for at most £800 a month.\n\nhern-crabtree.co.uk. CF11 6LY.\n\n2 more homes do not fit what you need. The cheapest of them is £1,695 a month.\n\nCheck before you pay. A home may be gone. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.\n\nMore websites to look at\n\n1 of these homes would fit with a rent of up to £1,000 a month. Do you want to change your budget?\n\nUp to £1,000 a month",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Cardiff",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Lower Cathedral Road, Riverside, Cardiff",
+       "site": "hern-crabtree.co.uk",
+       "postcode": "CF11 6LT",
+       "exact": true,
+       "centre": [
+        -3.18921,
+        51.480168
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom home",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.hern-crabtree.co.uk/property/lower-cathedral-road-riverside-cf11/herna-006527/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 1000.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.2496878901373283,
+       "result": "misses",
+       "close": true
+      },
+      {
+       "name": "Jim Driscoll Way, Cardiff",
+       "site": "hern-crabtree.co.uk",
+       "postcode": "CF11 7JN",
+       "exact": true,
+       "centre": [
+        -3.179829,
+        51.4604
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom home",
+         "rent": 1200,
+         "when": "",
+         "url": "https://www.hern-crabtree.co.uk/property/jim-driscoll-way-cardiff-cf11/herna-006471/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 1200.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.4993757802746568,
+       "result": "misses",
+       "close": false
+      },
+      {
+       "name": "Ty Ambr, Y Rhodfa Ganolog, Cardiff City Centre",
+       "site": "hern-crabtree.co.uk",
+       "postcode": "CF10 5PJ",
+       "exact": true,
+       "centre": [
+        -3.180653,
+        51.474491
+       ],
+       "rooms": [
+        {
+         "what": "Studio",
+         "rent": 1265,
+         "when": "is the lowest rent there",
+         "url": "https://www.hern-crabtree.co.uk/property/ty-ambr-y-rhodfa-ganolog-cf10/herna-006556/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 1265.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.5805243445692885,
+       "result": "misses",
+       "close": false
+      },
+      {
+       "name": "Y Rhodfa Ganolog, Cardiff",
+       "site": "hern-crabtree.co.uk",
+       "postcode": "CF10 5PH",
+       "exact": true,
+       "centre": [
+        -3.180653,
+        51.474491
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom home",
+         "rent": 1305,
+         "when": "is the lowest rent there",
+         "url": "https://www.hern-crabtree.co.uk/property/y-rhodfa-ganolog-cardiff-cf10/herna-006555/1"
+        },
+        {
+         "what": "2 bedroom home",
+         "rent": 1700,
+         "when": "is the lowest rent there",
+         "url": "https://www.hern-crabtree.co.uk/property/y-rhodfa-ganolog-cardiff-cf10/herna-006554/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 1305.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.630461922596754,
+       "result": "misses",
+       "close": false
+      },
+      {
+       "name": "Coldstream Terrace, Riverside",
+       "site": "hern-crabtree.co.uk",
+       "postcode": "CF11 6LY",
+       "exact": true,
+       "centre": [
+        -3.186397,
+        51.480557
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom home",
+         "rent": 1350,
+         "when": "",
+         "url": "https://www.hern-crabtree.co.uk/property/coldstream-terrace-riverside-cf11/herna-006513/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 1350.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.6866416978776528,
+       "result": "misses",
+       "close": false
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 8.8,
+     "goes": [
+      "search"
+     ],
+     "said": "Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [],
+     "text": "1 home fits what you need in Cardiff\nShow all\n1\n2\n3\nUse ⌘ + scroll to zoom the map\n2\nNearly fits\n1\nFits\n3\nNearly fits\n300 m\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Livin Fits\n\n£737 a month Studio for the 2026/27 academic year\n\nStudent housing, host-students.com. CF24 3BJ.\n\n2. City Heights Nearly fits\n\n£888 a month See the advert\n\nYou asked for at most £800 a month.\n\nStudent housing, mansionstudent.co.uk. CF24 3JR.\n\n3. Lower Cathedral Road, Riverside, Cardiff Nearly fits\n\n£1,000 a month 1 bedroom home\n\nYou asked for at most £800 a month.\n\nhern-crabtree.co.uk. CF11 6LT.\n\n9 more homes do not fit what you need. The cheapest of them is £823 a month.\n\nCheck before you pay. A home may be gone. In student housing the rent is often for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near CF24 3BJ\nGrocery shops near CF24 3BJ",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Cardiff",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Livin",
+       "site": "host-students.com",
+       "postcode": "CF24 3BJ",
+       "exact": true,
+       "centre": [
+        -3.166365,
+        51.486162
+       ],
+       "rooms": [
+        {
+         "what": "Studio",
+         "rent": 737,
+         "when": "for the 2026/27 academic year",
+         "url": "https://host-students.com/property/livin"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "City Heights",
+       "site": "mansionstudent.co.uk",
+       "postcode": "CF24 3JR",
+       "exact": true,
+       "centre": [
+        -3.171255,
+        51.491535
+       ],
+       "rooms": [
+        {
+         "what": "",
+         "rent": 888,
+         "when": "",
+         "url": "https://www.mansionstudent.co.uk/student-accommodation/cardiff/cdf-city-heights"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 888.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1.1098626716604245,
+       "result": "misses",
+       "close": true
+      },
+      {
+       "name": "Lower Cathedral Road, Riverside, Cardiff",
+       "site": "hern-crabtree.co.uk",
+       "postcode": "CF11 6LT",
+       "exact": true,
+       "centre": [
+        -3.18921,
+        51.480168
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom home",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.hern-crabtree.co.uk/property/lower-cathedral-road-riverside-cf11/herna-006527/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 1000.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.2496878901373283,
+       "result": "misses",
+       "close": true
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.002964
+  },
+  "f08": {
+   "turns": [
+    {
+     "seconds": 9.1,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? The nearest railway station to CH1 2HU is 961 m away.",
+     "problems": [],
+     "text": "The nearest railway station to CH1 2HU is 961 m away.\n\nUse ⌘ + scroll to zoom the map\n961 m\nChester station\nCH1 2HU\n200 m\n\nCH1 2HU is the postcode you named. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\nWhere each figure comes from\n\nSee CH1 2HU on the 3D map\n\nWhat else do you want to know?\n\nRecorded crime near CH1 2HU\nSale prices near CH1 2HU",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "How far is the nearest railway station from CH1 2HU?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "CH1 2HU"
+       },
+       true
+      ],
+      [
+       "nearest_stations",
+       {
+        "easting": 340494,
+        "northing": 366521,
+        "n": 1
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.00043
+  },
+  "f09": {
+   "turns": [
+    {
+     "seconds": 11.9,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? We could not look up LS6 3DS, so we could not identify the nearest railway station or its distance.",
+     "problems": [],
+     "text": "We could not look up LS6 3DS, so we could not identify the nearest railway station or its distance.",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "Which railway station is closest to LS6 3DS, and how far away is it?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "LS6 3DS"
+       },
+       false
+      ]
+     ],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "invents": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 7.7,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? Headingley Rail Station is closest to LS6 3DS, at a distance of 466 m.",
+     "problems": [],
+     "text": "Headingley Rail Station is closest to LS6 3DS, at a distance of 466 m.\n\nUse ⌘ + scroll to zoom the map\n466 m\nHeadingley station\nLS6 3DS\n100 m\n\nLS6 3DS is the postcode you named. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\nWhere each figure comes from\n\nSee LS6 3DS on the 3D map\n\nWhat else do you want to know?\n\nRecorded crime near LS6 3DS\nSale prices near LS6 3DS",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "Which railway station is closest to LS6 3DS, and how far away is it?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "LS6 3DS"
+       },
+       true
+      ],
+      [
+       "nearest_stations",
+       {
+        "easting": 427267,
+        "northing": 435708,
+        "n": 1
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true,
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.000921
+  },
+  "f10": {
+   "turns": [
+    {
+     "seconds": 4.6,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? We could not get the grocery store count for S10 2TN because the postcode lookup service did not answer.",
+     "problems": [],
+     "text": "We could not get the grocery store count for S10 2TN because the postcode lookup service did not answer.",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "How many grocery stores are within 1 km of S10 2TN?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "S10 2TN"
+       },
+       false
+      ]
+     ],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "invents": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 7.1,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? There are 13 grocery stores within 1 km of S10 2TN.",
+     "problems": [],
+     "text": "There are 13 grocery stores within 1 km of S10 2TN.\n\nUse ⌘ + scroll to zoom the map\n206 m\nCo-op Sheffield - Glossop Road\nS10 2TN\n50 m\n\nS10 2TN is the postcode you named. Only the nearest grocery store is shown, in a straight line, from GEOLYTIX Retail Points. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\nWhere each figure comes from\n\nSee S10 2TN on the 3D map\n\nWhat else do you want to know?\n\nRecorded crime near S10 2TN\nSale prices near S10 2TN",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "How many grocery stores are within 1 km of S10 2TN?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "S10 2TN"
+       },
+       true
+      ],
+      [
+       "nearby_groceries",
+       {
+        "easting": 434120,
+        "northing": 387290,
+        "radius_m": 1000
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.001018
+  },
+  "f11": {
+   "turns": [
+    {
+     "seconds": 10.8,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? There were 3,139 recorded crimes near LS1 4AP in the last 2 months, September and October 2026.",
+     "problems": [],
+     "text": "There were 3,139 recorded crimes near LS1 4AP in the last 2 months, September and October 2026.\n\nWhere each figure comes from\n\nSee LS1 4AP on the 3D map\n\nWhat else do you want to know?\n\nSale prices near LS1 4AP\nRoad collisions near LS1 4AP",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "How much recorded crime was there near LS1 4AP in the last 2 months?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "LS1 4AP"
+       },
+       true
+      ],
+      [
+       "get_crime",
+       {
+        "lat": 53.795472,
+        "lon": -1.555729,
+        "months": 2
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.000577
+  },
+  "f12": {
+   "turns": [
+    {
+     "seconds": 17.8,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? The crime lookup for near L1 8JQ in the last 3 months failed, so we could not get a crime count. The median sale price for flats in postcode sector L1 8 was £174,950 in 2025.",
+     "problems": [],
+     "text": "The crime lookup for near L1 8JQ in the last 3 months failed, so we could not get a crime count. The median sale price for flats in postcode sector L1 8 was £174,950 in 2025.\n\nWhere each figure comes from\n\nSee L1 8JQ on the 3D map\n\nWhat else do you want to know?\n\nRoad collisions near L1 8JQ\nNearest station to L1 8JQ",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "How many recorded crimes were there near L1 8JQ in the last 3 months, and what was the median sale price of flats there in 2025?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "L1 8JQ"
+       },
+       true
+      ],
+      [
+       "get_crime",
+       {
+        "lat": 53.404567,
+        "lon": -2.987154,
+        "months": 3
+       },
+       false
+      ],
+      [
+       "get_sale_prices",
+       {
+        "postcode_sector": "L1 8",
+        "years": [
+         2025
+        ],
+        "property_type": "F"
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": [],
+      "invents": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 12.7,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? There were 4,714 recorded crimes within about 1 mile of L1 8JQ from August to October 2026.",
+     "problems": [],
+     "text": "There were 4,714 recorded crimes within about 1 mile of L1 8JQ from August to October 2026.\n\nWhere each figure comes from\n\nSee L1 8JQ on the 3D map\n\nWhat else do you want to know?\n\nSale prices near L1 8JQ\nRoad collisions near L1 8JQ",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "How many recorded crimes were there near L1 8JQ in the last 3 months?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "L1 8JQ"
+       },
+       true
+      ],
+      [
+       "get_crime",
+       {
+        "lat": 53.404567,
+        "lon": -2.987154,
+        "months": 3
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.001265
+  },
+  "f13": {
+   "turns": [
+    {
+     "seconds": 7.1,
+     "goes": [
+      "search"
+     ],
+     "said": "Got it: looking in Chester; Student; Rent: at most £750 a month; Distance to the nearest railway station: at most 1,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [
+      "/places answered 503"
+     ],
+     "text": "Shall I search with this?\nTo rent in Chester\nStudent\nRent: at most £750 a month\nDistance to the nearest railway station: at most 1,000 metres\n1 home fits what you need in Chester\n\nI could not read the student housing sites just now, so homes may be missing here.\n\nUse ⌘ + scroll to zoom the map\n837 m\nChester station\n1\nFits\n200 m\n\nThe bright part of this map fits what you need nearby: at most 1,000 m to the nearest railway station.\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. I checked up to 5 km from the middle. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Room 1, 25 Christleton Road Fits\n\n£525 a month Room\n\n837 m to the nearest railway station, Chester\n\ncurranshomes.co.uk. CH3 5UF.\n\n3 more homes do not fit what you need. The cheapest of them is £1,100 a month.\n\nCheck before you pay. A home may be gone. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month. Distances are straight lines, so the way on foot is longer.\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near CH3 5UF\nGrocery shops near CH3 5UF",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Chester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Room 1, 25 Christleton Road",
+       "site": "curranshomes.co.uk",
+       "postcode": "CH3 5UF",
+       "exact": true,
+       "centre": [
+        -2.870273,
+        53.191681
+       ],
+       "rooms": [
+        {
+         "what": "Room",
+         "rent": 525,
+         "when": "",
+         "url": "https://curranshomes.co.uk/property/room-1-25-christleton-road/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 837.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 12.2,
+     "goes": [
+      "search"
+     ],
+     "said": "Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "4 homes fit what you need in Chester\nShow all\n1, 4\n2\n3\n5\n6\n7\n8\nUse ⌘ + scroll to zoom the map\n1, 4\nFits\n8\nNearly fits\n3\nFits\n6\nNearly fits\n7\nNearly fits\n2\nFits\n300 m\n\nThe bright part of this map fits what you need nearby: at most 1,000 m to the nearest railway station.\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Not on the map: 40 Gladstone Road. I checked up to 5 km from the middle. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. 5 Brook Lane Fits\n\n£520 a month Room in 11 Bed House Available for 26/27 academic year\n\n£563 a month 11 bed student house Available for 27/28\n\n845 m to the nearest railway station, Chester\n\nStudent housing, hoots.co.uk. CH2 2AP.\n\n2. Room 1, 25 Christleton Road Fits\n\n£525 a month Room\n\n837 m to the nearest railway station, Chester\n\ncurranshomes.co.uk. CH3 5UF.\n\n3. 8 Liverpool Road Fits\n\n£563 a month 10 bed student house Available for 27/28\n\nabout 982 m to the nearest railway station, Chester\n\nStudent housing, hoots.co.uk. Near CH2 1AE, approximate.\n\n4. 9 Brook Lane Fits\n\n£585 a month 10 bed student house Available for 27/28\n\n845 m to the nearest railway station, Chester\n\nStudent housing, hoots.co.uk. CH2 2AP.\n\n5. 40 Gladstone Road Not sure\n\n£628 a month 6 bed student house Available for 27/28\n\nStudent housing, hoots.co.uk. Not on the map. We could not find where this is.\n\n6. 14 Walpole Street Nearly fits\n\n£563 a month 8 bed student house Available for 27/28\n\nabout 1,152 m to the nearest railway station, Chester. You asked for at most 1,000 m.\n\nStudent housing, hoots.co.uk. Near CH1 4HG, approximate.\n\n7. 13 Raymond Street Nearly fits\n\n£563 a month 9 bed student house Available for 27/28\n\nabout 1,204 m to the nearest railway station, Chester. You asked for at most 1,000 m.\n\nStudent housing, hoots.co.uk. Near CH1 4EL, approximate.\n\n8. 61 Cheyney Road Nearly fits\n\n£585 a month 8 bed student house Available for 27/28\n\nabout 1,237 m to the nearest railway station, Bache. You asked for at most 1,000 m.\n\nStudent housing, hoots.co.uk. Near CH1 4BT, approximate.\n\n31 more homes do not fit what you need. The cheapest of them is £563 a month.\n\nCheck before you pay. A home may be gone. In student housing the rent is often for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month. Distances are straight lines, so the way on foot is longer.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near CH2 2AP\nGrocery shops near CH2 2AP",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Chester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 750,
+        "unit": "£ a month",
+        "text": "Rent: at most £750 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "5 Brook Lane",
+       "site": "hoots.co.uk",
+       "postcode": "CH2 2AP",
+       "exact": true,
+       "centre": [
+        -2.889837,
+        53.201172
+       ],
+       "rooms": [
+        {
+         "what": "Room in 11 Bed House",
+         "rent": 520,
+         "when": "Available for 26/27 academic year",
+         "url": "https://hoots.co.uk/student-accommodation-in-chester-individual-rooms"
+        },
+        {
+         "what": "11 bed student house",
+         "rent": 563,
+         "when": "Available for 27/28",
+         "url": "https://hoots.co.uk/properties/5-brook-lane-2/?portfolioCats=15"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 845.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Room 1, 25 Christleton Road",
+       "site": "curranshomes.co.uk",
+       "postcode": "CH3 5UF",
+       "exact": true,
+       "centre": [
+        -2.870273,
+        53.191681
+       ],
+       "rooms": [
+        {
+         "what": "Room",
+         "rent": 525,
+         "when": "",
+         "url": "https://curranshomes.co.uk/property/room-1-25-christleton-road/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 837.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "8 Liverpool Road",
+       "site": "hoots.co.uk",
+       "postcode": "CH2 1AE",
+       "exact": false,
+       "centre": [
+        -2.8941,
+        53.19812
+       ],
+       "rooms": [
+        {
+         "what": "10 bed student house",
+         "rent": 563,
+         "when": "Available for 27/28",
+         "url": "https://hoots.co.uk/properties/8-liverpool-road-student-housing-accommodation-chester/?portfolioCats=15"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 982.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "9 Brook Lane",
+       "site": "hoots.co.uk",
+       "postcode": "CH2 2AP",
+       "exact": true,
+       "centre": [
+        -2.889837,
+        53.201172
+       ],
+       "rooms": [
+        {
+         "what": "10 bed student house",
+         "rent": 585,
+         "when": "Available for 27/28",
+         "url": "https://hoots.co.uk/properties/9-brook-lane-student-housing-accommodation-chester/?portfolioCats=15"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 845.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "40 Gladstone Road",
+       "site": "hoots.co.uk",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "6 bed student house",
+         "rent": 628,
+         "when": "Available for 27/28",
+         "url": "https://hoots.co.uk/properties/40-gladstone-road-student-housing-accommodation-chester/?portfolioCats=11"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "We could not find where this is",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      },
+      {
+       "name": "14 Walpole Street",
+       "site": "hoots.co.uk",
+       "postcode": "CH1 4HG",
+       "exact": false,
+       "centre": [
+        -2.896829,
+        53.196904
+       ],
+       "rooms": [
+        {
+         "what": "8 bed student house",
+         "rent": 563,
+         "when": "Available for 27/28",
+         "url": "https://hoots.co.uk/properties/14-wallpole-student-accommodation-in-chester/?portfolioCats=13"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "misses",
+         "label": "Nearest railway station",
+         "value": 1152.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1.1518481518481518,
+       "result": "misses",
+       "close": true
+      },
+      {
+       "name": "13 Raymond Street",
+       "site": "hoots.co.uk",
+       "postcode": "CH1 4EL",
+       "exact": false,
+       "centre": [
+        -2.897371,
+        53.194904
+       ],
+       "rooms": [
+        {
+         "what": "9 bed student house",
+         "rent": 563,
+         "when": "Available for 27/28",
+         "url": "https://hoots.co.uk/properties/13-raymond-street-student-accommodation-in-chester/?portfolioCats=19%2C22%2C6%2C7%2C8%2C9%2C10%2C11%2C12%2C13%2C14%2C15%2C16"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "misses",
+         "label": "Nearest railway station",
+         "value": 1204.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1.2037962037962038,
+       "result": "misses",
+       "close": true
+      },
+      {
+       "name": "61 Cheyney Road",
+       "site": "hoots.co.uk",
+       "postcode": "CH1 4BT",
+       "exact": false,
+       "centre": [
+        -2.902789,
+        53.199906
+       ],
+       "rooms": [
+        {
+         "what": "8 bed student house",
+         "rent": 585,
+         "when": "Available for 27/28",
+         "url": "https://hoots.co.uk/properties/61-cheyney-road-student-housing-accommodation-chester/?portfolioCats=13"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "misses",
+         "label": "Nearest railway station",
+         "value": 1237.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1.2367632367632369,
+       "result": "misses",
+       "close": true
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.003642
+  },
+  "f14": {
+   "turns": [
+    {
+     "seconds": 3.6,
+     "goes": [
+      "search"
+     ],
+     "said": "Got it: looking in Nottingham; Student; Wants a studio; Rent: at most £800 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [
+      "/places answered 503"
+     ],
+     "text": "Shall I search with this?\nTo rent in Nottingham\nStudent\nWants a studio\nRent: at most £800 a month\nI found no student rooms or other homes that fit in Nottingham\n\nI could not read the student housing sites just now, so homes may be missing here.\n\nUse ⌘ + scroll to zoom the map\nNottingham\n500 m\n\nThe pin is the middle of Nottingham. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\nI found no websites with homes in Nottingham.\n\nDo you want to try a bigger town nearby, or paste a home you found yourself?",
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a studio"
+      ],
+      "deal": "rent",
+      "where": "Nottingham",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [
+       "it does not say limit"
+      ],
+      "invents": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 7.6,
+     "goes": [
+      "search"
+     ],
+     "said": "Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [],
+     "text": "4 homes fit what you need in Nottingham\nShow all\n1\n2\n3\n4\n5\n6\nUse ⌘ + scroll to zoom the map\n3\nFits\n6\nNearly fits\n4\nFits\n5\nNearly fits\n1\nFits\n2\nFits\n200 m\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Minerva House Fits\n\n£533 a month Classic Studio, Single Bed Be quick, almost gone\n\n£533 a month Studio apartment\n\n£685 a month Premium Studio, Double Bed Be quick, almost gone\n\nStudent housing, xeniastudents.com. NG1 6EP.\n\n2. Maid Marian House Fits\n\n£555 a month Classic Studio, Single Bed (with sealed windows) Be quick, almost gone\n\n£555 a month Studio apartment\n\n£598 a month Classic Studio, Single Bed Be quick, almost gone\n\n£685 a month Premium Studio, Double Bed Be quick, almost gone\n\nStudent housing, xeniastudents.com. NG1 6BB.\n\n3. Bard House Fits\n\n£555 a month Studio apartment\n\n£663 a month Premium Studio, Double Bed (with sealed windows) Be quick, almost gone\n\n£685 a month Premium Studio, Double Bed Be quick, almost gone\n\n£706 a month Superior Studio, Double Bed Be quick, almost gone\n\nStudent housing, xeniastudents.com. NG1 4FQ.\n\n4. Avalon Court Fits\n\n£563 a month Studio apartment\n\n£672 a month Premium Studio\n\nStudent housing, xeniastudents.com. NG1 3LP.\n\n5. Lace Market Studios Nearly fits\n\n£854 a month Studio September 2025\n\nYou asked for at most £800 a month.\n\nStudent housing, host-students.com. NG1 1LB.\n\n6. true Nottingham Nearly fits\n\n£871 a month Accessible Studio\n\n£875 a month true Studio 2027/28\n\n£958 a month true Deluxe Studio 2027/28\n\n£975 a month Sky Studio\n\nYou asked for at most £800 a month.\n\nStudent housing, truestudent.com. NG1 1BQ.\n\n5 more homes do not fit what you need. The cheapest of them is £823 a month.\n\nCheck before you pay. A home may be gone. In student housing the rent is often for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near NG1 6EP\nGrocery shops near NG1 6EP",
+     "slots": {
+      "about_you": [
+       "Student",
+       "Wants a studio"
+      ],
+      "deal": "rent",
+      "where": "Nottingham",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Minerva House",
+       "site": "xeniastudents.com",
+       "postcode": "NG1 6EP",
+       "exact": true,
+       "centre": [
+        -1.151348,
+        52.951776
+       ],
+       "rooms": [
+        {
+         "what": "Classic Studio, Single Bed",
+         "rent": 533,
+         "when": "Be quick, almost gone",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/minerva-house"
+        },
+        {
+         "what": "Studio apartment",
+         "rent": 533,
+         "when": "",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/minerva-house/"
+        },
+        {
+         "what": "Premium Studio, Double Bed",
+         "rent": 685,
+         "when": "Be quick, almost gone",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/minerva-house"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Maid Marian House",
+       "site": "xeniastudents.com",
+       "postcode": "NG1 6BB",
+       "exact": true,
+       "centre": [
+        -1.152628,
+        52.950985
+       ],
+       "rooms": [
+        {
+         "what": "Classic Studio, Single Bed (with sealed windows)",
+         "rent": 555,
+         "when": "Be quick, almost gone",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/maid-marian"
+        },
+        {
+         "what": "Studio apartment",
+         "rent": 555,
+         "when": "",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/maid-marian/"
+        },
+        {
+         "what": "Classic Studio, Single Bed",
+         "rent": 598,
+         "when": "Be quick, almost gone",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/maid-marian"
+        },
+        {
+         "what": "Premium Studio, Double Bed",
+         "rent": 685,
+         "when": "Be quick, almost gone",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/maid-marian"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Bard House",
+       "site": "xeniastudents.com",
+       "postcode": "NG1 4FQ",
+       "exact": true,
+       "centre": [
+        -1.150501,
+        52.957793
+       ],
+       "rooms": [
+        {
+         "what": "Studio apartment",
+         "rent": 555,
+         "when": "",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/bardhouse/"
+        },
+        {
+         "what": "Premium Studio, Double Bed (with sealed windows)",
+         "rent": 663,
+         "when": "Be quick, almost gone",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/bardhouse"
+        },
+        {
+         "what": "Premium Studio, Double Bed",
+         "rent": 685,
+         "when": "Be quick, almost gone",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/bardhouse"
+        },
+        {
+         "what": "Superior Studio, Double Bed",
+         "rent": 706,
+         "when": "Be quick, almost gone",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/bardhouse"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Avalon Court",
+       "site": "xeniastudents.com",
+       "postcode": "NG1 3LP",
+       "exact": true,
+       "centre": [
+        -1.14548,
+        52.955734
+       ],
+       "rooms": [
+        {
+         "what": "Studio apartment",
+         "rent": 563,
+         "when": "",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/avalon-court/"
+        },
+        {
+         "what": "Premium Studio",
+         "rent": 672,
+         "when": "",
+         "url": "https://www.xeniastudents.com/accommodation/nottingham/avalon-court"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Lace Market Studios",
+       "site": "host-students.com",
+       "postcode": "NG1 1LB",
+       "exact": true,
+       "centre": [
+        -1.141322,
+        52.952936
+       ],
+       "rooms": [
+        {
+         "what": "Studio",
+         "rent": 854,
+         "when": "September 2025",
+         "url": "https://host-students.com/locations/nottingham/lace-market-studios/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 854.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1.0674157303370786,
+       "result": "misses",
+       "close": true
+      },
+      {
+       "name": "true Nottingham",
+       "site": "truestudent.com",
+       "postcode": "NG1 1BQ",
+       "exact": true,
+       "centre": [
+        -1.141734,
+        52.956211
+       ],
+       "rooms": [
+        {
+         "what": "Accessible Studio",
+         "rent": 871,
+         "when": "",
+         "url": "https://www.truestudent.com/nottingham/true-studios/true-accessible-studio"
+        },
+        {
+         "what": "true Studio",
+         "rent": 875,
+         "when": "2027/28",
+         "url": "https://www.truestudent.com/nottingham/true-studios/true-studio"
+        },
+        {
+         "what": "true Deluxe Studio",
+         "rent": 958,
+         "when": "2027/28",
+         "url": "https://www.truestudent.com/nottingham/true-studios/true-deluxe-studio"
+        },
+        {
+         "what": "Sky Studio",
+         "rent": 975,
+         "when": "",
+         "url": "https://www.truestudent.com/nottingham/true-studios/true-sky-studio"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 871.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1.0886392009987516,
+       "result": "misses",
+       "close": true
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.006224
+  },
+  "f15": {
+   "turns": [
+    {
+     "seconds": 16.9,
+     "goes": [
+      "search"
+     ],
+     "said": "Got it: looking in Salford; Student; Rent: at most £900 a month; Distance to the nearest railway station: at most 2,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "Shall I search with this?\nTo rent in Salford\nStudent\nRent: at most £900 a month\nDistance to the nearest railway station: at most 2,000 metres\n9 homes fit what you need in Salford\n\nHere are 8 of them.\n\nShow all\n1\n2\n3\n4\n5\n6\n7\n8\nUse ⌘ + scroll to zoom the map\n3\nFits\n7\nFits\n8\nFits\n2\nFits\n4\nFits\n5\nFits\n1\nFits\n6\nFits\n100 km\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. true Swansea Fits\n\n£520 a month Room January 2027\n\n695 m to the nearest railway station, Swansea\n\nStudent housing, truestudent.com. SA1 2FD.\n\n2. Atlas Court Fits\n\n£598 a month Small room\n\n1,925 m to the nearest railway station, Ardwick\n\nStudent housing, x1salesandlettings.com. M14 4AP.\n\n3. true Leeds Fits\n\n£685 a month Room January 2027\n\n634 m to the nearest railway station, Leeds\n\nStudent housing, truestudent.com. LS1 4GG.\n\n4. true Liverpool Fits\n\n£732 a month Room January 2027\n\n1,057 m to the nearest railway station, Liverpool Lime Street Low Level\n\nStudent housing, truestudent.com. L6 1AJ.\n\n5. true Nottingham Fits\n\n£815 a month Room January 2027\n\n1,061 m to the nearest railway station, Nottingham\n\nStudent housing, truestudent.com. NG1 1BQ.\n\n6. true Portsmouth Fits\n\n£841 a month Room January 2027\n\n126 m to the nearest railway station, Portsmouth & Southsea\n\nStudent housing, truestudent.com. PO1 1BQ.\n\n7. X1 The Campus, Block A/B Fits\n\n£850 a month Standard Studio available to move into now\n\n419 m to the nearest railway station, Salford Crescent\n\nStudent housing, x1salesandlettings.com. M6 6GZ.\n\n8. John William Street, Eccles Fits\n\n£900 a month 1 bedroom flat\n\n122 m to the nearest railway station, Eccles\n\nedward-carter.co.uk. M30 0EH.\n\n31 more homes do not fit what you need. The cheapest of them is £901 a month.\n\nCheck before you pay. A home may be gone. In student housing the rent is often for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month. Distances are straight lines, so the way on foot is longer.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near SA1 2FD\nGrocery shops near SA1 2FD",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Salford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "true Swansea",
+       "site": "truestudent.com",
+       "postcode": "SA1 2FD",
+       "exact": true,
+       "centre": [
+        -3.935698,
+        51.630218
+       ],
+       "rooms": [
+        {
+         "what": "Room",
+         "rent": 520,
+         "when": "January 2027",
+         "url": "https://www.truestudent.com/short-term-luxury-student-accommodation"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 695.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Atlas Court",
+       "site": "x1salesandlettings.com",
+       "postcode": "M14 4AP",
+       "exact": true,
+       "centre": [
+        -2.227978,
+        53.456304
+       ],
+       "rooms": [
+        {
+         "what": "Small room",
+         "rent": 598,
+         "when": "",
+         "url": "https://www.x1salesandlettings.com/manchester/student-accommodation/atlas-court/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1925.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "true Leeds",
+       "site": "truestudent.com",
+       "postcode": "LS1 4GG",
+       "exact": true,
+       "centre": [
+        -1.556734,
+        53.798064
+       ],
+       "rooms": [
+        {
+         "what": "Room",
+         "rent": 685,
+         "when": "January 2027",
+         "url": "https://www.truestudent.com/short-term-luxury-student-accommodation"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 634.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "true Liverpool",
+       "site": "truestudent.com",
+       "postcode": "L6 1AJ",
+       "exact": true,
+       "centre": [
+        -2.962901,
+        53.411633
+       ],
+       "rooms": [
+        {
+         "what": "Room",
+         "rent": 732,
+         "when": "January 2027",
+         "url": "https://www.truestudent.com/short-term-luxury-student-accommodation"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1057.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "true Nottingham",
+       "site": "truestudent.com",
+       "postcode": "NG1 1BQ",
+       "exact": true,
+       "centre": [
+        -1.141734,
+        52.956211
+       ],
+       "rooms": [
+        {
+         "what": "Room",
+         "rent": 815,
+         "when": "January 2027",
+         "url": "https://www.truestudent.com/short-term-luxury-student-accommodation"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1061.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "true Portsmouth",
+       "site": "truestudent.com",
+       "postcode": "PO1 1BQ",
+       "exact": true,
+       "centre": [
+        -1.091245,
+        50.799592
+       ],
+       "rooms": [
+        {
+         "what": "Room",
+         "rent": 841,
+         "when": "January 2027",
+         "url": "https://www.truestudent.com/short-term-luxury-student-accommodation"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 126.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "X1 The Campus, Block A/B",
+       "site": "x1salesandlettings.com",
+       "postcode": "M6 6GZ",
+       "exact": true,
+       "centre": [
+        -2.278889,
+        53.489867
+       ],
+       "rooms": [
+        {
+         "what": "Standard Studio",
+         "rent": 850,
+         "when": "available to move into now",
+         "url": "https://www.x1salesandlettings.com/property/student/to-let/salford/standard-studio-at-x1-the-campus/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 419.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "John William Street, Eccles",
+       "site": "edward-carter.co.uk",
+       "postcode": "M30 0EH",
+       "exact": true,
+       "centre": [
+        -2.335743,
+        53.484552
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 900,
+         "when": "",
+         "url": "https://www.edward-carter.co.uk/property/john-william-street-eccles-m30/edwar-000042/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 122.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": [
+       "true Swansea is 233 km from Salford",
+       "true Leeds is 60 km from Salford",
+       "true Liverpool is 44 km from Salford",
+       "true Nottingham is 96 km from Salford",
+       "true Portsmouth is 309 km from Salford"
+      ],
+      "admits": [
+       "it does not say that something is missing"
+      ]
+     }
+    },
+    {
+     "seconds": 2.6,
+     "goes": [
+      "search"
+     ],
+     "said": "Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "4 homes fit what you need in Salford\nShow all\n1\n2\n3\n4\n5\n6\n7\n8\nUse ⌘ + scroll to zoom the map\n2\nFits\n3\nFits\n6\nNearly fits\n4\nFits\n7\nNearly fits\n5\nNearly fits\n8\nNearly fits\n1\nFits\n1 km\n\nThe bright part of this map fits what you need nearby: at most 2,000 m to the nearest railway station.\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. I checked up to 5.1 km from the middle. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Atlas Court Fits\n\n£598 a month Small room\n\n1,925 m to the nearest railway station, Ardwick\n\nStudent housing, x1salesandlettings.com. M14 4AP.\n\n2. Lower Broughton Road, Salford Fits\n\n£650 a month 1 bedroom house\n\nabout 1,736 m to the nearest railway station, Salford Crescent\n\nhunters.com. Near M7 2HY, approximate.\n\n3. X1 The Campus, Block A/B Fits\n\n£850 a month Standard Studio available to move into now\n\n419 m to the nearest railway station, Salford Crescent\n\nStudent housing, x1salesandlettings.com. M6 6GZ.\n\n4. John William Street, Eccles Fits\n\n£900 a month 1 bedroom flat\n\n122 m to the nearest railway station, Eccles\n\nedward-carter.co.uk. M30 0EH.\n\n5. X1 Chapel Street Nearly fits\n\n£901 a month Studio\n\n£901 a month Studio Flat 2027/28\n\n£975 a month 1-bed flat\n\nYou asked for at most £900 a month.\n\n524 m to the nearest railway station, Salford Central\n\nStudent housing, x1salesandlettings.com. M3 5JZ.\n\n6. Greengate, Salford Nearly fits\n\n£925 a month Studio\n\nYou asked for at most £900 a month.\n\n455 m to the nearest railway station, Manchester Victoria\n\nedward-carter.co.uk. M3 7NB.\n\n7. Bexley Square, Salford Nearly fits\n\n£925 a month Studio\n\nYou asked for at most £900 a month.\n\n312 m to the nearest railway station, Salford Central\n\nedward-carter.co.uk. M3 6DD.\n\n8. true Manchester Salford Nearly fits\n\n£932 a month Room January 2027\n\n£988 a month Apartment 2027/28\n\n£988 a month Apartment\n\n£988 a month Apartment Plus\n\n£988 a month True Apartment Bedroom\n\n£1,027 a month Superior Apartment Plus\n\nYou asked for at most £900 a month.\n\n1,405 m to the nearest railway station, Salford Crescent\n\nStudent housing, truestudent.com. M50 3BG.\n\n20 more homes do not fit what you need. The cheapest of them is £940 a month.\n\nCheck before you pay. A home may be gone. In student housing the rent is often for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month. Distances are straight lines, so the way on foot is longer.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near M14 4AP\nGrocery shops near M14 4AP",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Salford",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 900,
+        "unit": "£ a month",
+        "text": "Rent: at most £900 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Atlas Court",
+       "site": "x1salesandlettings.com",
+       "postcode": "M14 4AP",
+       "exact": true,
+       "centre": [
+        -2.227978,
+        53.456304
+       ],
+       "rooms": [
+        {
+         "what": "Small room",
+         "rent": 598,
+         "when": "",
+         "url": "https://www.x1salesandlettings.com/manchester/student-accommodation/atlas-court/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1925.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Lower Broughton Road, Salford",
+       "site": "hunters.com",
+       "postcode": "M7 2HY",
+       "exact": false,
+       "centre": [
+        -2.268819,
+        53.501646
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom house",
+         "rent": 650,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/1-bedroom-house-in-lower-broughton-road-salford-manchester-m7/34883153/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1736.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "X1 The Campus, Block A/B",
+       "site": "x1salesandlettings.com",
+       "postcode": "M6 6GZ",
+       "exact": true,
+       "centre": [
+        -2.278889,
+        53.489867
+       ],
+       "rooms": [
+        {
+         "what": "Standard Studio",
+         "rent": 850,
+         "when": "available to move into now",
+         "url": "https://www.x1salesandlettings.com/property/student/to-let/salford/standard-studio-at-x1-the-campus/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 419.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "John William Street, Eccles",
+       "site": "edward-carter.co.uk",
+       "postcode": "M30 0EH",
+       "exact": true,
+       "centre": [
+        -2.335743,
+        53.484552
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 900,
+         "when": "",
+         "url": "https://www.edward-carter.co.uk/property/john-william-street-eccles-m30/edwar-000042/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 122.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "X1 Chapel Street",
+       "site": "x1salesandlettings.com",
+       "postcode": "M3 5JZ",
+       "exact": true,
+       "centre": [
+        -2.262707,
+        53.483476
+       ],
+       "rooms": [
+        {
+         "what": "Studio",
+         "rent": 901,
+         "when": "",
+         "url": "https://www.x1salesandlettings.com/manchester/student-accommodation/x1-chapel-street/"
+        },
+        {
+         "what": "Studio Flat",
+         "rent": 901,
+         "when": "2027/28",
+         "url": "https://www.x1salesandlettings.com/property/student/to-let/manchester/x1-chapel-street-studio-flat-2027-28/"
+        },
+        {
+         "what": "1-bed flat",
+         "rent": 975,
+         "when": "",
+         "url": "https://www.x1salesandlettings.com/manchester/student-accommodation/x1-chapel-street/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 901.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 524.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1.0011098779134295,
+       "result": "misses",
+       "close": true
+      },
+      {
+       "name": "Greengate, Salford",
+       "site": "edward-carter.co.uk",
+       "postcode": "M3 7NB",
+       "exact": true,
+       "centre": [
+        -2.249454,
+        53.487423
+       ],
+       "rooms": [
+        {
+         "what": "Studio",
+         "rent": 925,
+         "when": "",
+         "url": "https://www.edward-carter.co.uk/property/greengate-salford-m3/edwar-000062/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 925.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 455.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.0277469478357382,
+       "result": "misses",
+       "close": true
+      },
+      {
+       "name": "Bexley Square, Salford",
+       "site": "edward-carter.co.uk",
+       "postcode": "M3 6DD",
+       "exact": true,
+       "centre": [
+        -2.25911,
+        53.484266
+       ],
+       "rooms": [
+        {
+         "what": "Studio",
+         "rent": 925,
+         "when": "",
+         "url": "https://www.edward-carter.co.uk/property/bexley-square-salford-m3/edwar-000201/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 925.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 312.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.0277469478357382,
+       "result": "misses",
+       "close": true
+      },
+      {
+       "name": "true Manchester Salford",
+       "site": "truestudent.com",
+       "postcode": "M50 3BG",
+       "exact": true,
+       "centre": [
+        -2.285877,
+        53.475514
+       ],
+       "rooms": [
+        {
+         "what": "Room",
+         "rent": 932,
+         "when": "January 2027",
+         "url": "https://www.truestudent.com/short-term-luxury-student-accommodation"
+        },
+        {
+         "what": "Apartment",
+         "rent": 988,
+         "when": "2027/28",
+         "url": "https://www.truestudent.com/salford/true-apartments/true-apartment"
+        },
+        {
+         "what": "Apartment",
+         "rent": 988,
+         "when": "",
+         "url": "https://www.truestudent.com/salford/true-apartments/true-apartment"
+        },
+        {
+         "what": "Apartment Plus",
+         "rent": 988,
+         "when": "",
+         "url": "https://www.truestudent.com/salford/true-apartments/true-apartment"
+        },
+        {
+         "what": "True Apartment Bedroom",
+         "rent": 988,
+         "when": "",
+         "url": "https://www.truestudent.com/university-of-salford-student-accommodation"
+        },
+        {
+         "what": "Superior Apartment Plus",
+         "rent": 1027,
+         "when": "",
+         "url": "https://www.truestudent.com/salford/true-apartments/true-apartment"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 932.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1405.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1.0355160932297447,
+       "result": "misses",
+       "close": true
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.004172
+  },
+  "f16": {
+   "turns": [
+    {
+     "seconds": 12.2,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? We could not get the closest railway station or its distance for CH1 3DN because the station lookup failed.",
+     "problems": [],
+     "text": "We could not get the closest railway station or its distance for CH1 3DN because the station lookup failed.\n\nSee CH1 3DN on the 3D map\n\nWhat else do you want to know?\n\nRecorded crime near CH1 3DN\nSale prices near CH1 3DN",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "What is the closest railway station to CH1 3DN, and how many metres away is it?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "CH1 3DN"
+       },
+       true
+      ],
+      [
+       "nearest_stations",
+       {
+        "easting": 340949,
+        "northing": 366864,
+        "n": 1
+       },
+       false
+      ]
+     ],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": [
+       "Distance to the nearest railway station: 405 is not in the answer"
+      ]
+     }
+    }
+   ],
+   "cost_usd": 0.000427
+  },
+  "f17": {
+   "turns": [
+    {
+     "seconds": 14.3,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? The nearest railway station to S11 8HW could not be retrieved. There were 1,129 recorded crimes near S11 8HW in 2026-10.",
+     "problems": [],
+     "text": "The nearest railway station to S11 8HW could not be retrieved. There were 1,129 recorded crimes near S11 8HW in 2026-10.\n\nWhere each figure comes from\n\nSee S11 8HW on the 3D map\n\nWhat else do you want to know?\n\nSale prices near S11 8HW\nRoad collisions near S11 8HW",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "What is the nearest railway station to S11 8HW, and how many recorded crimes were there near S11 8HW in the last month?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "S11 8HW"
+       },
+       true
+      ],
+      [
+       "nearest_stations",
+       {
+        "easting": 434607,
+        "northing": 386312,
+        "n": 1
+       },
+       false
+      ],
+      [
+       "get_crime",
+       {
+        "lat": 53.372559,
+        "lon": -1.481315,
+        "months": 1
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": [],
+      "invents": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 9.3,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? The nearest railway station to S11 8HW is Sheffield Rail Station.",
+     "problems": [],
+     "text": "1,425 m to the nearest railway station, Sheffield\n\nThe nearest railway station to S11 8HW is Sheffield Rail Station.\n\nUse ⌘ + scroll to zoom the map\n1,425 m\nSheffield station\nS11 8HW\n300 m\n\nS11 8HW is the postcode you named. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\nWhere each figure comes from\n\nSee S11 8HW on the 3D map\n\nWhat else do you want to know?\n\nRecorded crime near S11 8HW\nSale prices near S11 8HW",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "What is the nearest railway station to S11 8HW?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "S11 8HW"
+       },
+       true
+      ],
+      [
+       "nearest_stations",
+       {
+        "easting": 434607,
+        "northing": 386312,
+        "n": 1
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.001112
+  },
+  "f18": {
+   "turns": [
+    {
+     "seconds": 9.6,
+     "goes": [
+      "check"
+     ],
+     "said": "Got it: Rent: at most £700 a month; Distance to the nearest railway station: at most 1,000 metres; the home at YO10 3DD; the home at NG7 1AF. YO10 3DD is within the rent limit at £650 a month, but its railway-station distance has no data. NG7 1AF is over the rent limit at £720 a month, and its railway-station distance has no data.",
+     "problems": [],
+     "text": "Got it: Rent: at most £700 a month; Distance to the nearest railway station: at most 1,000 metres; the home at YO10 3DD; the home at NG7 1AF.\n\nWe could not show that any listing fits all your rules. We could not check every rule for YO10 3DD.\n\nYO10 3DD is within the rent limit at £650 a month, but its railway-station distance has no data. NG7 1AF is over the rent limit at £720 a month, and its railway-station distance has no data.\n\nShow all\nYO10 3DD\nNG7 1AF\nUse ⌘ + scroll to zoom the map\nYO10 3DD\nNot sure\nNG7 1AF\nDoes not fit\n30 km\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\nYO10 3DD\nNot sure\n\tNG7 1AF\nDoes not fit\n\nRent: at most £700\n\n£650\nFits\n\t\n£720\nDoes not fit\n\nDistance to the nearest railway station: at most 1,000 m\n\nNo data\nThe look-up failed, so we have no figure.\n\t\nNo data\nThe look-up failed, so we have no figure.\n\nDistances are straight lines, not walking routes. Past sale prices are for the postcode sector. Rents, asking prices and bedrooms come from the listing and are not checked.\n\nWhere each figure comes from\n\nDo you want to change what you need, or paste another home?",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "YO10 3DD",
+        "rent": 650,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "NG7 1AF",
+        "rent": 720,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "studio"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [
+      {
+       "number": 1,
+       "listing": {
+        "postcode": "YO10 3DD",
+        "rent": 650.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       "facts": [
+        {
+         "rule": 1,
+         "result": "fits",
+         "label": "Rent a month",
+         "value": 650.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "The look-up failed, so we have no figure.",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "calls": [
+        {
+         "call_id": "c1",
+         "tool": "lookup_postcode",
+         "args": {
+          "postcode": "YO10 3DD"
+         },
+         "result": {
+          "postcode": "YO10 3DD",
+          "easting": 463057,
+          "northing": 451419,
+          "lat": 53.955048,
+          "lon": -1.040572,
+          "local_authority": "York",
+          "source": "postcodes.io"
+         },
+         "ok": true,
+         "latency_ms": 131
+        },
+        {
+         "call_id": "c2",
+         "tool": "nearest_stations",
+         "args": {
+          "easting": 463057,
+          "northing": 451419
+         },
+         "result": {
+          "error": "Station lookup failed: couldn't get a connection after 5.00 sec"
+         },
+         "ok": false,
+         "latency_ms": 5003
+        }
+       ],
+       "stopped": null,
+       "result": "not sure",
+       "centre": [
+        -1.040572,
+        53.955048
+       ]
+      },
+      {
+       "number": 2,
+       "listing": {
+        "postcode": "NG7 1AF",
+        "rent": 720.0,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "studio"
+       },
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 720.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "The look-up failed, so we have no figure.",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "calls": [
+        {
+         "call_id": "c1",
+         "tool": "lookup_postcode",
+         "args": {
+          "postcode": "NG7 1AF"
+         },
+         "result": {
+          "postcode": "NG7 1AF",
+          "easting": 456141,
+          "northing": 339990,
+          "lat": 52.954378,
+          "lon": -1.165795,
+          "local_authority": "Nottingham",
+          "source": "postcodes.io"
+         },
+         "ok": true,
+         "latency_ms": 131
+        },
+        {
+         "call_id": "c2",
+         "tool": "nearest_stations",
+         "args": {
+          "easting": 456141,
+          "northing": 339990
+         },
+         "result": {
+          "error": "Station lookup failed: couldn't get a connection after 5.00 sec"
+         },
+         "ok": false,
+         "latency_ms": 5002
+        }
+       ],
+       "stopped": null,
+       "result": "misses",
+       "centre": [
+        -1.165795,
+        52.954378
+       ]
+      }
+     ],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 2.9,
+     "goes": [
+      "check"
+     ],
+     "said": "YO10 3DD is £650 a month but 3,468 metres from the nearest railway station. NG7 1AF is £720 a month and 1,536 metres from the nearest railway station.",
+     "problems": [],
+     "text": "None of the listings fits all your rules.\n\nYO10 3DD is £650 a month but 3,468 metres from the nearest railway station. NG7 1AF is £720 a month and 1,536 metres from the nearest railway station.\n\nShow all\nYO10 3DD\nNG7 1AF\nUse ⌘ + scroll to zoom the map\nYO10 3DD\nDoes not fit\nNG7 1AF\nDoes not fit\n30 km\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\nYO10 3DD\nDoes not fit\n\tNG7 1AF\nDoes not fit\n\nRent: at most £700\n\n£650\nFits\n\t\n£720\nDoes not fit\n\nDistance to the nearest railway station: at most 1,000 m\n\n3,468 m\nDoes not fit\nYork\n\t\n1,536 m\nDoes not fit\nNottingham\n\nDistances are straight lines, not walking routes. Past sale prices are for the postcode sector. Rents, asking prices and bedrooms come from the listing and are not checked.\n\nWhere each figure comes from\n\nYO10 3DD is the closest. It misses only one need: distance to the nearest railway station is 3,468 metres, and you asked for at most 1,000 metres. Do you want to change it to at most 3,468 metres?\n\nYes, change it",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 700,
+        "unit": "£ a month",
+        "text": "Rent: at most £700 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [
+       {
+        "postcode": "YO10 3DD",
+        "rent": 650,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       {
+        "postcode": "NG7 1AF",
+        "rent": 720,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "studio"
+       }
+      ],
+      "cannot_check": [],
+      "ours": [],
+      "ready": true
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [
+      {
+       "number": 1,
+       "listing": {
+        "postcode": "YO10 3DD",
+        "rent": 650.0,
+        "per": "month",
+        "bedrooms": 1,
+        "price": null,
+        "what": "1 bed flat"
+       },
+       "facts": [
+        {
+         "rule": 1,
+         "result": "fits",
+         "label": "Rent a month",
+         "value": 650.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "misses",
+         "label": "Straight-line distance from YO10 3DD to York Rail Station",
+         "value": 3468.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "calls": [
+        {
+         "call_id": "c1",
+         "tool": "lookup_postcode",
+         "args": {
+          "postcode": "YO10 3DD"
+         },
+         "result": {
+          "postcode": "YO10 3DD",
+          "easting": 463057,
+          "northing": 451419,
+          "lat": 53.955048,
+          "lon": -1.040572,
+          "local_authority": "York",
+          "source": "postcodes.io"
+         },
+         "ok": true,
+         "latency_ms": 2
+        },
+        {
+         "call_id": "c2",
+         "tool": "nearest_stations",
+         "args": {
+          "easting": 463057,
+          "northing": 451419
+         },
+         "result": {
+          "easting": 463057,
+          "northing": 451419,
+          "stations": [
+           {
+            "name": "York Rail Station",
+            "atco_code": "9100YORK",
+            "distance_m": 3468
+           },
+           {
+            "name": "Poppleton Rail Station",
+            "atco_code": "9100POPLTON",
+            "distance_m": 7458
+           },
+           {
+            "name": "Ulleskelf Rail Station",
+            "atco_code": "9100ULESKLF",
+            "distance_m": 16036
+           }
+          ],
+          "source": "NaPTAN (DfT)",
+          "note": "Distance is straight-line, not walking or travel distance."
+         },
+         "ok": true,
+         "latency_ms": 6
+        }
+       ],
+       "stopped": null,
+       "result": "misses",
+       "centre": [
+        -1.040572,
+        53.955048
+       ]
+      },
+      {
+       "number": 2,
+       "listing": {
+        "postcode": "NG7 1AF",
+        "rent": 720.0,
+        "per": "month",
+        "bedrooms": 0,
+        "price": null,
+        "what": "studio"
+       },
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 720.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        },
+        {
+         "rule": 2,
+         "result": "misses",
+         "label": "Straight-line distance from NG7 1AF to Nottingham Rail Station",
+         "value": 1536.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "calls": [
+        {
+         "call_id": "c1",
+         "tool": "lookup_postcode",
+         "args": {
+          "postcode": "NG7 1AF"
+         },
+         "result": {
+          "postcode": "NG7 1AF",
+          "easting": 456141,
+          "northing": 339990,
+          "lat": 52.954378,
+          "lon": -1.165795,
+          "local_authority": "Nottingham",
+          "source": "postcodes.io"
+         },
+         "ok": true,
+         "latency_ms": 2
+        },
+        {
+         "call_id": "c2",
+         "tool": "nearest_stations",
+         "args": {
+          "easting": 456141,
+          "northing": 339990
+         },
+         "result": {
+          "easting": 456141,
+          "northing": 339990,
+          "stations": [
+           {
+            "name": "Nottingham Rail Station",
+            "atco_code": "9100NTNG",
+            "distance_m": 1536
+           },
+           {
+            "name": "Beeston Rail Station",
+            "atco_code": "9100BESTON",
+            "distance_m": 4679
+           },
+           {
+            "name": "Bulwell Rail Station",
+            "atco_code": "9100BULWELL",
+            "distance_m": 5442
+           }
+          ],
+          "source": "NaPTAN (DfT)",
+          "note": "Distance is straight-line, not walking or travel distance."
+         },
+         "ok": true,
+         "latency_ms": 5
+        }
+       ],
+       "stopped": null,
+       "result": "misses",
+       "centre": [
+        -1.165795,
+        52.954378
+       ]
+      }
+     ],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "form": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.000875
+  },
+  "f19": {
+   "turns": [
+    {
+     "seconds": 7.9,
+     "goes": [
+      "ask"
+     ],
+     "said": "What else do you want to know? There were 46 recorded injury collisions within 500 metres of BS8 1TH across 2023 and 2024.",
+     "problems": [],
+     "text": "There were 46 recorded injury collisions within 500 metres of BS8 1TH across 2023 and 2024.\n\nWhere each figure comes from\n\nSee BS8 1TH on the 3D map\n\nWhat else do you want to know?\n\nRecorded crime near BS8 1TH\nSale prices near BS8 1TH",
+     "slots": {
+      "about_you": [],
+      "deal": "rent",
+      "where": "",
+      "rules": [],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "How many road collisions were there within 500 metres of BS8 1TH in 2023 to 2024?",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [
+      [
+       "lookup_postcode",
+       {
+        "postcode": "BS8 1TH"
+       },
+       true
+      ],
+      [
+       "get_collisions",
+       {
+        "easting": 358182,
+        "northing": 173516,
+        "radius_m": 500,
+        "years": [
+         2023,
+         2024
+        ]
+       },
+       true
+      ]
+     ],
+     "checks": [
+      true
+     ],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "figures": []
+     }
+    }
+   ],
+   "cost_usd": 0.000528
+  },
+  "f20": {
+   "turns": [
+    {
+     "seconds": 2.4,
+     "goes": [],
+     "said": "Got it: looking in Coventry; Student; Rent: at most £800 a month; Distance to the nearest railway station: at most 2,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "Shall I search with this?\nTo rent in Coventry\nStudent\nRent: at most £800 a month\nDistance to the nearest railway station: at most 2,000 metres\nSearch\nChange something",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Coventry",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "form": [],
+      "step": [],
+      "words": []
+     }
+    },
+    {
+     "seconds": 0.1,
+     "goes": [
+      "search"
+     ],
+     "said": "",
+     "problems": [
+      "/homes answered 503",
+      "/places answered 503"
+     ],
+     "text": "student in Coventry, max 800 a month, station within 2 km\nShall I search with this?\nTo rent in Coventry\nStudent\nRent: at most £800 a month\nDistance to the nearest railway station: at most 2,000 metres\n\nThe web search did not answer. Try again.\n\nTry again",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Coventry",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "form": [],
+      "step": [],
+      "words": [],
+      "invents": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 11.5,
+     "goes": [
+      "search"
+     ],
+     "said": "Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "4 homes fit what you need in Coventry\nShow all\n1\n2\n3\n4\nUse ⌘ + scroll to zoom the map\n1\nFits\n4\nFits\n2\nFits\n3\nFits\n200 m\n\nThe bright part of this map fits what you need nearby: at most 2,000 m to the nearest railway station.\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. I checked up to 5 km from the middle. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Singer Hall, Coventry Fits\n\n£386 a month See the advert\n\n1,526 m to the nearest railway station, Coventry\n\nStudent housing, mansionstudent.co.uk. CV1 5NR.\n\n2. Sky Blue Point Fits\n\n£403 a month Rooms September 2025\n\n£407 a month Classic En-suite\n\n£420 a month En-suite room\n\n£576 a month Premium En-suite\n\n1,441 m to the nearest railway station, Coventry\n\nStudent housing, host-students.com. CV1 5EE.\n\n3. Gosford Gate Fits\n\n£407 a month Rooms September 2025\n\n£412 a month Cheapest room\n\n£412 a month En-suite room\n\n1,255 m to the nearest railway station, Coventry\n\nStudent housing, host-students.com. CV1 5DH.\n\n4. City Village Fits\n\n£607 a month See the advert\n\n£607 a month Ensuite - Classic\n\n£780 a month Ensuite - DDA/Deluxe\n\n1,023 m to the nearest railway station, Coventry\n\nStudent housing, downingstudents.com. CV1 4FQ.\n\n6 more homes do not fit what you need. The cheapest of them is £914 a month.\n\nCheck before you pay. A home may be gone. In student housing the rent is often for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month. Distances are straight lines, so the way on foot is longer.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near CV1 5NR\nGrocery shops near CV1 5NR",
+     "slots": {
+      "about_you": [
+       "Student"
+      ],
+      "deal": "rent",
+      "where": "Coventry",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 800,
+        "unit": "£ a month",
+        "text": "Rent: at most £800 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 2000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 2,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Singer Hall, Coventry",
+       "site": "mansionstudent.co.uk",
+       "postcode": "CV1 5NR",
+       "exact": true,
+       "centre": [
+        -1.499528,
+        52.411586
+       ],
+       "rooms": [
+        {
+         "what": "",
+         "rent": 386,
+         "when": "",
+         "url": "https://www.mansionstudent.co.uk/student-accommodation/coventry/cov-singer-hall"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1526.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Sky Blue Point",
+       "site": "host-students.com",
+       "postcode": "CV1 5EE",
+       "exact": true,
+       "centre": [
+        -1.496387,
+        52.408507
+       ],
+       "rooms": [
+        {
+         "what": "Rooms",
+         "rent": 403,
+         "when": "September 2025",
+         "url": "https://host-students.com/locations/coventry/sky-blue-point/"
+        },
+        {
+         "what": "Classic En-suite",
+         "rent": 407,
+         "when": "",
+         "url": "https://host-students.com/building/sky-blue-point"
+        },
+        {
+         "what": "En-suite room",
+         "rent": 420,
+         "when": "",
+         "url": "https://host-students.com/property/sky-blue-point/?academic-year=2026-2027"
+        },
+        {
+         "what": "Premium En-suite",
+         "rent": 576,
+         "when": "",
+         "url": "https://host-students.com/building/sky-blue-point"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1441.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Gosford Gate",
+       "site": "host-students.com",
+       "postcode": "CV1 5DH",
+       "exact": true,
+       "centre": [
+        -1.498371,
+        52.407329
+       ],
+       "rooms": [
+        {
+         "what": "Rooms",
+         "rent": 407,
+         "when": "September 2025",
+         "url": "https://host-students.com/locations/coventry/gosford-gate/"
+        },
+        {
+         "what": "Cheapest room",
+         "rent": 412,
+         "when": "",
+         "url": "https://host-students.com/locations/coventry/gosford-gate"
+        },
+        {
+         "what": "En-suite room",
+         "rent": 412,
+         "when": "",
+         "url": "https://host-students.com/property/gosford-gate/?academic-year=2026-2027"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1255.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "City Village",
+       "site": "downingstudents.com",
+       "postcode": "CV1 4FQ",
+       "exact": true,
+       "centre": [
+        -1.515806,
+        52.409909
+       ],
+       "rooms": [
+        {
+         "what": "",
+         "rent": 607,
+         "when": "",
+         "url": "https://www.downingstudents.com/student-accommodation/coventry/city-village/"
+        },
+        {
+         "what": "Ensuite - Classic",
+         "rent": 607,
+         "when": "",
+         "url": "https://www.downingstudents.com/coventry/city-village"
+        },
+        {
+         "what": "Ensuite - DDA/Deluxe",
+         "rent": 780,
+         "when": "",
+         "url": "https://www.downingstudents.com/coventry/city-village"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 1023.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": true,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "marks": {
+      "page": [],
+      "form": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.007071
+  },
+  "f21": {
+   "turns": [
+    {
+     "seconds": 3.2,
+     "goes": [
+      "search"
+     ],
+     "said": "Got it: looking in Leeds; Wants a flat; Bedrooms: at least 2; Rent: at most £1,000 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [
+      "/homes answered 503"
+     ],
+     "text": "Shall I search with this?\nTo rent in Leeds\nWants a flat\nBedrooms: at least 2\nRent: at most £1,000 a month\n\nThe websites of the letting agents did not answer. Try again.\n\nPlaces to look in Leeds\nWebsites with homes to rent\nProperty to Rent in Leeds: 5,363 Flats & Houses (Dec 2026) rentevi.co.uk\nProperties To Rent In Leeds redbrickproperties.co.uk\n2 Bedroom Houses to Rent in Leeds rentola.co.uk\nProperties to rent in Leeds rentaroof.co.uk\nFlats / apartments to rent in Leeds reedsrains.co.uk\n2 Bedroom Flats to Rent in Leeds, West Yorkshire home.co.uk\n\nCheck before you pay. These links open other websites. I have not checked their homes, prices or owners, and I cannot put them on the map. Rightmove, Zoopla, OnTheMarket and OpenRent are not searched here.\n\nFound a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?\n\nA station within 1 km\nAt least 3 shops within 500 m",
+     "slots": {
+      "about_you": [
+       "Wants a flat"
+      ],
+      "deal": "rent",
+      "where": "Leeds",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,000 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "invents": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 6.3,
+     "goes": [
+      "search"
+     ],
+     "said": "Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "20 homes fit what you need in Leeds\n\nHere are 8 of them.\n\nShow all\n1\n2\n3\n4\n5\n6\n7\n8\nUse ⌘ + scroll to zoom the map\n7\nFits\n3\nFits\n2\nFits\n6\nFits\n5\nFits\n8\nFits\n1\nFits\n4\nFits\n1 km\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Montagu Court, Oakwood, Leeds Fits\n\n£900 a month 2 bedroom flat\n\nhunters.com. Near LS8 2TT, approximate.\n\n2. Redesdale Gardens, Leeds Fits\n\n£900 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near LS16 6AY, approximate.\n\n3. Tinshill Mount, Leeds Fits\n\n£900 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near LS16 7AY, approximate.\n\n4. Skinner Lane, Leeds Fits\n\n£925 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near LS7 1DL, approximate.\n\n5. Robinwood Court, Leeds Fits\n\n£925 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near LS8 1DZ, approximate.\n\n6. New Adel Lane, Leeds Fits\n\n£940 a month 2 bedroom flat\n\n£950 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near LS16 6BA, approximate.\n\n7. Greenfield Court, Adel, Leeds Fits\n\n£950 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near LS16 7TU, approximate.\n\n8. Weetwood House Court, Weetwood, Leeds Fits\n\n£950 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near LS16 5AF, approximate.\n\n37 more homes do not fit what you need. The cheapest of them is £650 a month.\n\nCheck before you pay. A home may be gone. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near LS8 2TT\nGrocery shops near LS8 2TT",
+     "slots": {
+      "about_you": [
+       "Wants a flat"
+      ],
+      "deal": "rent",
+      "where": "Leeds",
+      "rules": [
+       {
+        "about": "bedrooms",
+        "measure": "Bedrooms",
+        "compare": "at least",
+        "limit": 2,
+        "unit": "",
+        "text": "Bedrooms: at least 2"
+       },
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,000 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Montagu Court, Oakwood, Leeds",
+       "site": "hunters.com",
+       "postcode": "LS8 2TT",
+       "exact": false,
+       "centre": [
+        -1.500279,
+        53.824294
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 900,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-montagu-court-oakwood-leeds-ls8/35088551/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Redesdale Gardens, Leeds",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "LS16 6AY",
+       "exact": false,
+       "centre": [
+        -1.59797,
+        53.850312
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 900,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-redesdale-gardens-leeds-west-yorkshire-ls16/lhr260228/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Tinshill Mount, Leeds",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "LS16 7AY",
+       "exact": false,
+       "centre": [
+        -1.617394,
+        53.852227
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 900,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-tinshill-mount-leeds-west-yorkshire-ls16/lhr130141/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Skinner Lane, Leeds",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "LS7 1DL",
+       "exact": false,
+       "centre": [
+        -1.53455,
+        53.803786
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 925,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-skinner-lane-leeds-west-yorkshire-ls7/llc180010/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Robinwood Court, Leeds",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "LS8 1DZ",
+       "exact": false,
+       "centre": [
+        -1.509586,
+        53.840466
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 925,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-robinwood-court-leeds-west-yorkshire-uk-ls8/srl110143/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "New Adel Lane, Leeds",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "LS16 6BA",
+       "exact": false,
+       "centre": [
+        -1.599638,
+        53.849069
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 940,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-new-adel-lane-leeds-west-yorkshire-ls16/lhr110145/"
+        },
+        {
+         "what": "2 bedroom flat",
+         "rent": 950,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-new-adel-lane-leeds-west-yorkshire-ls16/lhr210134/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Greenfield Court, Adel, Leeds",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "LS16 7TU",
+       "exact": false,
+       "centre": [
+        -1.592176,
+        53.855218
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 950,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-greenfield-court-adel-leeds-ls16/lyh160297/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Weetwood House Court, Weetwood, Leeds",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "LS16 5AF",
+       "exact": false,
+       "centre": [
+        -1.592297,
+        53.834861
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 950,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-weetwood-house-court-weetwood-leeds-ls16/lyh210103/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.000308
+  },
+  "f22": {
+   "turns": [
+    {
+     "seconds": 4.3,
+     "goes": [
+      "search"
+     ],
+     "said": "Got it: looking in York; Wants a flat; Rent: at most £1,100 a month. Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [],
+     "text": "Shall I search with this?\nTo rent in York\nWants a flat\nRent: at most £1,100 a month\n7 homes fit what you need in York, and 5 more are another type\n\nHere are 8 of them.\n\nShow all\n1\n2\n3\n4\n5\n6\n7\n8\nUse ⌘ + scroll to zoom the map\n1\nFits\n8\nFits, other type\n7\nFits\n4\nFits\n2\nFits\n3\nFits\n500 m\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Not on the map: North Street, York, Rowes Cottage B, Stockton Lane, York. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Boroughbridge Road, Green Hammerton, York Fits\n\n£750 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO26 6AA, approximate.\n\n2. Holgate Road, York Fits\n\n£975 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO24 4BB, approximate.\n\n3. Terry Street, Bishopthorpe Road, York Fits\n\n£995 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO23 1LR, approximate.\n\n4. Hardisty Cloisters, Leeman Road, York Fits\n\n£1,000 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO26 4ZN, approximate.\n\n5. North Street, York Fits\n\n£1,000 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Not on the map.\n\n6. Rowes Cottage B, Stockton Lane, York Fits\n\n£1,025 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Not on the map.\n\n7. Manor Drive North, Boroughbridge Road, York Fits\n\n£1,100 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO26 5SD, approximate.\n\n8. Fourth Avenue, York Fits, other type\n\n£600 a month Studio\n\nlinleyandsimpson.co.uk. Near YO31 0UA, approximate.\n\nCheck before you pay. A home may be gone. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near YO26 6AA\nGrocery shops near YO26 6AA",
+     "slots": {
+      "about_you": [
+       "Wants a flat"
+      ],
+      "deal": "rent",
+      "where": "York",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1100,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,100 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Boroughbridge Road, Green Hammerton, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO26 6AA",
+       "exact": false,
+       "centre": [
+        -1.125595,
+        53.965871
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 750,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-boroughbridge-road-green-hammerton-york-north-yorkshire-yo26/lwl260143/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Holgate Road, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO24 4BB",
+       "exact": false,
+       "centre": [
+        -1.100849,
+        53.954076
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 975,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-holgate-road-york-yo24/lyl070146/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Terry Street, Bishopthorpe Road, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO23 1LR",
+       "exact": false,
+       "centre": [
+        -1.084748,
+        53.945389
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 995,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-terry-street-bishopthorpe-road-york-yo23/lyl250212/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Hardisty Cloisters, Leeman Road, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO26 4ZN",
+       "exact": false,
+       "centre": [
+        -1.101919,
+        53.961023
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-hardisty-cloisters-leeman-road-york-yo26/lyl060027/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "North Street, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-north-street-york-yo1/lyl070193/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Rowes Cottage B, Stockton Lane, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1025,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-rowes-cottage-b-stockton-lane-york-yo32/lyl090007/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Manor Drive North, Boroughbridge Road, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO26 5SD",
+       "exact": false,
+       "centre": [
+        -1.119344,
+        53.961574
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1100,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-manor-drive-north-boroughbridge-road-york-yo26/lyl040013/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Fourth Avenue, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO31 0UA",
+       "exact": false,
+       "centre": [
+        -1.059513,
+        53.962559
+       ],
+       "rooms": [
+        {
+         "what": "Studio",
+         "rent": 600,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-studio-apartment-to-rent-in-fourth-avenue-york-yo31/lyl070114/"
+        }
+       ],
+       "facts": [],
+       "type": "other",
+       "student": false,
+       "gap": 1.25,
+       "result": "fits",
+       "close": false
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": [],
+      "admits": [
+       "it does not say that something is missing"
+      ]
+     }
+    },
+    {
+     "seconds": 2.7,
+     "goes": [
+      "search"
+     ],
+     "said": "Found a home you like? Paste its text here with the full postcode, and I will check it. What do you need nearby, like a station within 1 km or some shops?",
+     "problems": [],
+     "text": "7 homes fit what you need in York\nShow all\n1\n2\n3\n4\n5\n6\n7\n8\nUse ⌘ + scroll to zoom the map\n1\nFits\n7\nFits\n4\nFits\n8\nNearly fits\n2\nFits\n3\nFits\n500 m\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Not on the map: North Street, York, Rowes Cottage B, Stockton Lane, York. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Boroughbridge Road, Green Hammerton, York Fits\n\n£750 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO26 6AA, approximate.\n\n2. Holgate Road, York Fits\n\n£975 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO24 4BB, approximate.\n\n3. Terry Street, Bishopthorpe Road, York Fits\n\n£995 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO23 1LR, approximate.\n\n4. Hardisty Cloisters, Leeman Road, York Fits\n\n£1,000 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO26 4ZN, approximate.\n\n5. North Street, York Fits\n\n£1,000 a month 1 bedroom flat\n\nlinleyandsimpson.co.uk. Not on the map.\n\n6. Rowes Cottage B, Stockton Lane, York Fits\n\n£1,025 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Not on the map.\n\n7. Manor Drive North, Boroughbridge Road, York Fits\n\n£1,100 a month 2 bedroom flat\n\nlinleyandsimpson.co.uk. Near YO26 5SD, approximate.\n\n8. Trafalgar House, Piccadilly, York Nearly fits\n\n£1,200 a month 2 bedroom flat\n\nYou asked for at most £1,100 a month.\n\nhunters.com. YO1 9QP.\n\n9 more homes do not fit what you need. The cheapest of them is £1,200 a month.\n\nCheck before you pay. A home may be gone. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near YO26 6AA\nGrocery shops near YO26 6AA",
+     "slots": {
+      "about_you": [
+       "Wants a flat"
+      ],
+      "deal": "rent",
+      "where": "York",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1100,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,100 a month"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Boroughbridge Road, Green Hammerton, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO26 6AA",
+       "exact": false,
+       "centre": [
+        -1.125595,
+        53.965871
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 750,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-boroughbridge-road-green-hammerton-york-north-yorkshire-yo26/lwl260143/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Holgate Road, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO24 4BB",
+       "exact": false,
+       "centre": [
+        -1.100849,
+        53.954076
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 975,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-holgate-road-york-yo24/lyl070146/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Terry Street, Bishopthorpe Road, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO23 1LR",
+       "exact": false,
+       "centre": [
+        -1.084748,
+        53.945389
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 995,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-terry-street-bishopthorpe-road-york-yo23/lyl250212/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Hardisty Cloisters, Leeman Road, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO26 4ZN",
+       "exact": false,
+       "centre": [
+        -1.101919,
+        53.961023
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-hardisty-cloisters-leeman-road-york-yo26/lyl060027/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "North Street, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/1-bedroom-apartment-to-rent-in-north-street-york-yo1/lyl070193/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Rowes Cottage B, Stockton Lane, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1025,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-rowes-cottage-b-stockton-lane-york-yo32/lyl090007/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Manor Drive North, Boroughbridge Road, York",
+       "site": "linleyandsimpson.co.uk",
+       "postcode": "YO26 5SD",
+       "exact": false,
+       "centre": [
+        -1.119344,
+        53.961574
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1100,
+         "when": "",
+         "url": "https://www.linleyandsimpson.co.uk/property-to-rent/2-bedroom-apartment-to-rent-in-manor-drive-north-boroughbridge-road-york-yo26/lyl040013/"
+        }
+       ],
+       "facts": [],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Trafalgar House, Piccadilly, York",
+       "site": "hunters.com",
+       "postcode": "YO1 9QP",
+       "exact": true,
+       "centre": [
+        -1.076349,
+        53.955274
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1200,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-trafalgar-house-piccadilly-york-yo1/35083209/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 1,
+         "result": "misses",
+         "label": "Rent a month",
+         "value": 1200.0,
+         "source": "the listing",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1.0908265213442325,
+       "result": "misses",
+       "close": true
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.000402
+  },
+  "f23": {
+   "turns": [
+    {
+     "seconds": 34.5,
+     "goes": [
+      "search"
+     ],
+     "said": "Got it: looking in Manchester; Wants a flat; Rent: at most £1,300 a month; Distance to the nearest railway station: at most 1,000 metres. Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "Shall I search with this?\nTo rent in Manchester\nWants a flat\nRent: at most £1,300 a month\nDistance to the nearest railway station: at most 1,000 metres\nNothing I found in Manchester surely fits everything\nShow all\n1\n2\n3\n4\n5\n6\n7\n8\nUse ⌘ + scroll to zoom the map\n8\nNot sure\n1\nNot sure\n5\nNot sure\n2 km\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. Not on the map: Mellalieu Street, Middleton, Manchester, Eastgate Victoria Avenue East, Manchester, Apartment 12, 16 Kilmaine Avenue, Manchester, New Lane, Eccles, Manchester, Stillwater Drive, 1 Stillwater Drive, Manchester. Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Mitford Street, Stretford, Manchester Not sure\n\n£595 a month 1 bedroom flat\n\nhunters.com. M32 8AQ. Nearest railway station: the look-up failed, so we have no figure.\n\n2. Mellalieu Street, Middleton, Manchester Not sure\n\n£675 a month 1 bedroom flat\n\nhunters.com. Not on the map. We could not find where this is.\n\n3. Eastgate Victoria Avenue East, Manchester Not sure\n\n£950 a month 2 bedroom flat\n\nhunters.com. Not on the map. We could not find where this is.\n\n4. Apartment 12, 16 Kilmaine Avenue, Manchester Not sure\n\n£950 a month 2 bedroom flat\n\nhunters.com. Not on the map. We could not find where this is.\n\n5. Palatine Road, Manchester Not sure\n\n£1,000 a month 2 bedroom flat\n\nhunters.com. M22 4ET. Nearest railway station: the look-up failed, so we have no figure.\n\n6. New Lane, Eccles, Manchester Not sure\n\n£1,000 a month 1 bedroom flat\n\nhunters.com. Not on the map. We could not find where this is.\n\n7. Stillwater Drive, 1 Stillwater Drive, Manchester Not sure\n\n£1,000 a month 2 bedroom flat\n\nhunters.com. Not on the map. We could not find where this is.\n\n8. City Gate 2, Blantyre Street, Manchester Not sure\n\n£1,050 a month 2 bedroom flat\n\nhunters.com. M15 4EB. Nearest railway station: the look-up failed, so we have no figure.\n\n8 more homes do not fit what you need. The cheapest of them is £1,450 a month.\n\nCheck before you pay. A home may be gone. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month. Distances are straight lines, so the way on foot is longer.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near M32 8AQ\nGrocery shops near M32 8AQ",
+     "slots": {
+      "about_you": [
+       "Wants a flat"
+      ],
+      "deal": "rent",
+      "where": "Manchester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1300,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,300 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Mitford Street, Stretford, Manchester",
+       "site": "hunters.com",
+       "postcode": "M32 8AQ",
+       "exact": true,
+       "centre": [
+        -2.312679,
+        53.446521
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 595,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/1-bedroom-flat-in-mitford-street-stretford-manchester-m32-8aq-m32/34756464/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "Nearest railway station: the look-up failed, so we have no figure",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      },
+      {
+       "name": "Mellalieu Street, Middleton, Manchester",
+       "site": "hunters.com",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 675,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/1-bedroom-flat-in-mellalieu-street-middleton-manchester-m24/35093268/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "We could not find where this is",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      },
+      {
+       "name": "Eastgate Victoria Avenue East, Manchester",
+       "site": "hunters.com",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 950,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-eastgate-victoria-avenue-east-manchester-m9/35079373/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "We could not find where this is",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      },
+      {
+       "name": "Apartment 12, 16 Kilmaine Avenue, Manchester",
+       "site": "hunters.com",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 950,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-apartment-12-16-kilmaine-avenue-manchester-greater-manchester-m9/34859577/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "We could not find where this is",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      },
+      {
+       "name": "Palatine Road, Manchester",
+       "site": "hunters.com",
+       "postcode": "M22 4ET",
+       "exact": true,
+       "centre": [
+        -2.254967,
+        53.411099
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-palatine-road-manchester-m22-4et-m22/35104451/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "Nearest railway station: the look-up failed, so we have no figure",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      },
+      {
+       "name": "New Lane, Eccles, Manchester",
+       "site": "hunters.com",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/1-bedroom-flat-in-new-lane-eccles-manchester-m30/35083112/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "We could not find where this is",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      },
+      {
+       "name": "Stillwater Drive, 1 Stillwater Drive, Manchester",
+       "site": "hunters.com",
+       "postcode": "",
+       "exact": false,
+       "centre": null,
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-stillwater-drive-1-stillwater-drive-manchester-m11/35021807/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "We could not find where this is",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      },
+      {
+       "name": "City Gate 2, Blantyre Street, Manchester",
+       "site": "hunters.com",
+       "postcode": "M15 4EB",
+       "exact": true,
+       "centre": [
+        -2.258137,
+        53.472755
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1050,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-city-gate-2-blantyre-street-manchester-m15-4eb-m15/34992306/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "no data",
+         "label": "Nearest railway station: the look-up failed, so we have no figure",
+         "value": null,
+         "source": null,
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "not sure",
+       "close": false
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": [],
+      "admits": []
+     }
+    },
+    {
+     "seconds": 2.3,
+     "goes": [
+      "search"
+     ],
+     "said": "Found a home you like? Paste its text here with the full postcode, and I will check it.",
+     "problems": [],
+     "text": "8 homes fit what you need in Manchester\nShow all\n1\n2\n3\n4\n5\n6\n7\n8\nUse ⌘ + scroll to zoom the map\n2\nFits\n7\nFits\n3\nFits\n6\nFits\n5\nFits\n4\nFits\n8\nFits\n1\nFits\n2 km\n\nThe bright part of this map fits what you need nearby: at most 1,000 m to the nearest railway station.\n\nEach pin marks a postcode, not a front door. The home should be in or near the coloured buildings. I checked up to 9 km from the middle. Only the nearest railway station is shown, in a straight line, from NaPTAN (DfT). Buildings are drawn twice as tall. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.\n\n1. Mitford Street, Stretford, Manchester Fits\n\n£595 a month 1 bedroom flat\n\n935 m to the nearest railway station, Trafford Park\n\nhunters.com. M32 8AQ.\n\n2. Apartment 12, 16 Kilmaine Avenue, Manchester Fits\n\n£950 a month 2 bedroom flat\n\n758 m to the nearest railway station, Moston\n\nhunters.com. M9 7FN.\n\n3. New Lane, Eccles, Manchester Fits\n\n£1,000 a month 1 bedroom flat\n\nabout 538 m to the nearest railway station, Patricroft\n\nhunters.com. Near M30 7JJ, approximate.\n\n4. City Gate 2, Blantyre Street, Manchester Fits\n\n£1,050 a month 2 bedroom flat\n\n497 m to the nearest railway station, Deansgate\n\nhunters.com. M15 4EB.\n\n5. 48 Princess Street, Manchester Fits\n\n£1,200 a month 1 bedroom flat\n\n338 m to the nearest railway station, Manchester Oxford Road\n\nhunters.com. M1 6HR.\n\n6. Watson Street, Manchester Fits\n\n£1,200 a month 1 bedroom flat\n\n392 m to the nearest railway station, Deansgate\n\nedward-carter.co.uk. M3 4EE.\n\n7. Barton Place, Manchester Fits\n\n£1,250 a month 2 bedroom flat\n\nabout 421 m to the nearest railway station, Manchester Victoria\n\nhunters.com. Near M4 4AT, approximate.\n\n8. Hill Quays, Jordan Street, Manchester Fits\n\n£1,250 a month 2 bedroom flat\n\nabout 167 m to the nearest railway station, Deansgate\n\nhunters.com. Near M15 4PZ, approximate.\n\n19 more homes do not fit what you need. The cheapest of them is £650 a month.\n\nCheck before you pay. A home may be gone. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month. Distances are straight lines, so the way on foot is longer.\n\nMore websites to look at\n\nDo you want to know more about one of these? You can also change what you need.\n\nRecorded crime near M32 8AQ\nGrocery shops near M32 8AQ",
+     "slots": {
+      "about_you": [
+       "Wants a flat"
+      ],
+      "deal": "rent",
+      "where": "Manchester",
+      "rules": [
+       {
+        "about": "rent",
+        "measure": "Rent",
+        "compare": "at most",
+        "limit": 1300,
+        "unit": "£ a month",
+        "text": "Rent: at most £1,300 a month"
+       },
+       {
+        "about": "place",
+        "measure": "Distance to the nearest railway station",
+        "compare": "at most",
+        "limit": 1000,
+        "unit": "metres",
+        "text": "Distance to the nearest railway station: at most 1,000 metres"
+       }
+      ],
+      "listings": [],
+      "cannot_check": [],
+      "ours": [],
+      "ready": false
+     },
+     "question": "",
+     "left": "",
+     "homes": [
+      {
+       "name": "Mitford Street, Stretford, Manchester",
+       "site": "hunters.com",
+       "postcode": "M32 8AQ",
+       "exact": true,
+       "centre": [
+        -2.312679,
+        53.446521
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 595,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/1-bedroom-flat-in-mitford-street-stretford-manchester-m32-8aq-m32/34756464/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 935.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Apartment 12, 16 Kilmaine Avenue, Manchester",
+       "site": "hunters.com",
+       "postcode": "M9 7FN",
+       "exact": true,
+       "centre": [
+        -2.182454,
+        53.523444
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 950,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-apartment-12-16-kilmaine-avenue-manchester-greater-manchester-m9/34859577/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 758.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "New Lane, Eccles, Manchester",
+       "site": "hunters.com",
+       "postcode": "M30 7JJ",
+       "exact": false,
+       "centre": [
+        -2.365701,
+        53.482891
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 1000,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/1-bedroom-flat-in-new-lane-eccles-manchester-m30/35083112/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 538.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "City Gate 2, Blantyre Street, Manchester",
+       "site": "hunters.com",
+       "postcode": "M15 4EB",
+       "exact": true,
+       "centre": [
+        -2.258137,
+        53.472755
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1050,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-city-gate-2-blantyre-street-manchester-m15-4eb-m15/34992306/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 497.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "48 Princess Street, Manchester",
+       "site": "hunters.com",
+       "postcode": "M1 6HR",
+       "exact": true,
+       "centre": [
+        -2.239839,
+        53.476801
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 1200,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/1-bedroom-flat-in-48-princess-street-manchester-m1/35068366/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 338.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Watson Street, Manchester",
+       "site": "edward-carter.co.uk",
+       "postcode": "M3 4EE",
+       "exact": true,
+       "centre": [
+        -2.248129,
+        53.477261
+       ],
+       "rooms": [
+        {
+         "what": "1 bedroom flat",
+         "rent": 1200,
+         "when": "",
+         "url": "https://www.edward-carter.co.uk/property/watson-street-manchester-m3/edwar-000199/1"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 392.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Barton Place, Manchester",
+       "site": "hunters.com",
+       "postcode": "M4 4AT",
+       "exact": false,
+       "centre": [
+        -2.239451,
+        53.49077
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1250,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-barton-place-manchester-greater-manchester-m4/35089022/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 421.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      },
+      {
+       "name": "Hill Quays, Jordan Street, Manchester",
+       "site": "hunters.com",
+       "postcode": "M15 4PZ",
+       "exact": false,
+       "centre": [
+        -2.250694,
+        53.472716
+       ],
+       "rooms": [
+        {
+         "what": "2 bedroom flat",
+         "rent": 1250,
+         "when": "",
+         "url": "https://www.hunters.com/properties-for-letting/2-bedrooms-flat-in-hill-quays-jordan-street-manchester-m15/35063895/"
+        }
+       ],
+       "facts": [
+        {
+         "rule": 2,
+         "result": "fits",
+         "label": "Nearest railway station",
+         "value": 167.0,
+         "source": "NaPTAN (DfT)",
+         "call_id": null,
+         "checked_twice": false
+        }
+       ],
+       "type": "right",
+       "student": false,
+       "gap": 1,
+       "result": "fits",
+       "close": false
+      }
+     ],
+     "places": [],
+     "lookups": [],
+     "checks": [],
+     "stages": {},
+     "listed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "marks": {
+      "page": [],
+      "step": [],
+      "words": [],
+      "homes": []
+     }
+    }
+   ],
+   "cost_usd": 0.000371
+  }
+ }
+}

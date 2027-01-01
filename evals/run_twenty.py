@@ -43,6 +43,7 @@ from run_guards import repeats
 import areabrief
 from areabrief.adverts import COPY_RULES
 from areabrief.graph.agent import CHOOSE, FIELD_RULES
+from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.briefing import RULES
 from areabrief.graph.plan import LISTINGS_RULES, NEEDS_RULES, TALK_RULES, Slots
 from areabrief.graph.team import WORK, WRITER
@@ -119,10 +120,38 @@ build_gold.place = build_gold_v2.place = build_gold_team.place = place
 build_gold.saved = live
 
 
-# How far two postcodes are apart, over the round Earth. The app measures on the flat British map, so this is a second opinion.
-def metres(one: str, other: str) -> int:
-    (lat, lon), (lat2, lon2) = ([radians(place(code)[name]) for name in ("lat", "lon")] for code in (one, other))
+# How far two points are apart, over the round Earth. The app measures on the flat British map, so this is a second opinion.
+# A point is its latitude and its longitude.
+def apart(one: tuple, other: tuple) -> int:
+    (lat, lon), (lat2, lon2) = (map(radians, point) for point in (one, other))
     return round(2 * 6_371_000 * asin(sqrt(sin((lat2 - lat) / 2) ** 2 + cos(lat) * cos(lat2) * sin((lon2 - lon) / 2) ** 2)))
+
+
+def metres(one: str, other: str) -> int:
+    return apart(*((place(code)["lat"], place(code)["lon"]) for code in (one, other)))
+
+
+# The middle of a town, from the national list of place names. The app asks another service for that. Of the places with this name,
+# only the largest kind counts: there are villages called Salford too. Empty if the list does not know the name.
+def middles(where: str) -> list[tuple[float, float]]:
+    name = where.split(",")[0].strip()
+    if code := next(iter(find_postcodes(name)), ""):
+        return [(place(code)["lat"], place(code)["lon"])]
+    listed = live(f"https://api.postcodes.io/places?q={quote(name)}&limit=100")["result"] or []
+    found = [one for one in listed if one["name_1"].lower() == name.lower()]
+    for kind in ("City", "Town", "Suburban Area", "Village"):
+        if some := [(one["latitude"], one["longitude"]) for one in found if one["local_type"] == kind]:
+            return some
+    return []
+
+
+# The homes on the map that are not near the place they asked for. The app keeps those within 10 km of its own middle of the town,
+# and two sources can put that middle a few kilometres apart.
+def too_far(homes: list[dict], where: str) -> list[str]:
+    on_map = [home for home in homes if home.get("centre")]
+    towns = middles(where) if on_map else []
+    far = [(home["name"], min((apart(town, home["centre"][::-1]) for town in towns), default=0)) for home in on_map]
+    return [f"{name} is {away // 1000} km from {where}" for name, away in far if away > 15_000]
 
 
 # The figure for one need at a postcode. None if there is none, like a tram stop further than 5 km away.
@@ -223,9 +252,15 @@ def wrong_answer(right: dict, text: str, homes: list[dict]) -> str:
     return "" if any(agree(one, value, measure, 0.02) for one in [*figures_in(text), *by_year(text, measure)]) else f"{measure}: {value:,} is not in the answer"
 
 
+# The bedrooms in the words of a home, like "2 bedroom flat" or "Studio". Empty if the words do not say.
+def size_of(what: str) -> dict[str, int]:
+    size = re.match(r"(\d+) bed|studio\b", what, re.IGNORECASE)
+    return {"bedrooms": int(size[1] or 0)} if size else {}
+
+
 # For each need of one home: the figure on the screen, our own figure, and whether they agree.
 def compared(home: dict, rules: list[dict]) -> list[tuple]:
-    given, found = home.get("listing") or {"rent": home["rooms"][0]["rent"]}, []
+    given, found = home.get("listing") or {"rent": home["rooms"][0]["rent"]} | size_of(home["rooms"][0].get("what", "")), []
     facts, code = {fact["rule"]: fact for fact in home["facts"]}, given.get("postcode") or home.get("postcode")
     for number, rule in enumerate(rules, 1):
         shown = facts[number]["value"] if number in facts else given.get(rule["about"])
@@ -266,7 +301,7 @@ def mark(turn: dict, done: dict, form: list[str], before: list[dict]) -> dict[st
     if "right" in turn:
         marks["figures"] = [wrong for right in turn["right"] if (wrong := wrong_answer(right, text, done["homes"] or before))]
     if done["homes"] or done["places"] or "rooms" in turn:
-        marks["homes"] = wrong_homes(done["homes"] or done["places"], done["slots"]["rules"])
+        marks["homes"] = wrong_homes(done["homes"] or done["places"], done["slots"]["rules"]) + too_far(done["homes"], done["slots"].get("where", ""))
         if turn.get("rooms", bool(done["homes"])) != bool(done["homes"]) and not done["places"]:
             marks["homes"].append("there are no homes on the screen" if turn["rooms"] else "there should be no homes on the screen")
     if "shows" in turn:
@@ -495,6 +530,8 @@ def summarise(records: dict[str, dict]) -> dict:
     turns = [done for record in records.values() for done in record["turns"]]
     seconds = {name: [done["seconds"] for done in turns if done["goes"] == goes] for name, goes in (("talk", []), ("search", ["search"]), ("ask", ["ask"]), ("check", ["check"]))}
     searches = [done for done in turns if done.get("stages") and done["goes"] == ["search"]]
+    # A first search in a town opens the pages. After that they are saved for a day, and then the lists take almost no time.
+    first = [done for done in searches if "AI reads the pages" in done["stages"] or done["stages"].get("Lists of the letting agents", 0) > 0.2]
     calls = [call for record in records.values() for call in record.get("calls", [])]
     used, every = Counter(name for record in records.values() for name in record["used"]), functions()
     return {"questions": len(right), "questions_right": sum(right), "steps": len(steps), "steps_right": sum(steps),
@@ -509,10 +546,8 @@ def summarise(records: dict[str, dict]) -> dict:
             # The first run counted every token at its full price, so this is the number to compare it with.
             "cost_usd_at_full_price": round(sum(call["input"] * INPUT_PRICE + call["output"] * OUTPUT_PRICE for call in calls), 4),
             "ai_calls": by_job(calls),
-            # A first search in a town opens the pages. After that they are saved for a day.
             "stages_of_a_search": {name: {stage: round(statistics.mean(done["stages"].get(stage, 0) for done in some), 1) for stage in STAGES}
-                                   for name, some in (("first", [done for done in searches if "AI reads the pages" in done["stages"]]),
-                                                      ("again", [done for done in searches if "AI reads the pages" not in done["stages"]])) if some},
+                                   for name, some in (("first", first), ("again", [done for done in searches if done not in first])) if some},
             "components": {name: used[function] for name, function in COMPONENTS.items()},
             "functions_used": f"{len(every & set(used))} of {len(every)}"}
 

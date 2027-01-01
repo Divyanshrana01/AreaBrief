@@ -39,3 +39,19 @@ should also touch every component of our pipeline and then calculate the results
   - Question 14: a link to the map and more questions about a postcode that does not exist.
 - **After the first run** the website was changed with the help of these answers. So the scores of `app_v2` and later show that the
   repairs work, not how the website does on questions it has never seen.
+
+## The second run, `app_v2` (written on 2027-01-01)
+
+- **Score:** 18 of 20 questions, 46 of 49 steps. That reaches the pass mark, but the questions were known by then.
+- **All answers were read by hand.** Of the three wrong steps, one was a real fault and two were not:
+  - Question 4: "is there a metro stop near the first one?" had a right answer, but our own check held it back, because nobody had
+    told the check that the name of a place may be said. Repaired.
+  - Question 1, steps 2 and 3: the answers were right. Our instructions for the AI held an example that was almost the same
+    sentence, so the mark for "repeats our instructions" went off. That example also gave away the answer of step 3. It is gone
+    since `app_v3`. The score was left as it is. Marked with the instructions of today, it is 19 of 20 and 48 of 49.
+- **Two faults that no mark caught,** found by reading:
+  - Question 18 said "I have no data for" a need that was only left out because the form was full. Now it says "I cannot check".
+  - Question 2 is the owner's own sentence about studying in Salford. The name of the university was lost. Now it stays on the
+    form and on the map.
+- **Since `app_v3` the marks also check** that every home is within 15 km of the town, with a second source for where the town is, and
+  they read the size of a home from its words, like "2 bedroom flat". Neither changes a mark of the first two runs.
