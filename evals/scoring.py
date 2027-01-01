@@ -1,6 +1,7 @@
 # Marks saved answers with plain code, no LLM, so the same answer always gets the same mark.
 import math
 import re
+from collections.abc import Iterable
 
 from areabrief.citations import check_citations
 from areabrief.graph.agent import MAX_STEPS
@@ -92,13 +93,17 @@ def succeeded(task: dict, briefing: Briefing, log: ToolLog, gold: dict) -> bool:
     return True
 
 
+# The tools a task needs, and those that were used. Looking up the postcode is always allowed, so it only counts when the task needs it.
+def tools_of(task: dict, used: Iterable[str]) -> tuple[set[str], set[str]]:
+    wanted = set(task["tools"])
+    return wanted, set(used) - ({"lookup_postcode"} - wanted)
+
+
 # Right tools called: precision = no needless tools, recall = none forgotten.
-# Looking up the postcode is always allowed, so it only counts when the task needs it.
 def tool_choice(task: dict, log: ToolLog) -> tuple[float | None, float | None]:
     if task["tools"] is None:
         return None, None
-    wanted = set(task["tools"])
-    called = {call.tool for call in log.calls} - ({"lookup_postcode"} - wanted)
+    wanted, called = tools_of(task, (call.tool for call in log.calls))
     hits = len(called & wanted)
     return (hits / len(called) if called else None), hits / len(wanted)
 

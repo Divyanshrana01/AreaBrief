@@ -59,7 +59,9 @@ from areabrief.whereabouts import listed, measured_to
 # stop looked up. It knows that a "student room" is for a student, and that "1 and half km" is the user's own number.
 # chat_v14 knows that we also find regular homes, for everyone. A type of home is a wish, unless they rule the others out.
 # chat_v15 answers itself when a question is about a home that is not on the map, because nothing can be looked up for it.
-SYSTEM = "chat_v15"
+# chat_v16 may say how far over a limit a figure is, keeps two towns as two plain names, and is asked once to look again at
+# "I'm at Salford Uni", because that is what a student says.
+SYSTEM = "chat_v16"
 TASKS, EDITS, HARD, UNI, ROOMS, ROOMS_NEW = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text())
                                              for name in ("tasks", "edits", "hard", "uni", "rooms", "rooms_new"))
 SETS = {"main": TASKS, "edits": EDITS, "hard": HARD, "uni": UNI, "rooms": ROOMS, "rooms_new": ROOMS_NEW}

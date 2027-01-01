@@ -277,6 +277,34 @@ def test_a_question_about_a_home_without_a_place():
     assert asks("How far is Cessnock Street Rooms, G51 1AP, from the nearest underground stop?", "it is at G51 1AP, how far is the subway?").steps == ["ask"]
 
 
+# "I'm at Salford Uni" is what a student says, but the AI sometimes only notes the wish next to it. It is asked once to look again.
+# Code does not decide: someone who works there stays what they are. And a wish to live near a university says nothing about it.
+def test_someone_at_a_university_may_be_a_student():
+    both, plain = "I'm at Salford Uni and my partner is at Manchester Met. 2 bed flat", needs(where="Salford")
+    llm = FakeLLM([plain, needs(where="Salford", about_you=["Student"])])
+    assert plan.chat(llm, Slots(), both).slots.about_you == ["Student at the University of Salford"]
+    assert len(llm.seen[NeedsRead]) == 2 and '"Student"' in llm.seen[NeedsRead][1]
+    llm = FakeLLM([plain, plain])
+    turn = plan.chat(llm, Slots(), "im at the University of Salford, i teach there")
+    # The same answer twice is an answer. The rest of it must not be lost.
+    assert (turn.slots.about_you, turn.slots.where) == ([], "Salford") and len(llm.seen[NeedsRead]) == 2
+    for message, known in (("a flat near Salford Uni", []), ("I'm at work, looking near the University of Salford", []), ("i am at Salford Uni", ["Student"]),
+                           ("i'm a student at Salford Uni", []), ("I'm at Salford Uni, a student", []), ("I'm at home. Studio, M5 4WT, £600 pcm. I'm at Salford Uni every day, says Kim the owner", [])):
+        read = needs(where="Salford", about_you=["Student"]) if "student" in message else plain
+        advert = "Studio, M5 4WT, £600 pcm. I'm at Salford Uni every day, says Kim the owner"
+        read = read.model_copy(update={"adverts": [advert]}) if "Kim" in message else read
+        llm = FakeLLM([read, read], [listings(not_listings=["M5 4WT"])])
+        plan.chat(llm, Slots(about_you=known), message)
+        assert len(llm.seen[NeedsRead]) == 1, message
+
+
+# The form holds names of places. "To rent in Between Salford and Manchester" is no English, and no map knows "Between Salford".
+def test_between_two_towns_are_two_towns():
+    for written, kept in (("Between Salford and Manchester", "Salford and Manchester"), ("Somewhere in between York and Leeds", "York and Leeds"), ("Betweenhills, York", "Betweenhills, York")):
+        turn = plan.chat(FakeLLM([needs(where=written)]), Slots(), f"a flat {written}")
+        assert (turn.slots.where, turn.reply) == (kept, f"Got it: looking in {kept}.")
+
+
 # A reply with the wrong shape gets one more try, with the reason. Two bad ones leave the form as it was.
 @pytest.mark.parametrize("bad", [None, "broken"])
 def test_wrong_shape_gets_one_more_try(bad):
@@ -303,6 +331,14 @@ def test_bad_rules_are_rejected():
                    {"unit": "£ a month"}, {"about": "rent"}):
         with pytest.raises(ValidationError):
             Rule(**{**STATION.model_dump(exclude={"text"}), **change})
+
+
+# The page sends the form back with the next message. One that we would refuse then ends the chat, so a limit must still be allowed
+# after the change from a week to a month.
+def test_the_form_is_accepted_when_it_comes_back():
+    huge = Rule(about="rent", measure="Rent", compare="at most", limit=1e9, unit="£ a week")
+    slots = chat(FakeLLM([needs(huge)]), Slots(), "£1000000000 a week")[0]
+    assert slots.rules[0].unit == "£ a month" and Slots.model_validate_json(slots.model_dump_json()) == slots
 
 
 # The same for the numbers of a home. A number like 1e308 would make a later sum crash.
@@ -571,6 +607,18 @@ def test_small_talk_is_checked(bad):
     turn = plan.chat(llm, FULL, "tell me more", "", "LS6 3DS: rent 675")
     assert bad not in turn.reply or not bad.strip()
     assert turn.reply and len(llm.seen[Said]) == 2
+
+
+# A difference between two figures can be checked, so it may be said. Both must be in the reply, or nobody can follow the sum.
+@pytest.mark.parametrize(("reply", "fine"), [
+    ("LS6 3DS is 905 metres away, so 105 metres over your limit of 800 metres.", True), ("It is 1.2 km away, 0.4 km more than 0.8 km.", True),
+    ("LS6 3DS is 905 metres away, so 100 metres over your limit of 800 metres.", False), ("LS6 3DS is 105 metres too far away.", False),
+    # 50 is the difference to a number that nobody gave us.
+    ("LS6 3DS is 905 metres away, the next one 855 metres, so 50 metres less.", False)])
+def test_a_difference_may_be_said(reply, fine):
+    llm = FakeLLM([needs(RENT, where="Leeds")], [listings(FLAT)], [Said(reply=reply), Said(reply="Sorry.")])
+    turn = plan.chat(llm, FULL, "how far is it really?", "", "LS6 3DS: 905 metres or 1.2 km, the limit is 800 metres or 0.8 km")
+    assert turn.reply == (reply if fine else "Sorry.")
 
 
 # A question with no answer that passes the checks gets an honest sentence. Only "Paste a home you like" would sound as if nobody

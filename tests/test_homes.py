@@ -129,6 +129,15 @@ def test_town_with_a_longer_name(web):
     assert sites(places_to_look(Slots(where="Chester-le-Street")).areas) == ["roof.co.uk"]
 
 
+# Small words are no town. With two towns, a page about either of them is right, but "houses and flats" names neither.
+def test_small_words_name_no_town(web):
+    web.areas = [page("https://a.co.uk/to-rent/bolton", "Houses and flats to rent or to buy in Bolton"), page("https://b.co.uk/to-rent/york", "Flats to rent in York"),
+                 page("https://c.co.uk/to-rent/stratford", "Homes to rent in Stratford upon Avon"), page("https://d.co.uk/to-rent/leeds", "Rooms to rent in Leeds")]
+    for where in ("Leeds and York", "Leeds or York"):
+        assert sites(places_to_look(Slots(where=where)).areas) == ["b.co.uk", "d.co.uk"]
+    assert sites(places_to_look(Slots(where="Newcastle upon Tyne")).areas) == []
+
+
 # A buyer gets homes for sale, with no student buildings and no pages of homes to rent.
 def test_homes_for_sale(monkeypatch):
     sent = []

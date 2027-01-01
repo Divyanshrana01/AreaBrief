@@ -26,8 +26,9 @@ CHESTER = PostcodeResult(postcode="CH1 2HU", lat=53.19, lon=-2.89, easting=34050
                          local_authority="Cheshire West and Chester")
 
 
+# These tests are about what costs money, so only the AI and the web search get pretend answers.
 @pytest.fixture(autouse=True)
-def nothing_used(monkeypatch):
+def nothing_used(monkeypatch, others_know_nothing):
     monkeypatch.setattr(limits, "_here", defaultdict(float))
 
 

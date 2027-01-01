@@ -22,12 +22,13 @@ from areabrief.graph.plan import Listing, NeedsRead, Rule
 from areabrief.graph.team import Fact
 from areabrief.homes import Link, PlacesToLook
 from areabrief.schemas import Briefing, Finding, ToolError
-from areabrief.tools import TEAM_TOOLS
+from areabrief.tools import TEAM_TOOLS, TOOLS
 from areabrief.tools.distance import DistanceResult
 from areabrief.tools.postcode import PostcodeResult
 
 BROWSER = os.environ.get("TEST_BROWSER", "chrome")
-MAP_LIBRARY = "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"
+# The two files of the map library. They come from the web once and then serve all tests, so a short hiccup there breaks nothing.
+MAP_FILES = dict.fromkeys(f"https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.{end}" for end in ("js", "css"))
 
 RENT = Rule(about="rent", measure="Rent", compare="at most", limit=700, unit="£ a month")
 STATION = Rule(about="place", measure="Distance to the nearest railway station", compare="at most", limit=1000, unit="metres")
@@ -62,7 +63,7 @@ def cannot_run(reason: str) -> None:
 @pytest.fixture(scope="module")
 def browser():
     try:
-        httpx.head(MAP_LIBRARY, timeout=10).raise_for_status()
+        MAP_FILES.update({address: httpx.get(address, timeout=30).raise_for_status() for address in MAP_FILES})
     except httpx.HTTPError:
         cannot_run("the map library cannot be reached")
     with sync_playwright() as play:
@@ -73,7 +74,7 @@ def browser():
             else:
                 started = getattr(play, BROWSER).launch()
         except Error:
-            cannot_run(f"{BROWSER} is not installed")
+            cannot_run(f"{BROWSER} is not installed, or it cannot start here")
         yield started
         started.close()
 
@@ -89,11 +90,11 @@ def visit(browser, site):
         page.set_default_timeout(15_000)
         page.problems = []
         page.on("pageerror", lambda error: page.problems.append(str(error)))
-        page.on("console", lambda said: page.problems.append(said.text) if said.type == "error" else None)
+        # In Firefox the test tool sometimes writes an error of its own helper in this log. That is no fault of our page.
+        page.on("console", lambda said: page.problems.append(said.text) if said.type == "error" and "chrome://juggler" not in said.text else None)
         # Our own site and the map library are real. The street map is empty, and there are no fonts from the web.
         page.route(lambda url: not url.startswith((site, "https://unpkg.com/")) and url.startswith("http"), empty_web)
-        if not map_library:
-            page.route("https://unpkg.com/**", lambda route: route.abort())
+        page.route("https://unpkg.com/**", give_map_library if map_library else lambda route: route.abort())
         page.goto(site + address)
         pages.append((page, ignore))
         return page
@@ -102,6 +103,11 @@ def visit(browser, site):
     for page, ignore in pages:
         page.context.close()
         assert [text for text in page.problems if not (ignore and ignore in text)] == []
+
+
+def give_map_library(route) -> None:
+    file = MAP_FILES[route.request.url]
+    route.fulfill(body=file.content, content_type=file.headers["content-type"], headers={"Access-Control-Allow-Origin": "*"})
 
 
 # Every other website is empty. The map service needs to say where its tiles are, and an empty tile is a map with nothing on it.
@@ -121,7 +127,9 @@ def pretend_records(monkeypatch):
         lon, lat = CHESTER if postcode == "CH1 2HU" else NORTH
         return PostcodeResult(postcode=postcode, easting=1, northing=1, lat=lat, lon=lon, local_authority="Cheshire West and Chester")
 
-    monkeypatch.setitem(TEAM_TOOLS, "lookup_postcode", look_up)
+    for tools in (TOOLS, TEAM_TOOLS):
+        monkeypatch.setitem(tools, "lookup_postcode", look_up)
+    monkeypatch.setattr(api, "spot_of", look_up)
     monkeypatch.setattr(api, "around", lambda code: AROUND | {"postcode": code})
     monkeypatch.setattr(api, "nearest", lambda codes: {code: {"postcode": code, "centre": CHESTER, "spots": SPOTS} for code in codes})
     monkeypatch.setattr(api, "town_of", lambda where: where)
@@ -591,6 +599,21 @@ def test_search_without_rooms_still_shows_the_place(visit, monkeypatch):
     expect(page.get_by_text("961\u00a0m to the nearest railway station, Chester")).to_be_visible()
     expect(page.locator(".pin.here")).to_have_text("CH1 2HU ")
     expect(page.locator(".town canvas")).to_be_visible()
+
+
+# "York or Leeds, either is fine." Without homes the map still shows both, and nothing says that it could not find them.
+def test_two_places_are_both_on_the_map(visit, monkeypatch):
+    pretend_ai(monkeypatch, needs=[needs(RENT, where="CH1 2HU or York")], listings=[listings(not_listings=["CH1 2HU"])])
+    spots = {"York": {"name": "York", "postcode": "", "centre": NORTH}, "CH1 2HU": {"name": "CH1 2HU", "postcode": "CH1 2HU", "centre": CHESTER}}
+    monkeypatch.setattr(api, "for_map", spots.get)
+    monkeypatch.setattr(api, "campuses", lambda measures: [])
+    page = visit("/listings")
+    send(page, "a home near CH1 2HU or in York, up to £700 a month")
+    say_yes(page)
+    expect(page.get_by_role("heading", name="I found no homes that fit in CH1 2HU or York")).to_be_visible()
+    expect(page.locator(".pin.here")).to_have_count(2)
+    assert sorted(page.locator(".pin.here").all_text_contents()) == ["CH1 2HU ", "York "]
+    expect(page.get_by_text("I could not find")).to_have_count(0)
 
 
 # "I found no websites" is only true after a search that worked. Without a web search the page must say that instead.

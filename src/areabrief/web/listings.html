@@ -436,13 +436,16 @@ function headline({homes, fitting, others, wanted, student}, here) {
     : "Nothing " + here + " fits, but " + (homes.length === 1 ? "this comes" : "these come") + " closest";
 }
 
+// The postcode they want to live near, or nothing if they named a town or more than one place.
+const onlyCode = ({places}) => places.length === 1 ? places[0].postcode : "";
+
 // The homes we found: a map with numbered pins, and a list with the same numbers.
 // Without any homes, the map still shows the place itself. "lines" are the figures for a postcode.
 function showHomes(box, found, {rules, ours}, near, marks, lines) {
-  const {homes, place} = found, mapped = el("div", null, "mapped"), list = el("ol", null, "homes plain");
+  const {homes} = found, code = onlyCode(found), mapped = el("div", null, "mapped"), list = el("ol", null, "homes plain");
   // Homes that nearly fit can take the places of those of another type. The title must not promise what the list does not show.
   const alsoFit = homes.some(({result, type}) => result === "fits" && type === "other") ? found.others : 0;
-  const title = headline({...found, others: alsoFit}, (found.near || place?.postcode ? "near " : "in ") + (place?.postcode || slots.where));
+  const title = headline({...found, others: alsoFit}, (found.near || code ? "near " : "in ") + (code || slots.where));
   homes.forEach((home, index) => {
     const line = el("li"), head = el("h3", (index + 1) + ". " + home.name + " ");
     head.append(el("span", ...verdict(home)));
@@ -515,9 +518,9 @@ function easier({homes, fitting, others}, rules, ours) {
 
 // Show what a search found: the homes, or else the place itself with what is near it. Gives back the lines about that place.
 async function showFound(box, found, needs) {
-  const {rules} = needs, kinds = kindsIn(rules), {place, homes} = found, code = place?.postcode;
+  const {rules} = needs, kinds = kindsIn(rules), {places, homes} = found, code = onlyCode(found);
   // Their own postcode is always on the map. The middle of a town helps only when no home is on it.
-  const marks = [...found.campuses.map(campus(rules)), ...(place && (code || !homes.some(home => home.centre)) ? [ownPlace(place)] : [])];
+  const marks = [...found.campuses.map(campus(rules)), ...places.filter(place => place.postcode || !homes.some(home => home.centre)).map(ownPlace)];
   // With no homes to show, a postcode can still show what is near it.
   const near = await nearby(homes.length ? homes.map(home => home.postcode).filter(Boolean) : code ? [code] : [], kinds);
   const lines = !homes.length && near[code] ? figures(near[code], kinds) : [];
@@ -548,7 +551,7 @@ async function findPlaces(box) {
   if (!found) box.replaceChildren(el("p", problem(homes.reason)));
   const sites = links.value ? [...links.value.students, ...links.value.areas].map(link => link.site).join(", ") : "";
   seen = (found?.seen ? found.seen + "\n" : "") + (sites ? "Links to websites with homes in " + town + ": " + sites : "");
-  told = lines.length ? "\nNear " + found.place.postcode + ": " + lines.map(line => line.textContent).join(". ") + "." : "";
+  told = lines.length ? "\nNear " + onlyCode(found) + ": " + lines.map(line => line.textContent).join(". ") + "." : "";
   if (groups.children.length) {
     const warning = el("p", null, "small");
     warning.append(el("b", "Check before you pay."), " These links open other websites. I have not checked their homes, prices or owners, and I cannot put them on the map. Rightmove, Zoopla, OnTheMarket and OpenRent are not searched here.");

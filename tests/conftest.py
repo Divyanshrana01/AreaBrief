@@ -1,9 +1,10 @@
 # pytest loads this file automatically before every test file in this folder.
 import os
-import sys
+import socket
 import threading
 import time
 
+import httpx
 import psycopg
 import pytest
 import uvicorn
@@ -28,14 +29,30 @@ def every_service_answers():
     http.silent_until.clear()
 
 
-# A test must never open the real websites of the letting agents. One that needs such a page brings its own.
+# A test must never ask a real website: that is slow, can cost money, and fails without internet. Our code treats a site that does
+# not answer as "nothing found", so the test would not notice. That is why it fails here, after it has ended.
 @pytest.fixture(autouse=True)
-def agents_are_closed(monkeypatch):
-    def closed(url):
-        raise RuntimeError(f"a test tried to open {url}")
+def the_web_is_closed(monkeypatch):
+    asked, find = [], socket.getaddrinfo
 
-    if lettings := sys.modules.get("areabrief.lettings"):  # most tests do not need that part, so it is not loaded for them
-        monkeypatch.setattr(lettings, "get_page", closed)
+    def only_this_computer(host, *more, **settings):
+        if host in (None, "127.0.0.1", "localhost", "::1"):
+            return find(host, *more, **settings)
+        asked.append(host)
+        raise OSError(f"a test tried to open {host}")
+
+    monkeypatch.setattr(socket, "getaddrinfo", only_this_computer)
+    yield
+    assert asked == [], "this test asked real websites"
+
+
+# Every other service answers that it knows nothing. For tests that play the whole app.
+@pytest.fixture
+def others_know_nothing(monkeypatch):
+    nothing = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(404)))
+    monkeypatch.setattr(http, "client", nothing)
+    monkeypatch.setattr(httpx, "get", nothing.get)
+    monkeypatch.setattr("areabrief.whereabouts.SECONDS_BETWEEN", 0)
 
 
 # For tests that need our own records. A database without them is not enough, so on GitHub these tests are left out.

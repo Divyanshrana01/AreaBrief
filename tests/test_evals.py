@@ -136,6 +136,8 @@ def test_tool_choice():
     assert tool_choice(task, make_log("get_crime", "get_collisions")) == (0.5, 1.0)
     assert tool_choice(task, make_log()) == (None, 0.0)
     assert tool_choice({"tools": None}, make_log("get_crime")) == (None, None)
+    # Some questions are only about the postcode itself. Then the lookup is the right tool.
+    assert tool_choice({"tools": ["lookup_postcode"]}, make_log("lookup_postcode")) == (1.0, 1.0)
 
 
 # A used-up credit stops the run at once. Waiting for it would never end.

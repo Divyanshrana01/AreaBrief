@@ -36,6 +36,10 @@ SAME_STREET_KM = 1
 FILLER = {"the", "at", "in", "of", "and", "on", "upon", "under", "flat", "apartment", "apartments", "student", "students", "accommodation", "house", "room", "rooms"}
 SHORT = {"st": "street", "rd": "road", "ave": "avenue", "ln": "lane", "dr": "drive", "cl": "close", "pl": "place", "sq": "square",
          "cres": "crescent", "gdns": "gardens", "terr": "terrace"}
+# What can stand between two places. Only the first line is always a border, the others can also be a part of one name.
+BETWEEN_PLACES = [re.compile(words, re.IGNORECASE) for words in (r"\s+and\s*/\s*or\s+|\s*/\s*|,?\s+or\s+", r",?\s+(?:and|&)\s+", r"\s*,\s*")]
+# How many places one search looks in.
+MOST_PLACES = 3
 # A house number and its street, like "15 Raymond St" or "15a Raymond Street".
 HOUSE = re.compile(r"(\d{1,5})[a-z]?,?\s+(\D.*)", re.IGNORECASE)
 # The other side of a street often has another postcode, so its numbers count as this much further away.
@@ -309,6 +313,25 @@ def find_street(address: str, district: str, near: PostcodeResult) -> tuple[Post
 # Half a postcode is never searched by name, because the search would find a caravan called "M5" in another county.
 def centre_of(where: str) -> PostcodeResult | None:
     return spot_of(where) or (None if DISTRICT.fullmatch(where.strip()) else find_place(where))
+
+
+# The places on the form. Mostly that is one, and "Derby or Belper" are two. "And" and a comma can also be a part of one name, like
+# "Brighton and Hove" or "Headingley, Leeds", so there the map decides. But two postcodes are never one place.
+def each_place(where: str) -> list[str]:
+    places = [where]
+    for between in BETWEEN_PLACES:
+        places = [part for place in places for part in
+                  ([place] if between != BETWEEN_PLACES[0] and between.search(place) and len(find_postcodes(place)) < 2 and centre_of(place) else between.split(place))]
+    return list(dict.fromkeys(filter(None, places))) or [where]
+
+
+# Is this a whole county, like Kent? Then most of its towns are outside the circle in which we look for homes. The map service
+# calls an old county "other", and does not know the size of each one.
+def has_many_towns(place: str) -> bool:
+    best = {} if _code_of(place) else next(iter(_areas(_ask(place))), {})
+    box = best.get("extent")
+    large = not box or min((box[2] - box[0]) * 111.3 * cos(radians(box[1])), (box[1] - box[3]) * 111.2) > 2 * MOST_KM
+    return best.get("type") in ("county", "state", "other") and large
 
 
 # The same place for the map. "postcode" is empty when it is the middle of a larger area.

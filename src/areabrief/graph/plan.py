@@ -88,7 +88,7 @@ this message does not say.
 Use null if this message does not change it, and "" if they no longer want that place. A place they only travel to, like work, is not where they want to live. \
 But if they name their university and no place to live, use the town it is in, like "Norwich" for the University of East Anglia. \
 A new place takes over from the old one: after "Derby", both "and Belper?" and "or Belper" mean "Belper". Keep two places only \
-if they ask for both, like "Derby or Belper, either is fine".
+if they ask for both: "Derby or Belper, either is fine" is "Derby or Belper".
 - "rules" holds the needs that code can check with one number for each listing.
 - "cannot_check" holds the needs that no rule below can cover, in a few words each.
 - "refused" is true only if the new message itself asks to choose or avoid an area because of who lives there, like their race, religion or \
@@ -458,10 +458,10 @@ def tokens_used(reply: AIMessage) -> dict[str, int]:
 
 
 # Asks the LLM to fill in a shape, and lets code check the result. If something is wrong it gets one more try,
-# with the reasons. Returns None if the second try is wrong too.
+# with the reasons. Returns None if the second try is wrong too. "settings" go to OpenAI as they are.
 def ask(llm: ChatOpenAI, shape: type[BaseModel], rules: str, text: str,
-        problems_in: Callable[[Any], list[str]]) -> tuple[Any, dict[str, int]]:
-    reader = llm.with_structured_output(shape, method="json_schema", include_raw=True)
+        problems_in: Callable[[Any], list[str]], **settings: Any) -> tuple[Any, dict[str, int]]:
+    reader = llm.with_structured_output(shape, method="json_schema", include_raw=True, **settings)
     usage: dict[str, int] = {}
     note = ""
     for _ in range(MAX_TRIES):
@@ -483,6 +483,10 @@ def ask(llm: ChatOpenAI, shape: type[BaseModel], rules: str, text: str,
 # Turn a weekly or yearly amount into a monthly one, to the nearest pound. A year has 52 weeks and 12 months.
 def monthly(amount: float, times_a_year: int = 52) -> int:
     return round(amount * times_a_year / 12)
+
+
+# Where someone says they are, up to the end of that part of the sentence.
+I_AM_AT = re.compile(r"\b(?:i['\u2019]?m|i am)\s+at\s+([^,.;!?\n]+)", re.IGNORECASE)
 
 
 # The words that say what a rent is for. The first group holds those for a week.
@@ -693,13 +697,22 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
             return [] if apart[number - 1] == min(apart) else [
                 f"{limit:.10g} is closest to {closest}. {old.rules[closest - 1].text}, so change that need, unless the last question was about another one"]
 
+        # "I'm at Salford Uni" is what a student says, but the AI can miss it next to another wish. It is asked once to look
+        # again. Code does not decide this, because someone who works there says the same.
+        def not_noticed(found: NeedsRead) -> list[str]:
+            if reminded or any("student" in fact.lower() for fact in [*old.about_you, *found.about_you]):
+                return []
+            at = universities_in(". ".join(I_AM_AT.findall(_own_words(message, found.adverts))))
+            return [f'the renter says they are at {_the(one)}. If they study there, add "Student" to "about_you". If not, give the same answer again'
+                    for one in at[:1]]
+
         def problems_in(found: NeedsRead) -> list[str]:
             nonlocal reminded
             numbers = [*found.remove_rules, *(one.number for one in [*found.rules, *found.unclear])]
             wrong = _not_there(numbers, old.rules) + _not_there(found.remove_about_you, old.about_you)
             wrong += _not_there(found.remove_cannot_check, old.cannot_check)
             wrong += [f"the form holds at most {MAX_RULES} rules"] if len(new_rules(found)) > MAX_RULES else []
-            problems = wrong or [*not_known(found), *not_marked(found), *not_closest(found)]
+            problems = wrong or [*not_known(found), *not_marked(found), *not_closest(found), *not_noticed(found)]
             # There are only two tries, so the last one is never turned down for a missing mark.
             reminded = True
             return problems
@@ -811,11 +824,13 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
                                                and abs(monthly(rule.limit) - budget) < abs(rule.limit - budget))
             if not week and rule.unit != "£ a year":
                 return rule
-            return rule.model_copy(update={"limit": monthly(rule.limit, 52 if week else 1), "unit": "£ a month"})
+            return rule.model_copy(update={"limit": min(MOST, monthly(rule.limit, 52 if week else 1)), "unit": "£ a month"})
 
         # Nobody has to name the town of a university, because it is on our list. With another university the town moves
         # along, but a town that the user chose stays. Someone who is checking a home needs no town.
-        where, before, now = " ".join((needs.where or "").split())[:60], _campus_town(old.rules), _campus_town(rules)
+        # The form holds names. The AI writes "Between Salford and Manchester" too, and no map knows "Between Salford".
+        where = re.sub(r"^(.* )?between ", "", " ".join((needs.where or "").split()), flags=re.IGNORECASE)[:60]
+        before, now = _campus_town(old.rules), _campus_town(rules)
         said_where = needs.where is not None and (where != old.where or telling(where) & telling(message))
         if not said_where:
             follow = old.where in ("", before) and (needs.look or (now != before and not homes))
@@ -923,7 +938,10 @@ def talk(llm: ChatOpenAI, slots: Slots, message: str, asked: str, seen: str, sai
 
     def problems_in(found: Said) -> list[str]:
         text = found.reply
-        wrong = [f"{number:.10g} is not in the facts" for number in sorted(_numbers(text) - _numbers(facts))]
+        written, known = _numbers(text), _numbers(facts)
+        # In "905 metres, so 105 over your limit of 800" the 105 is not invented: it is the difference between the other two.
+        known |= {round(abs(one - other), 6) for one in written & known for other in written & known}
+        wrong = [f"{number:.10g} is not in the facts" for number in sorted(written - known)]
         wrong += [f"{code} is not in the facts" for code in find_postcodes(text) if code not in find_postcodes(facts)]
         wrong += [f'do not use the word "{found[0]}"' for found in VERDICT.finditer(text)]
         wrong += ["no links"] if re.search(r"https?:|www\.", text) else []

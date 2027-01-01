@@ -9,6 +9,7 @@ import threading
 from collections import Counter
 from collections.abc import Callable
 from contextlib import nullcontext
+from functools import partial
 from math import prod
 from pathlib import Path
 from types import SimpleNamespace
@@ -54,10 +55,13 @@ from areabrief.tools import TEAM_TOOLS
 from areabrief.tools.postcode import PostcodeResult, lookup_postcode
 from areabrief.whereabouts import (
     MOST_KM,
+    MOST_PLACES,
     centre_of,
+    each_place,
     find_house,
     find_place,
     find_street,
+    has_many_towns,
     km_between,
     measured_to,
     spot_of,
@@ -224,7 +228,8 @@ def copy_page(llm: ChatOpenAI, url: str, text: str) -> tuple[list[FoundHome], di
         question += ("\n\nEach home in a table on this page belongs in your list, if it is still free. "
                      f"The tables have these rents: {', '.join(f'£{rent:g}' for rent in in_tables)}.")
     # Less thinking ("reasoning_effort") is faster, but then it gives one rent to many rooms. Measured, and left out.
-    found, usage = ask(llm, PageHomes, COPY_RULES, question, lambda found: [])
+    # OpenAI stores what we send for 30 minutes, for a quarter more money. That pays if it is sent again, but each page is sent once.
+    found, usage = ask(llm, PageHomes, COPY_RULES, question, lambda found: [], prompt_cache_options={"mode": "explicit"})
     if found is None:
         raise ValueError("the page could not be read")
     return one_rent_once(found.homes, text), usage
@@ -337,6 +342,7 @@ class Advert(NamedTuple):
     postcode: str
     in_town: bool
     student: bool = True
+    town: str = ""  # the town we read it for
 
 
 # What a source gives: the homes, the websites we read, and those that we could not read.
@@ -368,7 +374,7 @@ def read_adverts(llm: ChatOpenAI, where: str) -> Read:
             building = site_of(url), frozenset(_marks(home.building))
             # The same room on two pages is one room.
             adverts.setdefault((building, room.what.lower(), rent),
-                               Advert(home, building, room, own_postcode(home, text), in_town(home, url, text, town)))
+                               Advert(home, building, room, own_postcode(home, text), in_town(home, url, text, town), town=where))
     return list(adverts.values()), sorted({site_of(url) for url in pages}), sorted({site_of(url) for url, homes in zip(pages, read, strict=True) if homes is None})
 
 
@@ -402,7 +408,7 @@ def read_agents(where: str, centre: PostcodeResult | None, budget: float | None,
         room = Room(what=(size + (home.kind or "home")).capitalize(), rent=home.rent, when=home.when, url=home.link)
         building = home.site, frozenset(_marks(home.building))
         adverts.setdefault((building, room.what, home.rent),
-                           Advert(home, building, room, home.postcode if " " in home.postcode else "", bool(town), home.student))
+                           Advert(home, building, room, home.postcode if " " in home.postcode else "", bool(town), home.student, where))
     return list(adverts.values()), sites, silent
 
 
@@ -493,23 +499,48 @@ def read_all(sources: dict[str, Callable[[], Read]]) -> tuple[list[Advert], list
                 failed += [MISSING.format(" and ".join(silent))] if silent else []
     if len(errors) == len(sources):
         raise errors[0]
-    return adverts, sorted(sites), " ".join(failed)
+    return adverts, sorted(set(sites)), " ".join(dict.fromkeys(failed))
+
+
+# One place where they want to live. An advert names its town, not your postcode or your part of the town. So we read the
+# homes of the town, and if the place is only a part of it ("near"), keep those close to its middle.
+class Area(NamedTuple):
+    town: str
+    near: bool
+    centre: PostcodeResult | None
 
 
 # Find homes for the form. Raises RuntimeError with the reason if nothing could be read.
 # Regular homes are for everyone, and students also get student housing. The type of home they want decides the order and not what
 # is shown, unless they rule a type out.
 def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
-    # An advert names its town, not your postcode or your part of the town. So search the town and keep only what is near.
-    town, near = town_around(slots.where)
-    centre, student = centre_of(slots.where), is_student(slots)
+    places = each_place(slots.where)
+    areas = {place: Area(*town_around(place), centre_of(place)) for place in places[:MOST_PLACES]}
+    student = is_student(slots)
     # Letting agents have long lists, so ask only for homes within the budget and with enough bedrooms.
     budget = min((rule.limit + 1 for rule in slots.rules if rule.about == "rent" and rule.compare in ("at most", "under")), default=None)
     bedrooms = max((rule.limit + (rule.compare == "over") for rule in slots.rules if rule.about == "bedrooms" and rule.compare in ("at least", "over")), default=0)
-    sources = {"student housing sites": lambda: read_adverts(llm, town)} if student else {}
-    adverts, sites, failed = read_all(sources | {"lists of the letting agents": lambda: read_agents(town, centre, budget, bedrooms, student)})
-    if centre is None:
-        failed = f"{failed} I could not find {slots.where} on the map, so homes may be missing here.".strip()
+    sources: dict[str, Callable[[], Read]] = {}
+    for town, _, centre in areas.values():
+        of = f" of {town}" if len(areas) > 1 else ""
+        if student:
+            sources[f"student housing sites{of}"] = partial(read_adverts, llm, town)
+        sources[f"lists of the letting agents{of}"] = partial(read_agents, town, centre, budget, bedrooms, student)
+    every, sites, failed = read_all(sources)
+    if unknown := " or ".join(place for place, area in areas.items() if area.centre is None):
+        failed += f" I could not find {unknown} on the map, so homes may be missing here."
+    if wide := " or ".join(place for place in areas if has_many_towns(place)):
+        failed += f" Letting agents list homes by town, so name a town in {wide} to see more."
+    if rest := " and ".join(places[MOST_PLACES:]):
+        failed += f" I look in {MOST_PLACES} places at a time, so I left out {rest}."
+    # The lists of two towns can hold the same home. Then it belongs to the town that its page names. A home of a letting agent is
+    # known by its link and not by its name, because we end an address after the name of the town.
+    unique: dict[tuple, Advert] = {}
+    for one in every:
+        same = (one.room.url if isinstance(one.home, LetHome) else one.building, one.room.what.lower(), one.room.rent)
+        if same not in unique or (one.in_town and not unique[same].in_town):
+            unique[same] = one
+    adverts = list(unique.values())
 
     wanted, never = home_types(slots), unwanted_types(slots)
     # Students call any place for one person a room. That can be a studio, or a student house, where the rent is for one room.
@@ -527,7 +558,8 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
         return [judge(number, rule, from_listing(rule, listing)) for number, rule in enumerate(slots.rules, 1) if rule.about in ("rent", "bedrooms")]
 
     # Is it where they want to live?
-    def is_here(one: Advert, at: PostcodeResult | None, in_town: bool) -> bool:
+    def is_here(one: Advert, at: PostcodeResult | None, in_town: bool, area: Area) -> bool:
+        town, near, centre = area
         # Without a place on the map, the page itself must name the town. That does not show it is near a postcode.
         if at is None:
             return in_town and not near
@@ -558,9 +590,10 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
         groups.sort(key=lambda rooms: (rank(rooms[0]), rooms[0].room.rent))
 
         def look_at(rooms: list[Advert]) -> tuple[Home, PostcodeResult | None] | None:
-            first = rooms[0]
+            first, named = rooms[0], [one for one in rooms if one.in_town]
+            town, _, centre = next(area for area in areas.values() if area.town == (named or rooms)[0].town)
             at, exact = where_is(first.building, adverts, town, centre)
-            if not is_here(first, at, any(one.in_town for one in rooms)):
+            if not any(is_here(first, at, bool(named), area) for area in areas.values()):
                 return None
             # A rent or a size that fits needs no words, because it is already shown.
             facts = [fact for fact in in_advert(first) if fact.result != "fits"] + [judge(number, rule, measured(rule, at)) for number, rule in quick]
@@ -599,7 +632,7 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
     left = [one.room.rent for one in adverts if one.in_town and id(one.room) in bad]
     fitting = [home.type != "other" for home in good if home.result == "fits"]
     return HomesFound(homes=shown, fitting=sum(fitting), others=len(fitting) - sum(fitting), left_out=len(left), cheapest=min(left, default=None),
-                      sites=sites, wanted=" or ".join(sorted(wanted)), near=near, failed=failed)
+                      sites=sites, wanted=" or ".join(sorted(wanted)), near=all(area.near for area in areas.values()), failed=failed.strip())
 
 
 # How well a home fits, the best first: how close it is to what they asked for, and then how sure that is.

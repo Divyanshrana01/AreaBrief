@@ -43,7 +43,15 @@ from areabrief.limits import VISITOR, LimitReached, visitor_of
 from areabrief.llm import MODEL, get_llm
 from areabrief.schemas import ToolError
 from areabrief.toollog import ToolLog
-from areabrief.whereabouts import campuses, centre_of, for_map, spot_of, town_of
+from areabrief.whereabouts import (
+    MOST_PLACES,
+    campuses,
+    centre_of,
+    each_place,
+    for_map,
+    spot_of,
+    town_of,
+)
 
 WEB = Path(__file__).parent / "web"
 # shortcut: read from the repo folder, so a hosted copy must include evals/ too.
@@ -316,7 +324,8 @@ def places(slots: Slots) -> PlacesToLook:
         raise HTTPException(422, "Say which town or area you want to live in first.")
     try:
         # No website names your postcode, so search for its town.
-        return places_to_look(slots.model_copy(update={"where": town_of(slots.where) or slots.where}))
+        towns = dict.fromkeys(town_of(place) or place for place in each_place(slots.where)[:MOST_PLACES])
+        return places_to_look(slots.model_copy(update={"where": " or ".join(towns)}))
     except (openai.OpenAIError, RuntimeError) as error:
         raise sorry(error) from None
 
@@ -327,19 +336,22 @@ def places(slots: Slots) -> PlacesToLook:
 def homes(slots: Slots) -> dict:
     if not slots.where:
         raise HTTPException(422, "Say which town or area you want to live in first.")
-    # The place itself, the university they named, and where all needs nearby are met, so the map has something to show
+    # The places themselves, the university they named, and where all needs nearby are met, so the map has something to show
     # without any homes too. Where they study or work is on the map too, even if they do not have to live near it.
-    marks = {"place": for_map(slots.where), "campuses": campuses([*(rule.measure for rule in slots.rules), *slots.about_you])}
-    middle = centre_of(slots.where)
+    places = each_place(slots.where)[:MOST_PLACES]
+    marks = {"places": [mark for place in places if (mark := for_map(place))],
+             "campuses": campuses([*(rule.measure for rule in slots.rules), *slots.about_you])}
+    # The bright area starts at the first place and has to reach the others. If they are too far apart, there is none.
+    middle, others = centre_of(places[0]), [mark["centre"] for mark in marks["places"][1:]]
     # The lists we read are all of homes to rent.
     if slots.deal != "rent":
-        return {"homes": [], "read": False, "fit": fit_map(slots.rules, middle)} | marks
+        return {"homes": [], "read": False, "fit": fit_map(slots.rules, middle, others)} | marks
     try:
         # Only the pages of the student sites need an AI.
         found = find_homes(get_llm(max_retries=1) if is_student(slots) else None, slots)
     except (openai.OpenAIError, RuntimeError) as error:
         raise sorry(error) from None
-    fit = fit_map(slots.rules, middle, [home.centre for home in found.homes if home.centre])
+    fit = fit_map(slots.rules, middle, [home.centre for home in found.homes if home.centre] + others)
     return found.model_dump() | marks | {"read": True, "student": is_student(slots), "seen": in_short(found, slots), "fit": fit}
 
 

@@ -16,10 +16,12 @@ from areabrief.whereabouts import (
     Part,
     campuses,
     centre_of,
+    each_place,
     find_house,
     find_place,
     find_street,
     for_map,
+    has_many_towns,
     listed,
     measured_to,
     nearest_part,
@@ -37,6 +39,41 @@ import load_streets
 
 def place(postcode, lat=53.48, lon=-2.28):
     return PostcodeResult(postcode=postcode, easting=1, northing=1, lat=lat, lon=lon, local_authority="Salford")
+
+
+# The form can name more than one place. "And" and a comma can also be a part of one name, so there the map decides.
+def test_each_place_on_the_form(monkeypatch):
+    asked, known = [], ("Leeds,", "Brighton and Hove", "Headingley, Leeds", "Hyde Park, Leeds", "Salford/Manchester", "M3 5JZ and CH1 3DN", "Flat 2, M3 5JZ")
+    monkeypatch.setattr(whereabouts, "centre_of", lambda name: asked.append(name) or (place("M3 5JZ") if name in known else None))
+    for where, places in (("Leeds", ["Leeds"]), ("LS6 3DS", ["LS6 3DS"]), ("Andover", ["Andover"]), ("Orpington", ["Orpington"]),
+                          ("Derby or Belper", ["Derby", "Belper"]), ("Leeds / York", ["Leeds", "York"]), ("Salford/Manchester", ["Salford", "Manchester"]), ("Bath and/or Bristol", ["Bath", "Bristol"])):
+        assert each_place(where) == places, where
+    # Nothing in these could be one name with "and" or a comma in it, so nobody was asked.
+    assert asked == []
+    for where, places in (("Brighton and Hove", ["Brighton and Hove"]), ("Headingley, Leeds", ["Headingley, Leeds"]), ("Flat 2, M3 5JZ", ["Flat 2, M3 5JZ"]),
+                          ("Salford and Manchester", ["Salford", "Manchester"]), ("Leeds & York", ["Leeds", "York"]), ("Leeds, York, and Hull", ["Leeds", "York", "Hull"]),
+                          ("Leeds, York or Hull", ["Leeds", "York", "Hull"]), ("Brighton and Hove or Worthing", ["Brighton and Hove", "Worthing"]),
+                          ("Hyde Park, Leeds or York", ["Hyde Park, Leeds", "York"]), ("Leeds, or York", ["Leeds", "York"]), ("Leeds, and York", ["Leeds", "York"]),
+                          # The map knows the first of two postcodes, but that says nothing about the second.
+                          ("M3 5JZ and CH1 3DN", ["M3 5JZ", "CH1 3DN"]),
+                          # Strange input stays one place, and a place is never empty.
+                          (" or ", [" or "]), ("Leeds or ", ["Leeds"]), (",", [","]), ("Leeds or Leeds", ["Leeds"])):
+        assert each_place(where) == places, where
+
+
+# Letting agents list homes by town. The map knows that Kent is no town, and a place as small as Brighton and Hove is not a county,
+# although the map calls it one. An area is [west, north, east, south].
+def test_a_whole_county(monkeypatch):
+    def kind(name="Kent", **answer):
+        monkeypatch.setattr(whereabouts, "_ask", lambda text: [{"name": name, "osm_key": "boundary", "at": [0.7, 51.2]} | answer] if answer else [])
+        return has_many_towns(name)
+
+    kent, brighton, wide_only = [0.03, 51.48, 1.45, 50.91], [-0.25, 50.89, -0.02, 50.80], [0.03, 51.28, 1.45, 51.20]
+    assert kind(type="county", extent=kent) and kind(type="other", extent=kent) and kind(type="state", extent=kent) and kind(type="county")
+    assert not kind(type="county", extent=brighton) and not kind(type="other", extent=wide_only) and not kind(type="city", extent=kent) and not kind()
+    # A postcode is no county, and the map is not asked about it.
+    monkeypatch.setattr(whereabouts, "_ask", lambda text: pytest.fail("no need to ask"))
+    assert not has_many_towns("M3 5JZ")
 
 
 PLACES = {"M3 5JZ": place("M3 5JZ"), "M7 4AA": place("M7 4AA", 53.5), "CW6 9TU": place("CW6 9TU", 53.1, -2.6)}

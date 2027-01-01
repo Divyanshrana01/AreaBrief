@@ -13,6 +13,7 @@ from areabrief import limits
 from areabrief.cache import get_or_fetch
 from areabrief.graph.baseline_b import POSTCODE
 from areabrief.graph.plan import Slots, home_types, is_student
+from areabrief.whereabouts import FILLER
 
 SEARCH_URL = "https://api.tavily.com/search"
 TIMEOUT_SECONDS = 15
@@ -114,7 +115,7 @@ def short_title(title: str) -> str:
 # Turn search results into a short list of links: about the right town, and one for each website.
 def tidy(pages: list[dict], where: str, students: bool, buying: bool = False) -> list[Link]:
     # The words that name the town. Short ones like "on" are skipped, but not "M5".
-    town = [word for word in re.findall(r"\w+", where) if len(word) > 2 or re.search(r"\d", word)] or [where]
+    town = [word for word in re.findall(r"\w+", where) if (len(word) > 2 and word.lower() not in FILLER) or re.search(r"\d", word)] or [where]
     names_town = re.compile(r"\b(" + "|".join(map(re.escape, town)) + r")\b", re.IGNORECASE)
     best: dict[str, tuple] = {}
     for page in pages:

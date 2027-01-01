@@ -83,6 +83,7 @@ def web(monkeypatch):
     monkeypatch.setattr(adverts, "spot_of", place)
     monkeypatch.setattr(adverts, "centre_of", lambda where: place("M6 5JT"))
     monkeypatch.setattr(adverts, "town_around", lambda where: ("Salford", where != "Salford"))
+    monkeypatch.setattr(adverts, "has_many_towns", lambda where: False)
     monkeypatch.setitem(TEAM_TOOLS, "nearest_stations", lambda easting, northing: StationsResult(
         easting=easting, northing=northing, stations=[Station(name="Salford Crescent Rail Station", atco_code="1", distance_m=fake.metres)]))
     return fake
@@ -141,6 +142,19 @@ def test_the_ai_is_told_the_rents_in_tables():
     copy_page(Llm(), URL, "| true Fabric | £126 pw |\n| true Edge | £1,350 pcm |\n| true Old | £150 pw | Sold out |\nStudios from £180 pw")
     copy_page(Llm(), URL, TEXT)
     assert asked[0].endswith("rents: £126, £1350.") and asked[1].endswith(TEXT) and len(asked) == 2
+
+
+# Each page is sent once, so OpenAI is told not to store it. Storing costs a quarter more, and nobody would read it again.
+def test_a_page_is_not_stored_at_openai():
+    class Llm:
+        def with_structured_output(self, shape, **settings):
+            assert settings["prompt_cache_options"] == {"mode": "explicit"}
+            return self
+
+        def invoke(self, messages):
+            return {"parsed": PageHomes(homes=[ROOM]), "raw": AIMessage(""), "parsing_error": None}
+
+    assert copy_page(Llm(), URL, TEXT)[0] == [ROOM]
 
 
 # "From £95" is the rent of the cheapest room of a building. The AI sometimes gives it to every room type that the page names.
@@ -457,6 +471,78 @@ def test_the_town_is_not_on_the_map(web, monkeypatch):
     assert found.failed == "I could not find Salford on the map, so homes may be missing here."
     # Near a postcode, the name of the town proves nothing.
     assert find_homes(web, SALFORD.model_copy(update={"where": "M3 5JZ"})).homes == []
+
+
+# "Salford or Leeds, either is fine". Each town has its own lists, and homes of both are shown together.
+def test_two_towns(web, monkeypatch):
+    spots = {"Salford": place("M6 5JT"), "Manchester": place("M60 2TY", council="Manchester"), "Leeds": place("LS1 4AP", 53.8, "Leeds")}
+    monkeypatch.setattr(adverts, "centre_of", spots.get)
+    monkeypatch.setattr(adverts, "town_around", lambda where: (where, False))
+    for look_up in ("lookup_postcode", "spot_of"):
+        monkeypatch.setattr(adverts, look_up, lambda code: place(code, 53.8, "Leeds") if code.startswith("LS") else place(code))
+    # For Salford the address ends after the name of the town, so this home has two names.
+    both = let("Mill Lane, Salford, Manchester", "M5 4WT", rent=700)
+    # Only half a postcode, so no council can say that this one is in Salford. Its address does, in the list for Salford.
+    half = let("Oak Road, Salford", "M5", rent=720)
+    lists = {"Salford": [both, half], "Manchester": [both, half], "Leeds": [let("Kirkgate, Leeds", "LS2 7DJ", rent=650)]}
+    monkeypatch.setattr(web, "let_homes", lambda town, *more: (lists.get(town, []), ["hunters.com"], ["andrewsonline.co.uk"]), raising=False)
+
+    def search(where: str) -> HomesFound:
+        return find_homes(web, ANYONE.model_copy(update={"where": where, "rules": [RENT]}))
+
+    found = search("Salford or Leeds")
+    assert [home.name for home in found.homes] == ["Kirkgate, Leeds", "Mill Lane, Salford", "Oak Road, Salford"] and (found.fitting, found.left_out) == (3, 0)
+    # What is missing is said once, and a website that was read twice is one website.
+    assert found.failed == "I could not read andrewsonline.co.uk just now, so homes may be missing here." and found.sites == ["hunters.com"]
+    # A home in the lists of two towns is one home.
+    for where in ("Manchester/Salford", "Salford/Manchester"):
+        home, other = search(where).homes
+        assert home.name.startswith("Mill Lane, Salford") and [room.rent for room in home.rooms] == [700] and search(where).fitting == 2
+        assert other.name == "Oak Road, Salford" and other.rooms[0].rent == 720
+    # A town that the map does not know does not hide the other one, and only that one is named.
+    found = search("Leeds or Atlantis")
+    assert [home.name for home in found.homes] == ["Kirkgate, Leeds"] and "I could not find Atlantis on the map" in found.failed
+    # Each place is a search of its own, so nobody can ask for thirty. What is left out is said.
+    found = search("Salford/Manchester/Leeds/York/Hull")
+    assert found.fitting == 3 and found.failed == ("I could not read andrewsonline.co.uk just now, so homes may be missing here. "
+                                                   "I look in 3 places at a time, so I left out York and Hull.")
+    # "Near" is right only if each place is a part of a town or a postcode.
+    for near, both_near in (({"Salford", "Leeds"}, True), ({"Leeds"}, False)):
+        monkeypatch.setattr(adverts, "town_around", lambda where, near=near: (where, where in near))
+        assert search("Salford or Leeds").near is both_near
+
+
+# Letting agents list homes by town. "No homes in Kent" alone would sound as if Kent had none.
+def test_a_whole_county_needs_a_town(web, monkeypatch):
+    monkeypatch.setattr(adverts, "has_many_towns", lambda place: place in ("Kent", "Essex"))
+    web.let = [let()]
+    assert find_homes(web, ANYONE).failed == ""
+    for where, missing in (("Kent", "Kent"), ("Kent or Salford", "Kent"), ("Kent or Essex", "Kent or Essex")):
+        assert find_homes(web, ANYONE.model_copy(update={"where": where})).failed == f"Letting agents list homes by town, so name a town in {missing} to see more."
+    # What was not searched at all is only left out.
+    found = find_homes(web, ANYONE.model_copy(update={"where": "Salford/Leeds/York/Kent"}))
+    assert found.failed == "I look in 3 places at a time, so I left out Kent."
+
+
+# A building is looked for in the town whose page names it, also if the page for the other town lists it too.
+def test_a_student_building_of_two_towns(web, monkeypatch):
+    monkeypatch.setattr(adverts, "centre_of", {"Salford": place("M6 5JT"), "Leeds": place("LS1 4AP", 53.8, "Leeds")}.get)
+    monkeypatch.setattr(adverts, "town_around", lambda where: (where, False))
+    monkeypatch.setattr(adverts, "find_place", lambda name, town="", near=None: place("LS2 9AA", 53.8, "Leeds") if (name, town) == ("true Towers", "Leeds") else None)
+    text = "# Our buildings\nSalford and more\n## Leeds\ntrue Towers in Leeds\nFrom £150 a week"
+    web.pages = [{"url": "https://www.truestudent.com/all", "title": "", "raw_content": text}]
+    web.homes = {"https://www.truestudent.com/all": [ROOM.model_copy(update={"building": "true Towers", "street": "", "postcode": "", "rent": 150})]}
+    form = SALFORD.model_copy(update={"where": "Salford or Leeds", "rules": [RENT]})
+    home, = find_homes(web, form).homes
+    assert (home.name, home.postcode) == ("true Towers", "LS2 9AA") and len(home.rooms) == 1
+    # Two rooms can cost the same. And a page found for the other town can hold a cheaper one, without a word about where the building is.
+    other = "https://www.truestudent.com/more"
+    pages = {"Leeds": web.pages[0] | {"raw_content": text + "\nPremium Studio £150 a week"}, "Salford": web.pages[0] | {"url": other, "raw_content": f"Salford{' ' * 90}true Towers\n£140 a week"}}
+    web.homes |= {web.pages[0]["url"]: [*web.homes[web.pages[0]["url"]], web.homes[web.pages[0]["url"]][0].model_copy(update={"what": "Premium Studio"})],
+                  other: [ROOM.model_copy(update={"building": "true Towers", "street": "", "postcode": "", "rent": 140})]}
+    monkeypatch.setattr(adverts, "search", lambda body: [page for town, page in pages.items() if town in body["query"]])
+    home, = find_homes(web, form).homes
+    assert home.postcode == "LS2 9AA" and [room.rent for room in home.rooms] == [607, 650, 650]
 
 
 # Where a regular home is: its own postcode if the list gives it, or else its street or its block of flats with the first half of the

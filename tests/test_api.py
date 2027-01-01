@@ -1,4 +1,5 @@
 # Tests for the web API, with a fake agent so nothing calls OpenAI.
+import copy
 import json
 import os
 from contextlib import nullcontext
@@ -10,8 +11,9 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
+from test_limits import fake_ai, fake_search
 
-from areabrief import api, around, whereabouts
+from areabrief import api, around, limits, whereabouts
 from areabrief.around import to_lon_lat
 from areabrief.fit import FitMap
 from areabrief.graph.plan import LINKS_FOUND, Rule, Slots, Turn
@@ -141,6 +143,39 @@ def test_strange_text_is_refused(sent):
     reply = TestClient(api.app, raise_server_exceptions=False).post("/brief", content=sent, headers={"Content-Type": "application/json"})
     assert reply.status_code == 422
     assert set(reply.json()["detail"][0]) == {"type", "loc", "msg"}
+
+
+# Things that no page would send, in every field of every address: about a thousand requests. The answer must be a clean "no", or
+# lines that a browser can read, and a browser cannot read NaN. The AI answers "{}", and no other service knows anything.
+STRANGE = [None, "", "\x00", "a" * 100_000, "\ud800", "ZZ99 9ZZ", "x and y, z or w / q", -1, 10**30, 1e308, float("nan"), float("inf"), True, [], {}, [[]], ["x"] * 100]
+
+
+@pytest.mark.parametrize("address", ("/chat", "/brief", "/places", "/homes", "/rents", "/check"))
+def test_strange_input_never_crashes(monkeypatch, others_know_nothing, address):
+    fake_ai(monkeypatch)
+    fake_search(monkeypatch)
+    monkeypatch.setattr(limits, "A_DAY", dict.fromkeys(limits.A_DAY, float("inf")))
+    rules = [RULE, {"about": "place", "measure": "Distance to the nearest railway station", "compare": "at most", "limit": 900, "unit": "metres"}]
+    form = {"about_you": ["Student"], "deal": "rent", "where": "Chester", "rules": rules, "listings": [LISTING], "cannot_check": ["pets"], "ours": [1]}
+    good = {"/chat": {"message": "a flat in Chester", "slots": form, "asked": "x", "seen": "y", "history": "z"}, "/brief": {"question": "Is LS6 3DS quiet?"},
+            "/rents": {"place": "Chester", "bedrooms": 1}, "/check": {"listings": [LISTING], "rules": rules}}.get(address, form)
+
+    # Every body that has one field of this one replaced.
+    def spoiled(value, new):
+        yield new
+        for key, one in value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else []:
+            for part in spoiled(one, new):
+                changed = copy.copy(value)
+                changed[key] = part
+                yield changed
+
+    strict = TestClient(api.app, raise_server_exceptions=False, headers={"Content-Type": "application/json"})
+    for new in STRANGE:
+        for body in spoiled(good, new):
+            reply = strict.post(address, content=json.dumps(body))
+            assert reply.status_code in (200, 422, 503), str(body)[:300]
+            for line in reply.text.splitlines():
+                json.loads(line, parse_constant=lambda name, body=body: pytest.fail(f"{name} in the answer to {str(body)[:300]}"))
 
 
 # A used-up limit and a bad model reply become clear messages, not a crash.
@@ -368,6 +403,7 @@ def test_places(monkeypatch):
     # No website names your postcode, so the search is about its town. Without an answer about the town, it stays as it is.
     assert client.post("/places", json={"where": "CH1 3DN"}).json()["where"] == "Chester"
     assert client.post("/places", json={"where": "ZZ1 1ZZ"}).json()["where"] == "ZZ1 1ZZ"
+    assert client.post("/places", json={"where": "CH1 3DN or Leeds"}).json()["where"] == "Chester or Leeds"
 
     def fail(slots):
         raise RuntimeError("The web search did not answer. Try again.")
@@ -434,13 +470,13 @@ def test_homes(monkeypatch):
     monkeypatch.setattr(api, "get_llm", lambda **settings: "an AI")
     used = []
     monkeypatch.setattr(api, "find_homes", lambda llm, slots: used.append(llm) or HomesFound(homes=homes, fitting=0, left_out=2, cheapest=780, sites=["hoots.co.uk"]))
-    monkeypatch.setattr(api, "for_map", lambda where: {"name": where})
+    monkeypatch.setattr(api, "for_map", lambda where: {"name": where, "centre": [-1.5, 53.8]} if where != "Atlantis" else None)
     monkeypatch.setattr(api, "centre_of", lambda where: "the middle of " + where)
     monkeypatch.setattr(api, "fit_map", lambda rules, middle, homes=(): [len(rules), middle, homes])
     student = {"where": "Leeds", "about_you": ["Student"]}
     found = client.post("/homes", json=student).json()
     # The map always gets the place they look in, so there is a map without any homes too.
-    assert found["read"] is True and found["place"] == {"name": "Leeds"}
+    assert found["read"] is True and found["places"] == [{"name": "Leeds", "centre": [-1.5, 53.8]}]
     # It shows where the needs nearby are met, and is wide enough for every home we could place.
     assert found["fit"] == [0, "the middle of Leeds", [[-1.5, 53.8]]]
     # The map also shows the university they named.
@@ -450,7 +486,13 @@ def test_homes(monkeypatch):
     # Regular homes are for everyone, and need no AI. So they are also found when the key for it is missing.
     assert client.post("/homes", json={"where": "Leeds"}).json()["read"] is True and used == ["an AI", "an AI", None]
     assert client.post("/homes", json=student | {"deal": "buy"}).json() == {
-        "homes": [], "read": False, "place": {"name": "Leeds"}, "campuses": [{"name": "Student"}], "fit": [0, "the middle of Leeds", []]}
+        "homes": [], "read": False, "places": [{"name": "Leeds", "centre": [-1.5, 53.8]}], "campuses": [{"name": "Student"}], "fit": [0, "the middle of Leeds", []]}
+    # Two places get a mark each. The map starts at the first one and has to reach the other. A place nobody knows has no mark.
+    found = client.post("/homes", json={"where": "Leeds or York"}).json()
+    assert [place["name"] for place in found["places"]] == ["Leeds", "York"] and found["fit"] == [0, "the middle of Leeds", [[-1.5, 53.8], [-1.5, 53.8]]]
+    assert client.post("/homes", json={"where": "Leeds or York", "deal": "buy"}).json()["fit"] == [0, "the middle of Leeds", [[-1.5, 53.8]]]
+    assert [place["name"] for place in client.post("/homes", json={"where": "Leeds/Atlantis"}).json()["places"]] == ["Leeds"]
+    assert len(client.post("/homes", json={"where": "a/b/c/d"}).json()["places"]) == 3
     assert client.post("/homes", json={"about_you": ["Student"]}).status_code == 422
 
 
