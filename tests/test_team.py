@@ -7,6 +7,7 @@ import openai
 import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 from pydantic import BaseModel
+from test_collisions import sample_db  # noqa: F401  it is used by its name
 
 from areabrief import whereabouts
 from areabrief.graph import team
@@ -365,14 +366,18 @@ def test_why_a_figure_is_missing():
     prices = KNOWN.model_copy(update={"measure": "Median sale price of flats in 2025", "unit": "£"})
     assert reason({"get_sale_prices": lambda postcode_sector, years, property_type: Prices()}, prices) == "No records were found."
     assert reason({"nearby_groceries": lambda **where: ToolError(error="timeout")}, KNOWN) == "The look-up failed, so we have no figure."
-    # A year that we have no records of is no failure, and it must never become "0 collisions".
-    crashes = KNOWN.model_copy(update={"measure": "Road collisions within 500 metres in 2024 to 2026", "unit": ""})
-    assert reason({"get_collisions": get_collisions}, crashes) == "We have no records for 2026."
-    only_2026 = crashes.model_copy(update={"measure": "Road collisions within 500 metres in 2026"})
-    assert reason({"get_collisions": get_collisions}, only_2026) == "We have no records for 2026."
     # An agent that gives up on a look-up full of shops has not shown that there are none.
     gives_up = lambda messages, turn: good(messages, turn) if turn == 1 else report((1, "c2", "none"))
     assert reason({}, STORES, gives_up) == "We could not prove a figure for this."
+
+
+# A year that we have no records of is no failure, and it must never become "0 collisions". The real look-up, with a small table.
+@pytest.mark.usefixtures("sample_db")
+@pytest.mark.parametrize("years", ("2024 to 2026", "2026"))
+def test_a_year_without_records_is_named(years):
+    crashes = KNOWN.model_copy(update={"measure": f"Road collisions within 500 metres in {years}", "unit": ""})
+    fact = run(FakeLLM(), [flat()], [crashes], TOOLS | {"get_collisions": get_collisions})["places"][0].facts[0]
+    assert fact.label == "We have no records for 2026."
 
 
 # Police data has a hole in Greater Manchester. A low count there must never pass a rule, whoever looked it up.
