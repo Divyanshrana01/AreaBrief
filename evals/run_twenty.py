@@ -437,7 +437,7 @@ def do(page, site: str, turn: dict, times: list[tuple]) -> dict:
     said = " ".join(filter(None, [chat.get("reply"), chat.get("then"), brief.get("summary"), check.get("summary")]))
     return {"seconds": seconds, "goes": [STEPS[path] for path, _ in ours if path in STEPS], "said": said, "problems": problems,
             "text": last.inner_text().removeprefix(turn.get("say", "")).strip() if here else page.locator("body").inner_text(),
-            "slots": page.evaluate("slots") if here else {}, "question": chat.get("question", ""),
+            "slots": page.evaluate("slots") if here else {}, "question": chat.get("question", ""), "left": page.input_value("#message") if here else "",
             "homes": found.get("/homes", {}).get("homes", []), "places": check.get("places", []),
             "lookups": [[call["tool"], call["args"], call["ok"]] for call in asked.get("calls", [])], "checks": [one["passed"] for one in asked.get("checks", [])],
             "stages": {stage: round(covered([(start, end) for name, start, end in times if name == stage]), 1) for stage in STAGES if any(one[0] == stage for one in times)},
