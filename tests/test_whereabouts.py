@@ -18,6 +18,7 @@ from areabrief.whereabouts import (
     centre_of,
     find_house,
     find_place,
+    find_street,
     for_map,
     listed,
     measured_to,
@@ -26,6 +27,7 @@ from areabrief.whereabouts import (
     street_name,
     telling,
     to_university,
+    town_around,
     town_of,
 )
 
@@ -79,11 +81,14 @@ def test_too_far_away_is_skipped(photon):
 
 
 # The middle of a council area can be far from the middle of its town. For Manchester it is 4 km.
-def test_a_town_is_its_own_point_and_not_the_middle_of_its_area(photon):
+def test_a_town_is_its_own_point_and_not_the_middle_of_its_area(photon, monkeypatch):
     photon += [{"name": "Salford", "osm_key": "boundary", "at": [-2.6, 53.1], "extent": [-2.7, 53.6, -2.2, 53.0]},
                {"name": "Salford Quays", "osm_key": "place", "at": [-2.2801, 53.5]},
                {"name": "Salford", "osm_key": "place", "at": [-2.28, 53.48]}]
+    looked_up = []
+    monkeypatch.setattr(whereabouts, "lookup_postcode", lambda code: looked_up.append(code) or PLACES[code])
     assert find_place("Salford").postcode == "M3 5JZ"
+    assert looked_up == ["M3 5JZ"]  # a town is one place, so the others need no look-up
     # A village with the same name in another part of the country is not the town.
     photon[0]["extent"] = [-2.7, 53.2, -2.5, 53.0]
     assert find_place("Salford").postcode == "CW6 9TU"
@@ -242,6 +247,89 @@ def test_two_streets_with_one_name_give_no_pin(monkeypatch):
     assert find_house("5 New Road", place("CH1 1AA")) is None
 
 
+# A letting agent names the street and only the first half of the postcode. The pin is then the part closest to the middle of
+# the street. The same street name in another part of the town does not count.
+SPREAD = [Part("M5 4AA", 1000, 1000, [2, 4]), Part("M5 4AB", 1300, 1000, [20, 22]), Part("M5 4AC", 1700, 1000, [60]), Part("M7 1ZZ", 1200, 1000, [21])]
+
+
+@pytest.mark.parametrize("address, postcode, sure", [
+    ("Mill Lane, Salford", "M5 4AB", False), ("22 Mill Lane, Salford", "M5 4AB", True), ("61 Mill Lane, Salford", "M5 4AC", False),
+    # The name of the building can stand before the street, with a comma or without one.
+    ("Quay 9, Mill Lane, Salford", "M5 4AB", False), ("The Edge Mill Lane, Salford", "M5 4AB", False), ("47 Life Building 4 Mill Lane, Salford", "M5 4AA", True),
+])
+def test_a_street_with_half_a_postcode(monkeypatch, address, postcode, sure):
+    monkeypatch.setattr(whereabouts, "parts_of", lambda street, near, town: SPREAD if street == "MILL LANE" else [])
+    monkeypatch.setattr(whereabouts, "lookup_postcode", place)
+    at, exact = find_street(address, "M5", place("M5 1AA"))
+    assert (at.postcode, exact) == (postcode, sure)
+
+
+# Blocks of flats stand in the same table by their name, without house numbers. With one postcode in this part of the town, that is
+# the block's own. A large block has a few, and then the one in the middle is only close.
+@pytest.mark.parametrize("address, postcode, sure", [
+    ("Clarence House, The Boulevard, Leeds", "LS10 1LL", True), ("Apartment 18, Lightbox, Salford", "LS10 2AE", False),
+    ("Clarence House Mill Lane, Salford", "LS10 9AA", False),  # without a comma, the street behind the name is found
+    ("12 Clarence House, Salford", None, False),  # 12 is a flat here, so it must not break the search for house numbers
+])
+def test_a_block_of_flats_by_its_name(monkeypatch, address, postcode, sure):
+    blocks = {"CLARENCE HOUSE": [Part("LS10 1LL", 1000, 1000, []), Part("LS1 1AA", 1500, 1000, [])], "MILL LANE": [Part("LS10 9AA", 1200, 1000, [3])],
+              "LIGHTBOX": [Part("LS10 2AD", 1000, 1000, []), Part("LS10 2AE", 1050, 1000, []), Part("LS10 2AF", 1090, 1000, [])]}
+    monkeypatch.setattr(whereabouts, "parts_of", lambda street, near, town: blocks.get(street, []))
+    monkeypatch.setattr(whereabouts, "lookup_postcode", place)
+    at, exact = find_street(address, "LS10", place("LS1 1AA")) or (None, False)
+    assert (at and at.postcode, exact) == (postcode, sure)
+
+
+# The middle of a very long street says little about a home in it, and no pin is better than a wrong one. A street that we do not
+# know is another case: there the map search is worth a try.
+def test_a_street_without_a_pin(monkeypatch):
+    streets = {"LONG ROAD": [Part("M5 4AA", 0, 0, [1]), Part("M5 4AB", 2100, 0, [300])], "MILL LANE": SPREAD}
+    monkeypatch.setattr(whereabouts, "parts_of", lambda street, near, town: streets.get(street, []))
+    monkeypatch.setattr(whereabouts, "lookup_postcode", place)
+    near = place("M5 1AA")
+    assert find_street("Long Road, Salford", "M5", near) == (None, False)
+    assert find_street("299 Long Road, Salford", "M5", near)[0].postcode == "M5 4AB"  # its number says which end of the road
+    assert find_street("Mill Lane, Salford", "M50", near) is None and find_street("Lightbox, Salford", "M5", near) is None
+    monkeypatch.setattr(whereabouts, "lookup_postcode", lambda code: ToolError(error="down"))
+    assert find_street("Mill Lane, Salford", "M5", near) == (None, False)
+
+    def fail(street, near, town):
+        raise psycopg.OperationalError("down")
+
+    monkeypatch.setattr(whereabouts, "parts_of", fail)
+    assert find_street("Mill Lane, Salford", "M5", near) is None
+
+
+# Letting agents list homes by town. So for an area or a postcode we need its town, and must then keep only what is near.
+@pytest.mark.parametrize("asked, found, town, part", [
+    ("Headingley", {"osm_key": "place", "name": "Headingley", "city": "Leeds"}, "Leeds", True),
+    ("Didsbury, Manchester", {"osm_key": "place", "name": "Didsbury", "city": "Manchester"}, "Manchester", True),
+    ("Salford", {"osm_key": "place", "name": "Salford", "city": "Salford"}, "Salford", False),
+    ("Brighton", {"osm_key": "place", "name": "Brighton", "city": "Brighton and Hove"}, "Brighton", False),
+    ("Newcastle", {"osm_key": "place", "name": "Newcastle upon Tyne"}, "Newcastle", False),
+    ("Bath, Somerset", {"osm_key": "boundary", "name": "Bath and North East Somerset"}, "Bath", False),
+    # The place search did not answer. Then the words of the user are all we have.
+    ("Headingley, Leeds", None, "Headingley, Leeds", False),
+])
+def test_the_town_around_a_place(photon, asked, found, town, part):
+    photon += [found | {"at": [-2.28, 53.48]}] if found else []
+    assert town_around(asked) == (town, part)
+
+
+def test_the_town_around_a_postcode(monkeypatch):
+    # Our source writes "Leeds (Leeds)" when two places in the country have one name. Nobody else calls the town that.
+    towns = {"LS6 3AB": {"bua": "Leeds (Leeds)", "admin_district": "Leeds"}, "CH1 3DN": {"bua": "Chester", "admin_district": "Cheshire West and Chester"}}
+    monkeypatch.setattr(whereabouts, "get_json", lambda url: {"result": next(row for code, row in towns.items() if code.replace(" ", "%20") in url)})
+    assert town_around("ls6 3ab") == ("Leeds", True) and town_of("LS6 3AB") == "Leeds"
+    assert town_around("CH1 3DN") == ("Chester", True)
+
+    def fail(url):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(whereabouts, "get_json", fail)
+    assert town_around("CH1 3DN") == ("CH1 3DN", False)
+
+
 # A separate schema just for this test, so the real table is never touched.
 @pytest.fixture
 def streets(monkeypatch):
@@ -283,9 +371,20 @@ def test_no_street_table_is_no_problem(monkeypatch):
 
 # The house number as the sales files write it. A number in the name of a building is not the number of the house.
 @pytest.mark.parametrize("paon, numbers", [("8", [8]), ("47B", [47]), ("THE COACH HOUSE, 18", [18]), ("15 - 17", [15, 17]), ("BLOCK 2, 45", [45]),
-                                           ("SALIX TREE FARM", []), ("", [])])
+                                           ("SALIX TREE FARM", []), ("", []), ("ASPECT 14", []), ("UNIT 3", [])])
 def test_reading_house_numbers(paon, numbers):
     assert load_streets.house_numbers(paon) == numbers
+
+
+# The name of a block of flats as the sales files write it. A number behind it can be a part of the name or a house number, so both
+# are kept. A name like "Block B" is not a name, and one house alone is nobody's business.
+@pytest.mark.parametrize("paon, saon, names", [
+    ("CLARENCE HOUSE", "FLAT 6", {"CLARENCE HOUSE"}), ("CLARENCE HOUSE, 12 - 14", "FLAT 6", {"CLARENCE HOUSE"}), ("ASPECT 14", "1", {"ASPECT 14", "ASPECT"}),
+    ("HALLMARK TOWER 6", "FLAT 24", {"HALLMARK TOWER 6", "HALLMARK TOWER"}), ("B14 SAXTON", "", {"SAXTON"}), ("BLOCK 9 THE HICKING BUILDING", "3", {"THE HICKING BUILDING"}),
+    ("ST. ANNE'S CT", "2", {"ST ANNES CT"}), ("BLOCK B", "FLAT 2", set()), ("UNIT 3", "FLAT 1", set()), ("THE BUILDING", "1", set()),
+    ("12", "FLAT 1", set()), ("ROSE COTTAGE", "", set()), ("2 THE COURTYARD", "", {"THE COURTYARD"}), ("", "", set())])
+def test_reading_the_names_of_blocks(paon, saon, names):
+    assert load_streets.block_names(paon, saon) == names
 
 
 # The universities that a question names. The words of a name stand together, so "Chester" and "university" far apart are not one.

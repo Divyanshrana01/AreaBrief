@@ -131,6 +131,7 @@ def pretend_records(monkeypatch):
     monkeypatch.setattr(api, "fit_map", lambda rules, middle, homes=(): FIT if any(rule.about == "place" for rule in rules) else None)
     monkeypatch.setattr(api, "places_to_look", lambda slots: PlacesToLook(
         where=slots.where, students=[Link(title="Student rooms in Chester", url="https://a.example/chester", site="a.example")], areas=[]))
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=[], fitting=0, left_out=0, cheapest=None, sites=[]))
 
 
 # An AI with prepared answers for the chat. It has none for the writer of the team, so the table must stand alone.
@@ -148,9 +149,9 @@ def pretend_ai(monkeypatch, **replies) -> PretendAI:
     return fake
 
 
-def rooms(name: str, rent: int, code: str, centre: list[float], facts: list[Fact]) -> Home:
+def rooms(name: str, rent: int, code: str, centre: list[float], facts: list[Fact], **more) -> Home:
     room = Room(what="Studio", rent=rent, when="", url="https://a.example/studio")
-    return Home(name=name, site="a.example", postcode=code, exact=True, centre=centre, rooms=[room], facts=facts)
+    return Home(**{"name": name, "site": "a.example", "postcode": code, "exact": True, "centre": centre, "rooms": [room], "facts": facts} | more)
 
 
 def send(page, message: str) -> None:
@@ -200,7 +201,7 @@ def test_search_shows_the_homes_on_a_map(visit, monkeypatch, width):
     send(page, "I'm a student looking in Chester, up to £700 a month, a station within 1 km and a bus stop within 400 m")
     say_yes(page)
 
-    expect(page.get_by_role("heading", name="1 building fits what you need in Chester")).to_be_visible()
+    expect(page.get_by_role("heading", name="1 home fits what you need in Chester")).to_be_visible()
     expect(page.locator(".homes li")).to_have_count(2)
     expect(page.locator(".homes li").first).to_contain_text("£612 a month")
     # Every need has a line of its own that starts with the figure. A need that is missed also says what was asked.
@@ -240,7 +241,7 @@ def test_a_number_shows_only_that_home(visit, monkeypatch):
     say_yes(page)
     # Two homes in one postcode share a button. The second home is not on the map, but it can be chosen too.
     expect(page.locator(".stops button")).to_have_text(["Show all", "1", "2", "3, 4", "University of Chester"])
-    whole_search = page.get_by_text("2 more rooms cost too much").or_(page.get_by_text("More websites to look at"))
+    whole_search = page.get_by_text("2 more homes do not fit what you need. The cheapest of them is £780 a month.").or_(page.get_by_text("More websites to look at"))
 
     def shows(*numbers: int) -> None:
         for number, name in enumerate(names, 1):
@@ -318,6 +319,89 @@ def test_how_far_a_home_is_from_the_university(visit, monkeypatch, width):
     page.get_by_role("button", name="Show all").click()
     expect(flag).to_have_text("University of Chester")
     assert fits_the_screen(page)
+
+
+# The type of home is a wish, not a wall. So a home of another type is shown too, and so is one that is only a little too dear or
+# too far away. The words, in the list and on the map, say which is which.
+@pytest.mark.parametrize("width", (1280, 375))
+def test_the_type_of_home_is_a_wish(visit, monkeypatch, width):
+    pretend_ai(monkeypatch, needs=[needs(RENT, CAMPUS, about_you=["Wants a house"], where="Chester")])
+
+    def facts(metres: int, rent: int = 0) -> list[Fact]:
+        dear = [Fact(rule=1, result="misses", label="Rent", value=rent)] if rent else []
+        return [*dear, Fact(rule=2, result="fits" if metres <= 700 else "misses", label="University of Chester, CH1 4BJ", value=metres, source="postcodes.io")]
+
+    homes = [rooms("Oak Road", 650, "CH1 2HU", CHESTER, facts(211), type="not given", gap=1.1),
+             rooms("Mill Lane", 600, "CH1 4LL", NORTH, facts(300), type="other", gap=1.25),
+             rooms("Quay House", 600, "CH1 2HA", CHESTER, facts(712), gap=1.02, exact=False),
+             rooms("Park Row", 900, "CH1 2HB", CHESTER, facts(300, rent=900), type="other", gap=1.6, student=True)]
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(
+        homes=homes, fitting=1, others=1, wanted="houses", left_out=1, cheapest=990, sites=["a.example"], failed="I could not read the student housing sites just now."))
+    page = visit("/listings", width)
+    send(page, "a house in Chester up to £700, at most 700 metres from the University of Chester")
+    say_yes(page)
+    expect(page.get_by_role("heading", name="1 home fits what you need in Chester, and 1 more is another type")).to_be_visible()
+    expect(page.get_by_text("I could not read the student housing sites just now.")).to_be_visible()
+    lines = page.locator(".homes li")
+    expect(page.locator(".homes h3 span")).to_have_text(["Fits, type not given", "Fits, other type", "Nearly fits", "Does not fit"])
+    expect(lines.nth(0)).to_contain_text("The advert does not say what type of home it is.")
+    # The label has said it, so it is not said again. The last one has two reasons, and both must be there.
+    expect(lines.nth(1)).not_to_contain_text("You asked for")
+    expect(lines.nth(2)).not_to_contain_text("You asked for houses.")
+    expect(lines.nth(3)).to_contain_text("You asked for houses.")
+    # The place of this one is known only from its street, so its distance is not exact.
+    expect(lines.nth(2)).to_contain_text("about 712\u00a0m to the University of Chester. You asked for at most 700\u00a0m.")
+    expect(lines.nth(2)).to_contain_text("a.example. Near CH1 2HA, approximate.")
+    expect(lines.nth(3)).to_contain_text("You asked for at most £700 a month.")
+    expect(lines.nth(3)).to_contain_text("Student housing, a.example. CH1 2HB.")
+    expect(page.get_by_text("1 more home does not fit what you need. It costs £990 a month.")).to_be_visible()
+    expect(page.get_by_text("In student housing the rent is often for each person.")).to_be_visible()
+    expect(page.locator(".pin", has_text="Fits, other type")).to_have_count(1)
+    expect(page.locator(".pin", has_text="Nearly fits")).to_have_count(1)
+    assert fits_the_screen(page)
+
+
+# Homes that nearly fit can take the places of those of another type. The words above the list must then not promise any.
+def test_the_headline_counts_what_the_list_shows(visit, monkeypatch):
+    pretend_ai(monkeypatch, needs=[needs(RENT, about_you=["Wants a house"], where="Chester"), needs((1, RENT.model_copy(update={"limit": 710})))])
+    homes = [rooms("Oak Road", 650, "CH1 2HU", CHESTER, []), rooms("Mill Lane", 720, "CH1 4LL", NORTH, [Fact(rule=1, result="misses", label="Rent", value=720)], gap=1.03)]
+    found = HomesFound(homes=homes, fitting=1, others=3, wanted="houses", left_out=0, cheapest=None, sites=["a.example"])
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: found)
+    page = visit("/listings")
+    send(page, "a house in Chester up to £700")
+    say_yes(page)
+    expect(page.get_by_role("heading", name="1 home fits what you need in Chester", exact=True)).to_be_visible()
+    expect(page.get_by_text("Here are")).to_have_count(0)
+    # With one of them in the list, it says how many there are.
+    found.homes = [homes[0], rooms("Mill Lane", 600, "CH1 4LL", NORTH, [], type="other", gap=1.25)]
+    send(page, "make it £710")
+    expect(page.get_by_role("heading", name="1 home fits what you need in Chester, and 3 more are another type")).to_be_visible()
+    expect(page.get_by_text("Here are 2 of them.")).to_be_visible()
+
+
+# One line says how the search went.
+def test_the_headline(visit):
+    page = visit("/listings")
+
+    def line(here: str = "in Leeds", **found) -> str:
+        return page.evaluate("([found, here]) => headline(found, here)", [{"homes": [], "fitting": 0, "others": 0, "wanted": "", "student": False} | found, here])
+
+    best = [{"result": "fits", "type": "right"}, {"result": "fits", "type": "other"}]
+    assert line(homes=best, fitting=1) == "1 home fits what you need in Leeds"
+    assert line("near LS6 3AB", homes=best, fitting=12) == "12 homes fit what you need near LS6 3AB"
+    assert line(homes=best, fitting=2, others=3, wanted="houses") == "2 homes fit what you need in Leeds, and 3 more are another type"
+    assert line(homes=best, others=1, wanted="houses") == "I found no houses that fit in Leeds, but 1 other home does"
+    assert line(homes=best, others=2, wanted="flats or studio flats") == "I found no flats or studio flats that fit in Leeds, but 2 other homes do"
+    assert line(homes=[{"result": "not sure"}]) == "Nothing I found in Leeds surely fits everything"
+    assert line(homes=[{"result": "misses"}]) == "Nothing in Leeds fits, but this comes closest"
+    assert line(homes=[{"result": "misses"}] * 2, wanted="houses") == "Nothing in Leeds fits, but these come closest"
+    # Missing by a little is not the same as "does not fit".
+    near = {"result": "misses", "close": True}
+    assert line(homes=[near, {"result": "misses", "close": False}]) == "Nothing in Leeds fits fully, but 1 home nearly does"
+    assert line("near LS6 3AB", homes=[near, near]) == "Nothing near LS6 3AB fits fully, but 2 homes nearly do"
+    assert line(homes=[{"result": "not sure"}, near]) == "Nothing I found in Leeds surely fits everything"
+    assert line() == "I found no homes that fit in Leeds"
+    assert line(student=True, wanted="rooms") == "I found no student rooms or other homes that fit in Leeds"
 
 
 # The part that does not fit is darker, by day and by night, also outside of the square that we checked.
@@ -403,18 +487,71 @@ def test_offers_an_easier_need(visit, monkeypatch):
     assert "New message:\nChange it to: Distance to the nearest railway station at most 1,400 metres" in ai.seen[NeedsRead][-1]
 
 
-# The sites with rooms are for students only. Someone who names a university may be one, so they are asked.
-def test_asks_if_they_are_a_student(visit, monkeypatch):
-    pretend_ai(monkeypatch, needs=[needs(RENT, where="Chester"), needs(about_you=["Not a student"])])
+# Which number to change? The one that lets in the most homes of the type they want: the lowest rent that helps, or a distance.
+def test_which_need_to_make_easier(visit):
     page = visit("/listings")
-    send(page, "a room near the University of Chester, up to £700")
+    rules = [RENT.model_dump(), STATION.model_dump(), CAMPUS.model_dump()]
+
+    def home(rent: int = 0, station: int = 0, campus: int = 0, type: str = "right") -> dict:
+        return {"type": type, "facts": [{"rule": number, "value": value, "result": "misses"} for number, value in enumerate((rent, station, campus), 1) if value]}
+
+    def offer(*homes: dict, ours: tuple = (), **found) -> tuple | None:
+        found = page.evaluate("([found, rules, ours]) => easier(found, rules, ours)", [{"homes": homes, "fitting": 0, "others": 0} | found, rules, list(ours)])
+        return found and (found["then"], *found["chips"])
+
+    dear = ("2 of these homes would fit with a rent of up to £725 a month. Do you want to change your budget?", "Up to £725 a month")
+    far = ("1 of these homes would fit with at most 800\u00a0m to the University of Chester. Do you want to change it?",
+           ["Yes, change it", "Change it to: Distance to the University of Chester at most 800 metres"])
+    # The lowest rent that lets in a home is enough. A distance lets in all that are not too far.
+    assert offer(home(rent=725), home(rent=725), home(rent=800), home(campus=712)) == dear
+    assert offer(home(rent=725), home(campus=712), home(campus=1390), home(campus=1500))[1][1].endswith("at most 1,400 metres")
+    # A home of the type they want counts more than two others.
+    assert offer(home(rent=725, type="other"), home(rent=725, type="other"), home(campus=712)) == far
+    assert offer(home(rent=725, type="other"), home(rent=725, type="other")) == dear
+    # Two needs at once are too many to change, and nobody can change what is not a number.
+    assert offer(home(rent=725, campus=712)) is None and offer(home()) is None
+    # Something fits already. Then their own numbers stay, but a number of mine can still keep homes out.
+    assert offer(home(rent=725), home(station=1200), fitting=1) is None
+    assert offer(home(rent=725), home(station=1200), fitting=1, ours=(2,)) == (
+        "1 of these homes would also fit with at most 1,200\u00a0m to the nearest railway station. The 1,000\u00a0m was my choice. Do you want to change it?",
+        ["Yes, change it", "Change it to: Distance to the nearest railway station at most 1,200 metres"])
+    # Homes of another type fit already, so more of those would not help.
+    assert offer(home(rent=725, type="other"), others=2) is None and offer(home(rent=725), home(rent=725), others=2)[1] == "Up to £725 a month"
+
+
+# Regular homes are for everyone. Someone who names a university may be a student or not, so nobody is asked. There is only a small offer.
+def test_a_university_does_not_make_a_student(visit, monkeypatch):
+    ai = pretend_ai(monkeypatch, needs=[needs(RENT, where="Chester"), needs(about_you=["Not a student"], look=True), needs(), needs(RENT, where="Chester")])
+    found = HomesFound(homes=[rooms("Oak Road", 650, "CH1 2HU", CHESTER, [])], fitting=1, left_out=0, cheapest=None, sites=["a.example"])
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: found)
+    page = visit("/listings")
+    send(page, "a home near the University of Chester, up to £700")
     say_yes(page)
-    expect(page.get_by_text("Are you a student?")).to_be_visible()
-    expect(page.get_by_role("button", name="Yes, I'm a student")).to_be_visible()
-    # Nobody is asked twice.
-    send(page, "no, look again please")
+    expect(page.get_by_text("Do you want to know more about one of these?")).to_be_visible()
+    expect(page.get_by_text("Are you a student?")).to_have_count(0)
+    expect(page.get_by_role("button", name="Include student rooms")).to_be_visible()
+    # Whoever says that they are not a student does not get the offer again, also not after a new search.
+    send(page, "I'm not a student, look again please")
+    expect(page.get_by_role("heading", name="1 home fits what you need in Chester")).to_have_count(2)
     page.wait_for_function("!busy")
-    expect(page.locator(".turn").last).not_to_contain_text("Are you a student?")
+    expect(page.get_by_role("button", name="Include student rooms")).to_have_count(0)
+    # Without any home, the offer comes with an explanation.
+    found.homes, found.fitting = [], 0
+    page.evaluate("slots.about_you = []")
+    page.evaluate("work(async () => finish(document.querySelector('.turn:last-child'), '', [], await run(document.querySelector('.turn:last-child'), 'places')))")
+    expect(page.get_by_role("heading", name="I found no homes that fit in Chester")).to_be_visible()
+    expect(page.get_by_text("Student housing is only for students. If you are one, I can look there too.")).to_be_visible()
+    page.get_by_role("button", name="Include student rooms").click()
+    page.wait_for_function("!busy")
+    assert "New message:\nI'm a student" in ai.seen[NeedsRead][-1]
+    # Without a university, nothing speaks for a student.
+    monkeypatch.setattr(api, "campuses", lambda measures: [])
+    page = visit("/listings")
+    send(page, "a home in Chester up to £700")
+    say_yes(page)
+    expect(page.get_by_role("heading", name="I found no homes that fit in Chester")).to_be_visible()
+    page.wait_for_function("!busy")
+    expect(page.get_by_role("button", name="Include student rooms")).to_have_count(0)
 
 
 # No rooms is an answer too. The map then shows the postcode itself, with the station they asked for.
@@ -427,7 +564,7 @@ def test_search_without_rooms_still_shows_the_place(visit, monkeypatch):
     send(page, "I'm a student, a room near CH1 2HU up to £700 a month, a station within 1 km")
     expect(page.locator(".card li").first).to_have_text("To rent near CH1 2HU")
     say_yes(page)
-    expect(page.get_by_role("heading", name="I found no student rooms that fit near CH1 2HU")).to_be_visible()
+    expect(page.get_by_role("heading", name="I found no student rooms or other homes that fit near CH1 2HU")).to_be_visible()
     expect(page.get_by_text("961\u00a0m to the nearest railway station, Chester")).to_be_visible()
     expect(page.locator(".pin.here")).to_have_text("CH1 2HU ")
     expect(page.locator(".town canvas")).to_be_visible()

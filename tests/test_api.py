@@ -427,12 +427,13 @@ def test_map_file():
         assert '<script src="/map.js"></script>' in client.get(address).text
 
 
-# Only students who want to rent get rooms from the student sites, because we may read no others.
+# Everyone who wants to rent gets homes. Only someone who wants to buy does not, because we read no lists of homes for sale.
 def test_homes(monkeypatch):
     from areabrief.adverts import Home, HomesFound
     homes = [Home(name=name, site="a.uk", postcode="", exact=False, centre=centre, rooms=[], facts=[]) for name, centre in (("A", [-1.5, 53.8]), ("B", None))]
-    monkeypatch.setattr(api, "get_llm", lambda **settings: None)
-    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(homes=homes, fitting=0, left_out=2, cheapest=780, sites=["hoots.co.uk"]))
+    monkeypatch.setattr(api, "get_llm", lambda **settings: "an AI")
+    used = []
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: used.append(llm) or HomesFound(homes=homes, fitting=0, left_out=2, cheapest=780, sites=["hoots.co.uk"]))
     monkeypatch.setattr(api, "for_map", lambda where: {"name": where})
     monkeypatch.setattr(api, "centre_of", lambda where: "the middle of " + where)
     monkeypatch.setattr(api, "fit_map", lambda rules, middle, homes=(): [len(rules), middle, homes])
@@ -446,9 +447,10 @@ def test_homes(monkeypatch):
     monkeypatch.setattr(api, "campuses", lambda measures: [{"name": name} for name in measures])
     uni = {"about": "place", "measure": "Distance to the University of Leeds", "compare": "at most", "limit": 2000, "unit": "metres"}
     assert client.post("/homes", json=student | {"rules": [uni]}).json()["campuses"] == [{"name": uni["measure"]}]
-    assert client.post("/homes", json={"where": "Leeds"}).json() == {
+    # Regular homes are for everyone, and need no AI. So they are also found when the key for it is missing.
+    assert client.post("/homes", json={"where": "Leeds"}).json()["read"] is True and used == ["an AI", "an AI", None]
+    assert client.post("/homes", json=student | {"deal": "buy"}).json() == {
         "homes": [], "read": False, "place": {"name": "Leeds"}, "campuses": [], "fit": [0, "the middle of Leeds", []]}
-    assert client.post("/homes", json=student | {"deal": "buy"}).json()["read"] is False
     assert client.post("/homes", json={"about_you": ["Student"]}).status_code == 422
 
 

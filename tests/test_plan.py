@@ -364,12 +364,32 @@ def test_asking_for_homes_is_a_search():
     assert turn.steps == ["check"]
 
 
+# "Wants a flat" is a soft wish: flats come first, but other homes are shown too. Only what they rule out is never shown.
+@pytest.mark.parametrize(("facts", "wanted", "never"), [
+    (["Student", "Wants a flat"], {"flats"}, set()), (["Wants a flat, not a house"], {"flats"}, {"houses"}),
+    (["Wants a flat", "Does not want a house"], {"flats"}, {"houses"}), (["No houses or studios, please"], set(), {"houses", "studio flats"}),
+    (["Wants only a studio"], {"studio flats"}, {"flats", "houses", "rooms"}), (["Only wants a studio flat"], {"studio flats"}, {"flats", "houses", "rooms"}),
+    (["Wants a studio or flat", "Does not want a room in a shared flat"], {"studio flats", "flats"}, {"rooms"}),
+    # A house that is shared is a room in it, and nobody should lose all houses because they do not want to share one.
+    (["Wants a shared house"], {"rooms"}, set()), (["Wants a house share"], {"rooms"}, set()), (["Does not want to share a house"], set(), {"rooms"}),
+    (["Wants a bungalow"], {"houses"}, set()), (["Wants a maisonette"], {"flats"}, set()),
+    # These rule out something else than a type of home.
+    (["Not a student", "No car", "No housemates", "Only works part time"], set(), set()), (["Does not want a ground floor flat"], set(), set()),
+    (["Wants a house with only one neighbour"], {"houses"}, set()), (["Wants a studio, no shared kitchen"], {"studio flats"}, set()),
+    # They changed their mind, and the old line is still there. What they want wins.
+    (["Does not want a flat", "Wants a flat"], {"flats"}, set()),
+])
+def test_wanted_and_unwanted_types(facts, wanted, never):
+    slots = Slots(about_you=facts)
+    assert (plan.home_types(slots), plan.unwanted_types(slots)) == (wanted, never)
+
+
 # What they saw last decides what a change is about: the homes we found, or the homes they pasted.
 def test_a_change_is_about_the_last_results():
     def steps(old, found, seen, message="ok", *homes):
         return plan.chat(FakeLLM([found], [listings(*homes)]), old, message, "", seen).steps
 
-    rooms, links = plan.ROOMS_FOUND + "Leeds:\n1. {}", plan.LINKS_FOUND + "Leeds: a.co.uk"
+    rooms, links = plan.HOMES_FOUND + "Leeds:\n1. {}", plan.LINKS_FOUND + "Leeds: a.co.uk"
     cheaper, nearer = RENT.model_copy(update={"limit": 600}), STATION.model_copy(update={"limit": 500})
     assert steps(FULL, needs((1, cheaper)), "") == ["check"]
     assert steps(FULL, needs((1, cheaper)), rooms) == steps(FULL, needs((1, cheaper)), links) == ["places"]
@@ -469,6 +489,7 @@ def test_a_new_home_type_searches_again():
     assert steps(remove_about_you=[1]) == ["places"]
     assert steps(about_you=["No car"]) == []
     assert steps(about_you=["Wants an apartment"], remove_about_you=[1]) == []
+    assert steps(about_you=["Does not want a house"]) == ["places"]
 
 
 # With nothing missing, the search for homes ends with one suggestion, not two.

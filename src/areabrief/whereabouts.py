@@ -9,6 +9,7 @@ import time
 from collections.abc import Iterable
 from math import cos, hypot, radians
 from pathlib import Path
+from statistics import mean
 from typing import NamedTuple
 from urllib.parse import quote
 
@@ -149,8 +150,21 @@ def town_of(place: str) -> str:
                              lambda: get_json(f"https://api.postcodes.io/postcodes/{quote(code)}"))["result"]
     except Exception:  # noqa: BLE001  the caller says that the town was not found
         return ""
-    # "bua" is the built-up area. A village may have none, so its council area is used.
-    return found.get("bua") or found.get("admin_district") or ""
+    # "bua" is the built-up area, like "Leeds (Leeds)". A village may have none, so its council area is used.
+    return re.sub(r"\s*\(.*\)", "", found.get("bua") or found.get("admin_district") or "")
+
+
+# The town to look for homes in, and whether the place is only a part of it: "Headingley" and "LS6 3AB" are parts of Leeds.
+def town_around(place: str) -> tuple[str, bool]:
+    if _code_of(place):
+        town = town_of(place)
+        return (town, True) if town else (place, False)
+    best = next(iter(_areas(_ask(place))), None)
+    if best is None:
+        return place, False
+    city = best.get("city") or ""
+    part = bool(city) and not telling(best.get("name") or "") <= telling(city)
+    return (city, True) if part else (place.split(",")[0].strip(), False)
 
 
 # The spot of a postcode, or of the first half of one. None if the text names neither, or it does not exist.
@@ -200,15 +214,17 @@ def find_place(name: str, town: str = "", near: PostcodeResult | None = None) ->
         if closest:
             place = lookup_postcode(closest[0]["postcode"])
             if isinstance(place, PostcodeResult) and (near is None or km_between(place, near) <= MOST_KM):
+                if not town:
+                    return place  # a town is one place, so its first match counts
                 matches.append(place)
     # Two streets can share a name. If they are far apart we cannot know which one it is, and a wrong pin is worse than none.
-    # A town is one place, so its first match counts.
-    if town and any(km_between(matches[0], other) > SAME_STREET_KM for other in matches[1:]):
+    if any(km_between(matches[0], other) > SAME_STREET_KM for other in matches[1:]):
         return None
     return matches[0] if matches else None
 
 
-# One postcode of a street, its place on the British map grid, and the house numbers that have it.
+# One postcode of a street, its place on the British map grid, and the house numbers that have it. The name of a block of flats
+# stands in the same table, without any numbers.
 class Part(NamedTuple):
     postcode: str
     easting: int
@@ -235,7 +251,7 @@ def parts_of(street: str, near: PostcodeResult, town: str) -> list[Part]:
 # The part of a street that a house belongs to, and how far the nearest number we know is from it. 0 is the house itself.
 # None if a street with the same name somewhere else has similar numbers, because then we cannot tell which one it is.
 def nearest_part(parts: list[Part], number: int) -> tuple[Part, int] | None:
-    found = sorted((min(abs(one - number) + OTHER_SIDE * (one % 2 != number % 2) for one in part.numbers), part) for part in parts)
+    found = sorted((min(abs(one - number) + OTHER_SIDE * (one % 2 != number % 2) for one in part.numbers), part) for part in parts if part.numbers)
     if not found:
         return None
     gap, best = found[0]
@@ -259,6 +275,34 @@ def find_house(address: str, near: PostcodeResult, town: str = "") -> tuple[Post
     found = nearest_part(parts, int(house[1]))
     place = lookup_postcode(found[0].postcode) if found else None
     return (place, found[1] == 0) if isinstance(place, PostcodeResult) else (None, False)
+
+
+# Where a home is when its advert gives the street and only the first half of the postcode, like "Mill Lane, Salford" and "M5".
+# With a house number it is the part of the street with that number, else the part closest to the middle of the street. A block of
+# flats is found by its name in the same way. It also says whether that is the home's own postcode: if that very number is on
+# record, or if the block has only one. The answers mean the same as those of find_house.
+def find_street(address: str, district: str, near: PostcodeResult) -> tuple[PostcodeResult | None, bool] | None:
+    for text in address.split(",")[:3]:
+        words = text.split()
+        # The name of a building can stand before the street, like "The Edge Mill Lane", so leave out the first words one by one.
+        for start in range(max(1, len(words) - 1)):
+            name = " ".join(words[start:])
+            house = HOUSE.fullmatch(name)
+            try:
+                parts = [part for part in parts_of(street_name(house[2] if house else name), near, "") if part.postcode.split()[0] == district]
+            except psycopg.Error:
+                return None
+            if not parts:
+                continue
+            if house:
+                best, gap = nearest_part(parts, int(house[1])) or (None, 0)
+            else:
+                east, north, gap = mean(part.easting for part in parts), mean(part.northing for part in parts), int(len(parts) > 1 or bool(parts[0].numbers))
+                away = sorted((hypot(part.easting - east, part.northing - north), part) for part in parts)
+                best = away[0][1] if away[-1][0] <= SAME_STREET_KM * 1000 else None
+            found = lookup_postcode(best.postcode) if best else None
+            return (found, gap == 0) if isinstance(found, PostcodeResult) else (None, False)
+    return None
 
 
 # The place someone wants to live in, as one point: their postcode, or the middle of a town. None if we cannot find it.

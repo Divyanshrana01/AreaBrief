@@ -15,9 +15,10 @@ from areabrief.cache import client
 
 logger = logging.getLogger(__name__)
 
-# What all visitors together may use in one day: dollars for the AI, and web searches, of which 1,000 a month are free.
-A_DAY = {"dollars": float(os.environ.get("AI_DOLLARS_A_DAY") or 0.50), "searches": 100}
-NAMES = {"dollars": "AI answers", "searches": "web searches"}
+# What all visitors together may use in one day: dollars for the AI, web searches, of which 1,000 a month are free, and pages
+# that we open on the websites of letting agents, so that nobody can use us to flood them.
+A_DAY = {"dollars": float(os.environ.get("AI_DOLLARS_A_DAY") or 0.50), "searches": 100, "pages": 500}
+NAMES = {"dollars": "AI answers", "searches": "web searches", "pages": "pages of letting agents"}
 # One visitor may use this part of it.
 # shortcut: people who share one internet address, like a student house, count as one visitor. Accounts would tell them apart.
 ONE_VISITOR = 1 / 5

@@ -69,10 +69,10 @@
   .links a { font-weight: 600; }
   details > .links { margin: 16px 0; }
 
-  /* The rooms found on student sites */
+  /* The homes we found */
   .homes { display: grid; gap: 28px; }
   .homes li { display: grid; gap: 4px; }
-  .homes h3 span { font: var(--text-label); }
+  .homes h3 span { font: var(--text-label); white-space: nowrap; }
 
   /* The map of the homes. The map and its buttons stick out like every other box. */
   .mapped { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -150,6 +150,10 @@ const RESULTS = {
   "fits": ["Fits", "good"], "misses": ["Does not fit", "bad"], "not sure": ["Not sure", "part"],
   "no data": ["No data", "part"], "not confirmed": ["Not confirmed", "part"],
 };
+// The same for a home from a search. One of another type than they want can still fit, and one that misses by a little nearly fits.
+const verdict = ({result, type, close}) => close ? ["Nearly fits", "part"]
+  : result === "fits" && type === "other" ? ["Fits, other type", "part"]
+  : result === "fits" && type === "not given" ? ["Fits, type not given", "part"] : RESULTS[result];
 // The nearest shop, station and stop also show on the map when a need or a question is about them:
 // the words in the need, the look-up that answers such a question, and where the data comes from.
 const SPOTS = {
@@ -405,49 +409,64 @@ const campus = (rules = []) => ({name, postcode, centre}) => ({name, centre, nee
 const ownPlace = ({name, postcode, centre}) => postcode ? {name: postcode, centre, note: postcode + " is the postcode you named."} : {name, centre, wide: true, note: "The pin is the middle of " + name + "."};
 
 // One need of a home as a line that starts with its figure, like "211 m to the University of Chester". "name" is the shop or
-// station behind the figure. A need that is missed also says what was asked, or what I chose to look for.
-function needLine(rule, fact, name, mine) {
+// station behind the figure. A need that is missed also says what was asked, or what I chose to look for. "rough" means that
+// the place of the home is not exact, so no distance is.
+function needLine(rule, fact, name, mine, rough) {
   const line = el("p"), one = fact.value === 1, asked = rule.compare + " " + amount(rule.limit, rule.unit) + (rule.unit.startsWith("£") ? rule.unit.slice(1) : "");
   // The rent is already in the line of each room.
   if (rule.about !== "rent") {
     const what = rule.unit === "metres" ? "to " + rule.measure.replace("Distance to ", "")
       : rule.measure.replace("Number of ", "").replace(/^[A-Z]/, letter => letter.toLowerCase()).replace(/\b(store|crime|collision|bedroom)s\b/, one ? "$1" : "$&");
-    line.append(el("b", amount(fact.value, rule.unit)), " " + what + (name ? ", " + name : "") + (fact.result === "misses" ? ". " : ""));
+    line.append(rough && rule.unit === "metres" ? "about " : "", el("b", amount(fact.value, rule.unit)), " " + what + (name ? ", " + name : "") + (fact.result === "misses" ? ". " : ""));
   }
   if (fact.result === "misses") line.append((mine ? "I looked for " : "You asked for ") + asked + ".");
   return line;
 }
 
-// The rooms found on student sites: a map with numbered pins, and a list with the same numbers.
-// Without any rooms, the map still shows the place itself. "lines" are the figures for a postcode.
-function rooms(box, found, {rules, ours}, near, marks, lines) {
-  const {homes, fitting, place} = found, mapped = el("div", null, "mapped"), list = el("ol", null, "homes plain");
-  const here = place?.postcode ? "near " + place.postcode : "in " + slots.where;
-  const title = !homes.length ? "I found no student rooms that fit " + here
-    : fitting ? fitting + (fitting === 1 ? " building fits" : " buildings fit") + " what you need " + here
-    // The best homes come first, so when the first one does not fit, none does.
-    : homes[0].result === "misses" ? "Nothing " + here + " fits, but " + (homes.length === 1 ? "this comes" : "these come") + " closest"
-    : "Nothing I found " + here + " surely fits everything";
+// How a search went, in one line. "here" is like "in Leeds", and "wanted" are the types of home they want, like "houses".
+function headline({homes, fitting, others, wanted, student}, here) {
+  if (fitting) return fitting + (fitting === 1 ? " home fits" : " homes fit") + " what you need " + here + (others ? ", and " + others + " more " + (others === 1 ? "is" : "are") + " another type" : "");
+  if (others) return "I found no " + wanted + " that fit " + here + ", but " + others + (others === 1 ? " other home does" : " other homes do");
+  // For a student we looked in two kinds of places, so say that both have nothing.
+  if (!homes.length) return "I found no " + (student ? "student rooms or other homes" : "homes") + " that fit " + here;
+  // The homes that are closest come first.
+  if (homes[0].result !== "misses") return "Nothing I found " + here + " surely fits everything";
+  const nearly = homes.filter(home => home.close).length;
+  return nearly ? "Nothing " + here + " fits fully, but " + nearly + (nearly === 1 ? " home nearly does" : " homes nearly do")
+    : "Nothing " + here + " fits, but " + (homes.length === 1 ? "this comes" : "these come") + " closest";
+}
+
+// The homes we found: a map with numbered pins, and a list with the same numbers.
+// Without any homes, the map still shows the place itself. "lines" are the figures for a postcode.
+function showHomes(box, found, {rules, ours}, near, marks, lines) {
+  const {homes, place} = found, mapped = el("div", null, "mapped"), list = el("ol", null, "homes plain");
+  // Homes that nearly fit can take the places of those of another type. The title must not promise what the list does not show.
+  const alsoFit = homes.some(({result, type}) => result === "fits" && type === "other") ? found.others : 0;
+  const title = headline({...found, others: alsoFit}, (found.near || place?.postcode ? "near " : "in ") + (place?.postcode || slots.where));
   homes.forEach((home, index) => {
     const line = el("li"), head = el("h3", (index + 1) + ". " + home.name + " ");
-    head.append(el("span", ...RESULTS[home.result]));
+    head.append(el("span", ...verdict(home)));
     line.append(head);
     for (const room of home.rooms) {
       const one = el("p");
       one.append(el("b", "£" + number(room.rent) + " a month"), " ", outside(room.what || "See the advert", room.url), room.when ? " " + room.when : "");
       line.append(one);
     }
-    const unknown = [];
+    const unknown = home.type === "not given" ? ["The advert does not say what type of home it is"] : [];
     for (const fact of home.facts) {
       const rule = rules[fact.rule - 1];
-      if (fact.value !== null) line.append(needLine(rule, fact, nameOf(rule, fact, near[home.postcode]), ours.includes(fact.rule)));
+      if (fact.value !== null) line.append(needLine(rule, fact, nameOf(rule, fact, near[home.postcode]), ours.includes(fact.rule), !home.exact));
       else unknown.push(rule.about === "bedrooms" ? "The advert does not say how many bedrooms" : fact.label.replace(/\.$/, ""));
     }
+    // The label of a home that fits says so already.
+    if (home.type === "other" && home.result !== "fits") line.append(el("p", "You asked for " + found.wanted + "."));
     const where = !home.postcode ? "Not on the map" : home.exact ? home.postcode : "Near " + home.postcode + ", approximate";
-    line.append(el("p", [home.site, where, ...new Set(unknown)].join(". ") + ".", "soft"));
+    line.append(el("p", [(home.student ? "Student housing, " : "") + home.site, where, ...new Set(unknown)].join(". ") + ".", "soft"));
     list.append(line);
   });
-  const more = found.left_out ? found.left_out + " more " + (found.left_out === 1 ? "room costs" : "rooms cost") + " too much or are another type. The cheapest of them is £" + number(found.cheapest) + " a month." : "";
+  const left = found.left_out, more = homes.length ? " more" : "", fits = homes.filter(home => home.result === "fits").length;
+  const others = !left ? "" : left === 1 ? "1" + more + " home does not fit what you need. It costs £" + number(found.cheapest) + " a month."
+    : number(left) + more + " homes do not fit what you need. The cheapest of them is £" + number(found.cheapest) + " a month.";
   // The numbers above the map also choose what the list shows. One home moves up to the numbers, because below the map
   // nobody would see it. What is about the whole search goes away until all homes are back.
   const only = tags => {
@@ -456,27 +475,42 @@ function rooms(box, found, {rules, ours}, near, marks, lines) {
     if (tags) mapped.firstChild.after(list); else mapped.after(list);
   };
   const warning = el("p", null, "small");
-  warning.append(el("b", "Check before you pay."), " A room may be gone, and the rent may be for each person. These were copied from the adverts in the last 24 hours, with weekly rents shown for a month."
+  warning.append(el("b", "Check before you pay."), " A home may be gone." + (homes.some(home => home.student) ? " In student housing the rent is often for each person." : "")
+    + " These were copied from the adverts in the last 24 hours, with weekly rents shown for a month."
     + (rules.some(rule => rule.unit === "metres") ? " Distances are straight lines, so the way on foot is longer." : ""));
-  box.append(...(found.read ? [el("h2", title)] : []), ...(fitting > homes.length ? [el("p", "Here are the " + homes.length + " cheapest.")] : []),
-    ...lines, mapped, ...(homes.length ? [list] : []), ...(more ? [el("p", more, "whole")] : []), ...(homes.length ? [warning] : []));
+  box.append(...(found.read ? [el("h2", title)] : []), ...(found.fitting + alsoFit > fits ? [el("p", "Here are " + fits + " of them.")] : []),
+    ...(found.failed ? [el("p", found.failed)] : []),
+    ...lines, mapped, ...(homes.length ? [list] : []), ...(others ? [el("p", others, "whole")] : []), ...(homes.length ? [warning] : []));
   if (marks.length || homes.some(home => home.centre))
     tryTown(mapped, homes.map((home, index) => ({...home, tag: String(index + 1), listing: {postcode: home.postcode || home.name}})), near, marks, found.fit, homes.length ? only : null);
   else mapped.append(el("p", "I could not find " + slots.where + " on the map.", "small soft"));
 }
 
-// One distance can be the only thing that keeps homes out. If its number was my choice, or if nothing fits, offer one that
-// lets them in. Homes more than twice as far away do not count, because that is not the same need any more.
-function easier({homes, fitting}, rules, ours) {
-  const missed = homes.map(home => home.facts.filter(fact => fact.result === "misses")).filter(facts => facts.length === 1).map(([fact]) => fact);
-  const [best] = rules.map((rule, index) => ({rule, mine: ours.includes(index + 1), far: missed.filter(fact => fact.rule === index + 1 && fact.value <= 2 * rule.limit).map(fact => fact.value)}))
-    .filter(({rule, mine, far}) => rule.unit === "metres" && rule.compare === "at most" && far.length && (mine || !fitting))
-    .sort((one, other) => other.far.length - one.far.length);
+// One need can be the only thing that keeps homes out. If its number was my choice, or if nothing fits, offer a number that lets
+// them in: the lowest rent that helps, or a distance for all homes that are at most twice as far away. Further away is not the
+// same need any more. The best offer lets in the most homes, and those of the type they want count far more than others.
+function easier({homes, fitting, others}, rules, ours) {
+  const offers = rules.flatMap((rule, index) => {
+    const money = rule.about === "rent", mine = ours.includes(index + 1);
+    if (!(money || rule.unit === "metres") || !["at most", "under"].includes(rule.compare) || (fitting && !mine)) return [];
+    const missed = homes.flatMap(({type, facts}) => {
+      const [fact, second] = facts.filter(fact => fact.result === "misses");
+      return fact?.rule === index + 1 && !second && fact.value <= 2 * rule.limit ? [{type, value: fact.value}] : [];
+    });
+    if (!missed.length) return [];
+    const values = missed.map(one => one.value), limit = money ? Math.min(...values) : 100 * Math.ceil(Math.max(...values) / 100);
+    const inside = missed.filter(one => one.value <= limit), right = inside.filter(one => one.type !== "other").length;
+    // If homes of another type fit already, more of those would not help.
+    return others && !right ? [] : [{rule, money, mine, limit, count: inside.length, score: 10 * right + inside.length + (mine ? .5 : 0)}];
+  });
+  const [best] = offers.sort((one, other) => other.score - one.score);
   if (!best) return null;
-  const {rule, mine, far} = best, metres = Math.ceil(Math.max(...far) / 100) * 100;
-  return {then: far.length + " of these homes would " + (fitting ? "also " : "") + "fit with at most " + amount(metres, "metres") + " to " + rule.measure.replace("Distance to ", "")
-    + ". " + (mine ? "The " + amount(rule.limit, "metres") + " was my choice. " : "") + "Do you want to change it?",
-    chips: ["Change it to: " + rule.measure + " at most " + number(metres) + " metres"]};
+  const {rule, money, mine, limit, count} = best, rent = "p to £" + number(limit) + " a month";
+  const start = (homes.length === 1 ? "This home" : count + " of these homes") + " would " + (fitting || others ? "also " : "") + "fit with ";
+  if (money) return {then: start + "a rent of u" + rent + ". Do you want to change your budget?", chips: ["U" + rent]};
+  return {then: start + "at most " + amount(limit, "metres") + " to " + rule.measure.replace("Distance to ", "") + ". "
+    + (mine ? "The " + amount(rule.limit, "metres") + " was my choice. " : "") + "Do you want to change it?",
+    chips: [["Yes, change it", "Change it to: " + rule.measure + " at most " + number(limit) + " metres"]]};
 }
 
 // Show what a search found: the homes, or else the place itself with what is near it. Gives back the lines about that place.
@@ -489,7 +523,7 @@ async function showFound(box, found, needs) {
   const lines = !homes.length && near[code] ? figures(near[code], kinds) : [];
   bright = found.fit?.words ?? "";
   box.replaceChildren();
-  rooms(box, found, needs, near, marks, lines);
+  showHomes(box, found, needs, near, marks, lines);
   return lines;
 }
 
@@ -499,12 +533,12 @@ async function mapAgain(box) {
   if ((found.fit?.words ?? "") === bright) box.remove(); else await showFound(box, found, needs);
 }
 
-// Look for homes: real rooms on the student sites we may read, and links to other websites.
+// Look for homes: real ones from the sites we may read, and links to other websites.
 async function findPlaces(box) {
   const now = el("p", "Looking for homes in " + slots.where, "soft"), needs = structuredClone(slots), {rules, ours} = needs;
   box.append(now);
   // Reading adverts takes longer the first time, so say what is going on.
-  const slow = setTimeout(() => { now.textContent = "Opening the student sites, reading their adverts and finding each building on the map. This can take half a minute"; }, 3000);
+  const slow = setTimeout(() => { now.textContent = "Reading the adverts and finding each home on the map. This can take half a minute"; }, 3000);
   // Each search may fail without spoiling the other.
   const [homes, links] = await Promise.allSettled([post("/homes", slots).then(readJson), post("/places", slots).then(readJson)]);
   clearTimeout(slow);
@@ -524,22 +558,16 @@ async function findPlaces(box) {
     box.append(el("p", "I found no websites with homes in " + town + "."));
     return {then: "Do you want to try a bigger town nearby, or paste a home you found yourself?", chips: []};
   }
-  // Nothing is within the budget. The first home is the cheapest, so offer its rent as the new budget.
-  const [first] = found?.homes ?? [];
-  if (first?.result === "misses" && first.facts.some(fact => fact.result === "misses" && rules[fact.rule - 1].about === "rent")) {
-    const rent = "£" + number(first.rooms[0].rent) + " a month";
-    return {then: "The cheapest of these is " + rent + ". Do you want to change your budget?", chips: ["Up to " + rent]};
-  }
-  const other = found?.homes.length && easier(found, rules, ours);
-  if (other) return other;
-  // The sites with rooms are for students only. Someone who named a university may be one, and does not know that it matters.
-  if (found && !found.read && found.campuses.length && slots.deal === "rent" && !slots.about_you.some(fact => /student/i.test(fact)))
-    return {then: "Are you a student? Then I can also look for rooms on student housing sites.", chips: ["Yes, I'm a student"]};
-  if (first) {
+  // Student housing is for students only. Someone who names a university may be one or not, so this is an offer and not a question.
+  const offer = found?.read && found.campuses.length && !slots.about_you.some(fact => /student/i.test(fact)) ? [["Include student rooms", "I'm a student"]] : [];
+  if (found?.homes.length) {
+    const change = easier(found, rules, ours);
+    if (change) return {...change, chips: [...change.chips, ...offer]};
     const known = found.homes.find(home => home.postcode && home.result !== "misses") ?? found.homes.find(home => home.postcode);
     return {then: "Do you want to know more about one of these? You can also change what you need.",
-      chips: known ? ["How much recorded crime is there near " + known.postcode + "?", "Which grocery shops are near " + known.postcode + "?"] : []};
+      chips: [...(known ? ["How much recorded crime is there near " + known.postcode + "?", "Which grocery shops are near " + known.postcode + "?"] : []), ...offer]};
   }
+  if (offer.length) return {then: "Student housing is only for students. If you are one, I can look there too.", chips: offer};
 }
 
 // The average rent in the adverts we can read. The official figure is shown below it at once, because opening the pages takes longer.
@@ -770,13 +798,14 @@ function tryTown(box, places, near, marks, fit, only) {
 // Two homes can share a postcode, so there is one pin for each postcode. Homes that we cannot put on the map have no centre.
 function byPostcode(places) {
   const homes = [];
-  for (const {listing: {postcode}, centre, result, facts, tag = postcode} of places) {
+  for (const place of places) {
+    const {listing: {postcode}, centre, facts, tag = postcode} = place, words = verdict(place);
     const home = homes.find(one => one.postcode === postcode);
-    if (!home) homes.push({postcode, centre, facts, results: [result], tags: new Set([tag])}); else { home.results.push(result); home.tags.add(tag); }
+    if (!home) homes.push({postcode, centre, facts, results: [words], tags: new Set([tag])}); else { home.results.push(words); home.tags.add(tag); }
   }
   for (const home of homes) {
-    const same = home.results.every(result => result === home.results[0]);
-    [home.label, home.look] = same ? RESULTS[home.results[0]] : [home.results.length + " listings", "part"];
+    const same = home.results.every(([words]) => words === home.results[0][0]);
+    [home.label, home.look] = same ? home.results[0] : [home.results.length + " listings", "part"];
     home.tag = [...home.tags].join(", ");
   }
   return homes;

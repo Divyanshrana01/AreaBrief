@@ -59,7 +59,8 @@ os.environ.pop("REPLAY_DIR", None)
 
 # Give the app a new name whenever something in it changes that these questions can feel.
 # app_v2 was repaired with the help of the first answers: figures the chat did not know, homes that were hidden, a map that stayed old.
-SYSTEM = "app_v2"
+# app_v3 also finds regular homes, for everyone, and a type of home is a wish and not a rule.
+SYSTEM = "app_v3"
 FILE = json.loads((EVALS / "twenty_questions.json").read_text())
 QUESTIONS, UNIVERSITIES = FILE["questions"], FILE["universities"]
 SRC = Path(areabrief.__file__).parent
@@ -73,7 +74,8 @@ BROKEN = re.compile(r"did not give a usable answer|cannot be reached just now|Co
 COMPONENTS = {
     "Chat that fills in the form": "graph/plan.py:chat", "Small talk, checked by code": "graph/plan.py:talk",
     "Reader of pasted homes": "graph/plan.py:chat.<locals>.read_listings", "Web search for links": "homes.py:places_to_look",
-    "Reader of adverts": "adverts.py:read_page", "Average rent in the adverts": "adverts.py:advert_rents",
+    "Reader of adverts": "adverts.py:read_page", "Reader of letting agents' lists": "lettings.py:read_list",
+    "Finder of streets and blocks of flats": "whereabouts.py:find_street", "Average rent in the adverts": "adverts.py:advert_rents",
     "Finder of towns and buildings": "whereabouts.py:find_place", "Finder of houses in a street": "whereabouts.py:find_house",
     "Distance to a university": "whereabouts.py:to_university", "Look-up: postcode": "tools/postcode.py:lookup_postcode",
     "Look-up: crime": "tools/crime.py:get_crime", "Look-up: sale prices": "tools/sale_prices.py:get_sale_prices",
@@ -89,7 +91,8 @@ COMPONENTS = {
 JOBS = {"Chat: reads your needs": NEEDS_RULES, "Chat: reads pasted homes": LISTINGS_RULES, "Chat: small talk": TALK_RULES, "Advert reader": COPY_RULES,
         "Question agent: picks look-ups": CHOOSE, "Question agent: writes the answer": RULES + FIELD_RULES, "Team: AI scout": WORK, "Team: writer": WRITER}
 # The stages of a search, each with the function that does it.
-STAGES = {"Web search for adverts": "adverts.search", "AI reads the pages": "adverts.copy_page", "Buildings put on the map": "adverts.where_is",
+STAGES = {"Web search for adverts": "adverts.search", "AI reads the pages": "adverts.copy_page", "Lists of the letting agents": "adverts.let_homes",
+          "Buildings put on the map": "adverts.where_is",
           "Needs measured": "adverts.measured", "Links to other websites": "api.places_to_look", "Bright part of the map": "api.fit_map"}
 
 

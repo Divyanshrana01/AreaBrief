@@ -13,6 +13,9 @@ from run_chat import EDITS, HARD, ROOMS, ROOMS_NEW, TASKS, UNI, compare, play, s
 
 from areabrief.graph.baseline_b import find_postcodes
 from areabrief.graph.plan import (
+    LISTINGS_RULES,
+    NEEDS_RULES,
+    TALK_RULES,
     HomeChange,
     Listing,
     ListingsRead,
@@ -55,16 +58,34 @@ def test_the_two_halves_about_rooms():
     assert [len(names) for names in towns] == [10, 10] and not towns[0] & towns[1]
 
 
+# An example in the instructions must not give away an answer of the test.
+def test_no_answer_stands_in_the_instructions():
+    homes = {name for task in ROOMS + ROOMS_NEW for name, *_ in task["start"]["rooms"]}
+    assert len(homes) > 40 and [name for name in homes if name in NEEDS_RULES + LISTINGS_RULES + TALK_RULES] == []
+
+
 # The chat must get the same note about the rooms as on the website, so the app's own code writes it.
 def test_the_rooms_are_on_the_screen():
     llm = PerfectLLM()
     texts = []
     llm.needs = lambda text: texts.append(text) or NeedsRead()
     play(llm, ROOMS[1])
-    assert "\nResults they have seen: Student rooms found in Salford:\n1. " in texts[0]
+    assert "\nResults they have seen: Homes found in Salford:\n1. " in texts[0]
     assert '"name": "Crescent Court", "postcode": "M6 6PU", "fits": "fits"' in texts[0]
     assert "Links to websites with homes in Salford: " in texts[0] and "\n1. Rent: at most £800 a month\n" in texts[0]
     assert "Last question: Do you want to know more about one of these?" in texts[0]
+
+
+# The notes in the university set are older than the search for regular homes. The chat must get them with the words of today,
+# or it would not know that these are homes it found.
+def test_old_notes_in_the_words_of_today():
+    llm = PerfectLLM()
+    texts = []
+    llm.needs = lambda text: texts.append(text) or NeedsRead()
+    task = next(task for task in UNI if task["id"] == "near_01")
+    assert task["turns"][0]["after"]["seen"].startswith("Student rooms found in Salford:")
+    play(llm, task)
+    assert "\nResults they have seen: Homes found in Salford:\n1. " in texts[1] and "Student rooms" not in "".join(texts)
 
 
 # The distance to a bus stop, a tram stop and a station are three different needs.

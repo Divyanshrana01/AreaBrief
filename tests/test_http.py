@@ -1,6 +1,8 @@
 # httpx builds fake replies, pytest checks errors, and we test our own http file.
 import gzip
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import httpx
 import pytest
@@ -9,7 +11,7 @@ from areabrief import http
 
 
 # Swap the real web call and the real waiting for fakes.
-# "replies" is the list of things httpx.get gives back, in order:
+# "replies" is the list of things our web client gives back, in order:
 # a number is a status code, an exception is a network failure.
 # Returns the list of waits, so each test can check how long we "slept".
 def fake_network(monkeypatch, replies):
@@ -22,7 +24,7 @@ def fake_network(monkeypatch, replies):
             raise item
         return httpx.Response(item, json={"status": item}, request=httpx.Request("GET", url))
 
-    monkeypatch.setattr(http.httpx, "get", fake_get)
+    monkeypatch.setattr(http.client, "get", fake_get)
     monkeypatch.setattr(http.time, "sleep", waits.append)
     return waits
 
@@ -87,6 +89,62 @@ def test_a_bad_answer_is_not_silence(monkeypatch):
     with pytest.raises(RuntimeError, match="gave up"):
         http.get_json("https://example.test/a")
     assert http.get_json("https://example.test/b") == {"status": 200}
+
+
+# One search makes about a hundred small look-ups. They share an open connection, because opening a new one takes most of the time.
+def test_look_ups_share_a_connection():
+    opened = []
+
+    class Service(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # the kind that can stay open
+
+        def setup(self):
+            opened.append(self.client_address)
+            super().setup()
+
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, *words):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Service) as service:
+        threading.Thread(target=service.serve_forever, daemon=True).start()
+        for name in "abc":
+            assert http.get_json(f"http://127.0.0.1:{service.server_port}/{name}") == {}
+        service.shutdown()
+    assert len(opened) == 1
+
+
+# A web page is asked for only once, because a search opens many pages and can do without one of them. A site that gives no
+# answer is left alone for a while, like every service. Redirects are followed, because sites move their pages.
+def test_a_page_is_asked_for_once(monkeypatch):
+    asked, replies = [], [httpx.Response(200, text="<p>Hello</p>"), httpx.Response(503), httpx.ReadTimeout("slow")]
+
+    def fake_get(url, **settings):
+        asked.append((url, settings["follow_redirects"], settings["timeout"]))
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        reply.request = httpx.Request("GET", url)
+        return reply
+
+    monkeypatch.setattr(http.httpx, "get", fake_get)
+    assert http.get_page("https://example.test/a") == "<p>Hello</p>" and asked == [("https://example.test/a", True, http.TIMEOUT_SECONDS)]
+    with pytest.raises(RuntimeError, match="status 503"):
+        http.get_page("https://example.test/b")
+    with pytest.raises(RuntimeError, match="network error"):
+        http.get_page("https://example.test/c")
+    with pytest.raises(RuntimeError, match="did not answer a moment ago"):
+        http.get_page("https://example.test/d")
+    assert len(asked) == 3
+    # In replay mode nothing touches the network.
+    monkeypatch.setenv("REPLAY_DIR", "nowhere")
+    with pytest.raises(RuntimeError, match="no recorded reply"):
+        http.get_page("https://other.test/")
 
 
 # Replay mode reads the saved file and never touches the network.

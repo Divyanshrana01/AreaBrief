@@ -1,5 +1,6 @@
 # pytest loads this file automatically before every test file in this folder.
 import os
+import sys
 import threading
 import time
 
@@ -25,6 +26,16 @@ def no_cache(monkeypatch):
 @pytest.fixture(autouse=True)
 def every_service_answers():
     http.silent_until.clear()
+
+
+# A test must never open the real websites of the letting agents. One that needs such a page brings its own.
+@pytest.fixture(autouse=True)
+def agents_are_closed(monkeypatch):
+    def closed(url):
+        raise RuntimeError(f"a test tried to open {url}")
+
+    if lettings := sys.modules.get("areabrief.lettings"):  # most tests do not need that part, so it is not loaded for them
+        monkeypatch.setattr(lettings, "get_page", closed)
 
 
 # For tests that need our own records. A database without them is not enough, so on GitHub these tests are left out.

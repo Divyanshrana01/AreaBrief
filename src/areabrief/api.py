@@ -321,7 +321,8 @@ def places(slots: Slots) -> PlacesToLook:
         raise sorry(error) from None
 
 
-# Real rooms in student buildings that fit the form. This opens the sites' pages, so it takes longer than /places.
+# Real homes to rent that fit the form: regular homes for everyone, and rooms in student housing for students. This opens
+# the pages of the sites, so it takes longer than /places.
 @app.post("/homes")
 def homes(slots: Slots) -> dict:
     if not slots.where:
@@ -330,15 +331,16 @@ def homes(slots: Slots) -> dict:
     # without any homes too.
     marks = {"place": for_map(slots.where), "campuses": campuses(rule.measure for rule in slots.rules)}
     middle = centre_of(slots.where)
-    # The sites we may read are for students only.
-    if not is_student(slots) or slots.deal != "rent":
+    # The lists we read are all of homes to rent.
+    if slots.deal != "rent":
         return {"homes": [], "read": False, "fit": fit_map(slots.rules, middle)} | marks
     try:
-        found = find_homes(get_llm(max_retries=1), slots)
+        # Only the pages of the student sites need an AI.
+        found = find_homes(get_llm(max_retries=1) if is_student(slots) else None, slots)
     except (openai.OpenAIError, RuntimeError) as error:
         raise sorry(error) from None
     fit = fit_map(slots.rules, middle, [home.centre for home in found.homes if home.centre])
-    return found.model_dump() | marks | {"read": True, "seen": in_short(found, slots), "fit": fit}
+    return found.model_dump() | marks | {"read": True, "student": is_student(slots), "seen": in_short(found, slots), "fit": fit}
 
 
 # The average rent in the adverts we can read, for someone who asks what rents are like in a place.

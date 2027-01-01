@@ -30,7 +30,14 @@ from scoring import INPUT_PRICE, OUTPUT_PRICE
 
 from areabrief.adverts import Home, HomesFound, Room, in_short
 from areabrief.graph.agent import add_usage
-from areabrief.graph.plan import LINKS_FOUND, Rule, Slots, chat, is_student
+from areabrief.graph.plan import (
+    HOMES_FOUND,
+    LINKS_FOUND,
+    Rule,
+    Slots,
+    chat,
+    is_student,
+)
 from areabrief.graph.team import Proof, judge
 from areabrief.llm import MODEL, get_llm
 from areabrief.whereabouts import listed, measured_to
@@ -50,7 +57,8 @@ from areabrief.whereabouts import listed, measured_to
 # weekly budget weekly, and hears once when a bare number like "600 then" changed a need it is far away from.
 # chat_v13 sees every figure we measured for the rooms on the screen, and has the distance to a university, a bus stop or a tram
 # stop looked up. It knows that a "student room" is for a student, and that "1 and half km" is the user's own number.
-SYSTEM = "chat_v13"
+# chat_v14 knows that we also find regular homes, for everyone. A type of home is a wish, unless they rule the others out.
+SYSTEM = "chat_v14"
 TASKS, EDITS, HARD, UNI, ROOMS, ROOMS_NEW = (json.loads((Path(__file__).parent / f"chat_{name}.json").read_text())
                                              for name in ("tasks", "edits", "hard", "uni", "rooms", "rooms_new"))
 SETS = {"main": TASKS, "edits": EDITS, "hard": HARD, "uni": UNI, "rooms": ROOMS, "rooms_new": ROOMS_NEW}
@@ -173,7 +181,8 @@ def play(llm, task: dict, before_turn: Callable[[dict], None] = lambda turn: Non
         history = [*history, f"They said: {done.heard}", f"We said: {asked[:400]}"][-24:]
         if "places" in done.steps:
             seen = on_screen(slots, after["rooms"]) if "rooms" in after else links(slots)
-        seen = after.get("seen", seen)
+        # Notes that were written before we found regular homes too begin with other words.
+        seen = after.get("seen", seen).replace("Student rooms found in ", HOMES_FOUND)
     return {"turns": turns}
 
 

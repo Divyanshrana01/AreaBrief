@@ -164,7 +164,7 @@ def fake_search(monkeypatch):
         200, json={"results": pages}, request=httpx.Request("POST", "https://api.tavily.com")))
     # No other outside service is asked.
     for module in (api, adverts):
-        for name, answer in {"town_of": "Chester", "centre_of": CHESTER, "spot_of": CHESTER, "for_map": None, "campuses": [], "fit_map": None}.items():
+        for name, answer in {"town_of": "Chester", "town_around": ("Chester", False), "centre_of": CHESTER, "spot_of": CHESTER, "for_map": None, "campuses": [], "fit_map": None}.items():
             if hasattr(module, name):
                 monkeypatch.setattr(module, name, lambda *args, answer=answer, **settings: answer)
 

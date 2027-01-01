@@ -22,6 +22,8 @@ TIMEOUT_SECONDS = 10
 REST_SECONDS = 30
 # The services that are left alone now, each with the time when it gets a new chance.
 silent_until: dict[str, float] = {}
+# Keeps its connections open. One search makes many small look-ups, and a new connection for each takes three times as long.
+client = httpx.Client()
 
 
 # Stop at once if this service gave no answer a moment ago. One search makes many look-ups, and each would wait just as long.
@@ -73,7 +75,7 @@ def get_json(url: str) -> dict:
         # Make the request. A timeout or lost connection counts as a short failure.
         reply = None
         try:
-            reply = httpx.get(url, timeout=TIMEOUT_SECONDS)
+            reply = client.get(url, timeout=TIMEOUT_SECONDS)
         except httpx.TransportError as error:
             problem = f"network error: {error}"
         else:
@@ -102,3 +104,20 @@ def get_json(url: str) -> dict:
         was_silent(url)
     # Every try failed. Raise an error the calling tool can turn into a ToolError.
     raise RuntimeError(f"gave up after {MAX_RETRIES + 1} tries: {url} ({problem})")
+
+
+# Fetch a web page and return its text. It is tried only once, because a search opens many pages and can do without one of them.
+def get_page(url: str) -> str:
+    folder = os.environ.get("REPLAY_DIR")
+    if folder:
+        return _replay(url, folder)
+
+    check_not_silent(url)
+    try:
+        reply = httpx.get(url, timeout=TIMEOUT_SECONDS, follow_redirects=True, headers={"User-Agent": "generic-client/1.0"})
+    except httpx.TransportError as error:
+        was_silent(url)
+        raise RuntimeError(f"network error: {error}") from None
+    if not reply.is_success:
+        raise RuntimeError(f"status {reply.status_code} for {url}")
+    return reply.text
