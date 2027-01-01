@@ -555,7 +555,8 @@ async function findPlaces(box) {
     if (found?.homes.length) { const more = el("details", null, "whole"); more.append(el("summary", "More websites to look at"), groups, warning); box.append(more); }
     else box.append(el("h2", "Places to look in " + town), groups, warning);
   } else if (!found?.homes.length) {
-    box.append(el("p", "I found no websites with homes in " + town + "."));
+    // "I found none" is only true after a search that worked.
+    box.append(el("p", links.value ? "I found no websites with homes in " + town + "." : "I could not look for more websites. " + problem(links.reason)));
     return {then: "Do you want to try a bigger town nearby, or paste a home you found yourself?", chips: []};
   }
   // Student housing is for students only. Someone who names a university may be one or not, so this is an offer and not a question.

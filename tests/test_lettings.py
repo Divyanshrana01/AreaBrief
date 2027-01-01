@@ -200,8 +200,8 @@ def web(monkeypatch):
     ("Kingston upon Hull", ["hunters.com", "linleyandsimpson.co.uk"]), ("Brighton and Hove", ["chartersestateagents.co.uk", "hunters.com"]),
 ])
 def test_who_is_asked(web, town, sites):
-    homes, read = let_homes(town)
-    assert read == sites and len(web.asked) == len(sites)
+    homes, read, silent = let_homes(town)
+    assert (read, silent) == (sites, []) and len(web.asked) == len(sites)
     assert {home.site for home in homes} == set(sites)
 
 
@@ -242,7 +242,7 @@ def test_only_so_many_pages_a_day(web, monkeypatch):
 @pytest.mark.parametrize("total, pages", [(2, 1), (3, 2), (5, 3), (400, MOST_PAGES)])
 def test_the_number_of_pages(web, total, pages):
     web.pages["hunters.com"] = HUNTERS.replace("2 of 2 results", f"2 of {total} results")
-    homes, _ = let_homes("Norwich")
+    homes = let_homes("Norwich")[0]
     assert sorted(web.asked) == [f"https://www.hunters.com/search-results/for-letting/in-norwich/page-{number}/" for number in range(1, pages + 1)]
     assert len(homes) == 2  # the same homes on every page count once
 
@@ -250,8 +250,8 @@ def test_the_number_of_pages(web, total, pages):
 # One site that is down must not hide the homes of the others. Only when no site answers there is nothing to show.
 def test_one_site_is_down(web):
     web.down = {"edward-carter.co.uk"}
-    homes, read = let_homes("Salford")
-    assert read == ["hunters.com"] and len(homes) == 2
+    homes, read, silent = let_homes("Salford")
+    assert (read, silent) == (["hunters.com"], ["edward-carter.co.uk"]) and len(homes) == 2
     web.down = {"edward-carter.co.uk", "hunters.com"}
     with pytest.raises(RuntimeError, match="letting agents did not answer"):
         let_homes("Salford")
@@ -273,11 +273,11 @@ def test_a_later_page_fails(web, monkeypatch):
 # When a site changes its form, code finds no homes. That must stand in the log, because on the screen it looks like an empty list.
 def test_a_new_form_is_noticed(web, caplog):
     web.pages["hunters.com"] = HUNTERS.replace(" bedroom ", " bed ").replace("To Let", "For rent")
-    assert let_homes("Norwich") == ([], ["hunters.com"])
+    assert let_homes("Norwich") == ([], ["hunters.com"], [])
     assert "hunters.com" in caplog.text and "form" in caplog.text
     caplog.clear()
     web.pages["hunters.com"] = "<p>Showing 0 of 0 results</p>"
-    assert let_homes("Norwich") == ([], ["hunters.com"]) and caplog.text == ""
+    assert let_homes("Norwich") == ([], ["hunters.com"], []) and caplog.text == ""
 
 
 # What was read is kept for a day, so a second search asks nobody.

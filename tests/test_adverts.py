@@ -58,7 +58,7 @@ def let(address="Quay 9, Mill Lane, Salford", postcode="M3 5JZ", kind="flat", be
 def web(monkeypatch):
     class Web:
         pages, homes, metres = [{"url": URL, "title": "true Studios", "raw_content": TEXT}], {URL: [ROOM]}, 400
-        let, asked_agents = [], []
+        let, asked_agents, silent = [], [], []
 
         def with_structured_output(self, shape, **settings):
             return self
@@ -69,7 +69,7 @@ def web(monkeypatch):
 
         def let_homes(self, town, budget=None, bedrooms=0):
             self.asked_agents.append((town, budget, bedrooms))
-            return self.let, ["hunters.com"]
+            return self.let, ["hunters.com"], self.silent
 
     fake = Web()
     fake.asked_agents = []
@@ -367,7 +367,7 @@ def test_nothing_within_the_budget(web, monkeypatch):
     def search(budget):
         web.asked_agents.clear()
         monkeypatch.setattr(web, "let_homes", lambda town_name, most, size: web.asked_agents.append((most, size)) or (
-            town if budget(most) else [let("Oak Road, Leeds", "LS16", rent=300)], ["hunters.com"]), raising=False)
+            town if budget(most) else [let("Oak Road, Leeds", "LS16", rent=300)], ["hunters.com"], []), raising=False)
         return [home.rooms[0].rent for home in find_homes(web, low).homes], web.asked_agents
 
     assert search(lambda most: most == 351) == ([625, 680], [(351, 2)])
@@ -409,7 +409,7 @@ def test_one_source_fails(web, monkeypatch):
     monkeypatch.setattr(adverts, "search", fail(RuntimeError("The web search did not answer. Try again.")))
     found = find_homes(web, SALFORD)
     assert [home.site for home in found.homes] == ["hunters.com"] and found.sites == ["hunters.com"]
-    assert found.failed == "I could not read the student housing sites just now, so homes may be missing here."
+    assert found.failed == "I could not read the student housing sites just now, so homes may be missing here. The web search did not answer."
     # When today's limit is reached, "try again" would be wrong.
     monkeypatch.setattr(adverts, "search", fail(LimitReached("You have used your part of today's web searches.")))
     assert find_homes(web, SALFORD).failed == "You have used your part of today's web searches."
@@ -424,7 +424,39 @@ def test_one_source_fails(web, monkeypatch):
     assert [home.name for home in found.homes] == ["true Salford"] and "letting agents" in found.failed
     monkeypatch.setattr(web, "let_homes", agents)
     monkeypatch.setattr(adverts, "read_page", fail(openai.OpenAIError("no key")))
-    assert "student housing sites" in find_homes(web, SALFORD).failed
+    # The words of an error of the AI are not made for visitors.
+    assert find_homes(web, SALFORD).failed == "I could not read the student housing sites just now, so homes may be missing here."
+
+
+# One website of several fails. Its homes are missing, and that must not go unsaid.
+def test_one_site_of_a_source_is_silent(web, monkeypatch):
+    web.let, web.silent = [let()], ["andrewsonline.co.uk", "hern-crabtree.co.uk"]
+    found = find_homes(web, ANYONE)
+    assert len(found.homes) == 1 and found.failed == "I could not read andrewsonline.co.uk and hern-crabtree.co.uk just now, so homes may be missing here."
+    # A page that the AI could not read counts too. Here it can read one page of two.
+    web.silent = []
+    web.pages = [*web.pages, {"url": "https://www.hoots.co.uk/salford", "title": "", "raw_content": "Salford rooms from £99 a week"}]
+    monkeypatch.setattr(adverts, "read_page", lambda llm, url, text: web.homes.get(url))
+    found = find_homes(web, SALFORD)
+    assert [home.name for home in found.homes] == ["true Salford", "Quay 9, Mill Lane, Salford"]
+    assert found.failed == "I could not read hoots.co.uk just now, so homes may be missing here."
+
+
+# Without the middle of the town no distance can be measured. Once that let every home pass, so a search for Salford showed rooms in
+# Swansea. Now the council of a home must have the name of the town, and the user hears that some can be missing.
+def test_the_town_is_not_on_the_map(web, monkeypatch):
+    monkeypatch.setattr(adverts, "centre_of", lambda where: None)
+    monkeypatch.setattr(adverts, "lookup_postcode", lambda code: place(code, council="Swansea" if code.startswith("SA") else "Salford"))
+    # Half a postcode has no council. Then the address must name the town.
+    web.let = [let(), let("Mill Lane, Eccles, Manchester", "M30", rent=700), let("Mill Lane, Salford", "M5", rent=860)]
+    # The address of the page names Salford, but the page also lists a building in Swansea.
+    web.pages[0] = web.pages[0] | {"raw_content": TEXT + "\ntrue Swansea, Fabian Way, Swansea, SA1 8EN\n£120 a week"}
+    web.homes[URL] = [ROOM, ROOM.model_copy(update={"building": "true Swansea", "street": "Fabian Way, Swansea", "postcode": "SA1 8EN", "rent": 120})]
+    found = find_homes(web, SALFORD)
+    assert {home.name for home in found.homes} == {"true Salford", "Quay 9, Mill Lane, Salford", "Mill Lane, Salford"}
+    assert found.failed == "I could not find Salford on the map, so homes may be missing here."
+    # Near a postcode, the name of the town proves nothing.
+    assert find_homes(web, SALFORD.model_copy(update={"where": "M3 5JZ"})).homes == []
 
 
 # Where a regular home is: its own postcode if the list gives it, or else its street or its block of flats with the first half of the

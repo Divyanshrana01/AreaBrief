@@ -621,6 +621,12 @@ def _not_there(numbers: Sequence[int], old: Sequence[Any]) -> list[str]:
     return [f"there is no number {number}" for number in numbers if not 0 <= number <= len(old)]
 
 
+# Is this question about a home in the results that we could not find on the map?
+def _not_on_the_map(question: str, seen: str) -> bool:
+    hidden = re.findall(r'^\d+\. \{"name": "([^"]+)", "postcode": "not known"', seen, re.MULTILINE)
+    return any(telling(name) and telling(name) <= telling(question) for name in hidden)
+
+
 # What is carried between the steps of one turn.
 class TurnState(TypedDict, total=False):
     needs_read: NeedsRead | None
@@ -852,6 +858,9 @@ def chat(llm: ChatOpenAI, old: Slots, message: str, asked: str = "", seen: str =
     # A question may only be about places the user gave us.
     question = needs.question.strip()[:500] if needs else ""
     if not set(find_postcodes(question)) <= {*postcodes, *find_postcodes(seen)}:
+        question = ""
+    # Nothing can be looked up for a home without a place. The results say so already, so the reply can too.
+    if not find_postcodes(question) and _not_on_the_map(question, seen):
         question = ""
     steps = next_steps(old, new, bool(needs and needs.look), bool(needs and needs.again), question, seen)
     said, question_for_them = [*changes(old, new), *notes, *ours, *which], next_question(new, asked)

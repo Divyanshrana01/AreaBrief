@@ -203,9 +203,10 @@ def _homes_of(agent: Agent, town: str, budget: float | None, bedrooms: float) ->
         return list({home.link: home for homes in [first, *pool.map(later, range(2, pages + 1))] for home in homes}.values())
 
 
-# The regular homes to rent in a town, from every agent that works there, and the sites we read. A few sites can also be asked
-# for a budget and a size, so that the pages we open hold more homes that fit. Raises RuntimeError if no site answers.
-def let_homes(town: str, budget: float | None = None, bedrooms: float = 0) -> tuple[list[LetHome], list[str]]:
+# The regular homes to rent in a town, from every agent that works there, the sites we read, and those that did not answer.
+# A few sites can also be asked for a budget and a size, so that the pages we open hold more homes that fit.
+# Raises RuntimeError if no site answers.
+def let_homes(town: str, budget: float | None = None, bedrooms: float = 0) -> tuple[list[LetHome], list[str], list[str]]:
     asked = []
     for agent in AGENTS:
         # An official name can be longer, like "Kingston upon Hull", and a site only knows its own name for a town.
@@ -216,4 +217,4 @@ def let_homes(town: str, budget: float | None = None, bedrooms: float = 0) -> tu
     read = {agent.site: homes for (agent, _), homes in zip(asked, found, strict=True) if homes is not None}
     if not read:
         raise RuntimeError("The websites of the letting agents did not answer. Try again.")
-    return [home for homes in read.values() for home in homes], sorted(read)
+    return [home for homes in read.values() for home in homes], sorted(read), sorted({agent.site for agent, _ in asked} - set(read))

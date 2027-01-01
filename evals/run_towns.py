@@ -78,7 +78,7 @@ def one_town(group: str, town: str, university: str) -> dict:
     record |= {"seconds": round(time.perf_counter() - start, 1), "shown": len(found.homes), "fitting": found.fitting}
 
     # Every building in the town, also those that do not fit. All of this is saved by now, so it costs nothing more.
-    read, sites = adverts.read_adverts(llm, town)
+    read, sites, _ = adverts.read_adverts(llm, town)
     centre, buildings = whereabouts.centre_of(town), []
     for building in dict.fromkeys(one.building for one in read):
         rooms = [one for one in read if one.building == building]

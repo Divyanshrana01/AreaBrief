@@ -36,7 +36,10 @@ from areabrief import http
 from areabrief.lettings import AGENTS
 
 # Give it a new name whenever something in the app changes that a failure can feel.
-SYSTEM = "failures_v1"
+# failures_v1 is the website as it was before this test was used.
+# failures_v2 replaces all dead lines to the database at once and leaves a dead database alone for a moment, shows no homes of
+# other towns when it does not know where the town is, and names the websites it could not read.
+SYSTEM = "failures_v2"
 CASES = json.loads((EVALS / "failures.json").read_text())["cases"]
 # The websites behind each service. "internet" is all of them, and "database" and "cache" are programs of our own.
 HOSTS = {"ai": ["api.openai.com"], "postcodes": ["api.postcodes.io"], "police": ["data.police.uk"], "search": ["api.tavily.com"],

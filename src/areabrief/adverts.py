@@ -339,9 +339,12 @@ class Advert(NamedTuple):
     student: bool = True
 
 
-# Open the pages about a town and copy out every room. Returns the rooms and the websites we read.
-# Raises RuntimeError with the reason if nothing could be read.
-def read_adverts(llm: ChatOpenAI, where: str) -> tuple[list[Advert], list[str]]:
+# What a source gives: the homes, the websites we read, and those that we could not read.
+Read = tuple[list[Advert], list[str], list[str]]
+
+
+# Open the pages about a town and copy out every room. Raises RuntimeError with the reason if nothing could be read.
+def read_adverts(llm: ChatOpenAI, where: str) -> Read:
     town = telling(where)
     pages: dict[str, str] = {}
     for page in search({"query": f"student accommodation in {where}", "include_domains": READ_SITES, "include_raw_content": True}):
@@ -366,12 +369,12 @@ def read_adverts(llm: ChatOpenAI, where: str) -> tuple[list[Advert], list[str]]:
             # The same room on two pages is one room.
             adverts.setdefault((building, room.what.lower(), rent),
                                Advert(home, building, room, own_postcode(home, text), in_town(home, url, text, town)))
-    return list(adverts.values()), sorted({site_of(url) for url in pages})
+    return list(adverts.values()), sorted({site_of(url) for url in pages}), sorted({site_of(url) for url, homes in zip(pages, read, strict=True) if homes is None})
 
 
-# The homes in the lists of letting agents, in the same form as the rooms on student sites, and the websites we read.
+# The homes in the lists of letting agents, in the same form as the rooms on student sites.
 # Homes for students only are left out for everyone else.
-def read_agents(where: str, centre: PostcodeResult | None, budget: float | None, bedrooms: float, student: bool) -> tuple[list[Advert], list[str]]:
+def read_agents(where: str, centre: PostcodeResult | None, budget: float | None, bedrooms: float, student: bool) -> Read:
     # Some sites answer with homes in other parts of the country: "Hull" can bring Solihull. The first half of a postcode tells
     # them apart at once, and the middle of such a part can be a bit further away than the home itself.
     def here(homes: list[LetHome]) -> list[LetHome]:
@@ -382,7 +385,7 @@ def read_agents(where: str, centre: PostcodeResult | None, budget: float | None,
 
     # If this town has nothing within the budget, what costs more shows how close it comes: up to twice as much, or else anything.
     for most, size in dict.fromkeys([(budget, bedrooms), (budget and 2 * budget, bedrooms), (None, 0)]):
-        homes, sites = let_homes(where, most, size)
+        homes, sites, silent = let_homes(where, most, size)
         if homes := here(homes):
             break
 
@@ -400,7 +403,7 @@ def read_agents(where: str, centre: PostcodeResult | None, budget: float | None,
         building = home.site, frozenset(_marks(home.building))
         adverts.setdefault((building, room.what, home.rent),
                            Advert(home, building, room, home.postcode if " " in home.postcode else "", bool(town), home.student))
-    return list(adverts.values()), sites
+    return list(adverts.values()), sites, silent
 
 
 # Where a building is, and whether that is its own postcode (True) or only close to it (False).
@@ -447,7 +450,7 @@ def averages(adverts: list[Advert], bedrooms: int | None, place: str, sites: lis
 # Code does the sums. "bedrooms" is None for every size.
 # With "near", only homes close to that postcode count. The whole town is used only if there are too few, and we say so.
 def advert_rents(llm: ChatOpenAI, where: str, bedrooms: int | None = None, near: PostcodeResult | None = None) -> str:
-    adverts, sites = read_adverts(llm, where)
+    adverts, sites, _ = read_adverts(llm, where)
     first = ""
     if near:
         spots = {building: where_is(building, adverts, where, near)[0] for building in {one.building for one in adverts}}
@@ -468,20 +471,26 @@ def gap_of(facts: list[Fact], rules: list[Rule]) -> float:
     return prod(max(1.001, _apart(fact.value + 1, rules[fact.rule - 1].limit + 1)) for fact in facts if fact.result == "misses")
 
 
-# Read all sources at the same time. One that fails must not hide the homes of the others, so it only gets a mention.
-# If all of them fail, the first error is raised.
-def read_all(sources: dict[str, Callable[[], tuple[list[Advert], list[str]]]]) -> tuple[list[Advert], list[str], str]:
+MISSING = "I could not read {} just now, so homes may be missing here."
+
+
+# Read all sources at the same time. One that fails must not hide the homes of the others, so it only gets a mention, and so
+# does a single website. If all sources fail, the first error is raised.
+def read_all(sources: dict[str, Callable[[], Read]]) -> tuple[list[Advert], list[str], str]:
     adverts, sites, failed, errors = [], [], [], []
     with ContextThreadPoolExecutor(len(sources)) as pool:
         for name, job in [(name, pool.submit(read)) for name, read in sources.items()]:
             try:
-                more, read = job.result()
+                more, read, silent = job.result()
             except (openai.OpenAIError, RuntimeError) as error:
                 errors.append(error)
-                failed.append(str(error) if isinstance(error, LimitReached) else f"I could not read the {name} just now, so homes may be missing here.")
+                # The words of an error of the AI are not made for visitors.
+                why = "" if isinstance(error, openai.OpenAIError) else " " + str(error).removesuffix(" Try again.")
+                failed.append(str(error) if isinstance(error, LimitReached) else MISSING.format(f"the {name}") + why)
             else:
                 adverts += more
                 sites += read
+                failed += [MISSING.format(" and ".join(silent))] if silent else []
     if len(errors) == len(sources):
         raise errors[0]
     return adverts, sorted(sites), " ".join(failed)
@@ -499,6 +508,8 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
     bedrooms = max((rule.limit + (rule.compare == "over") for rule in slots.rules if rule.about == "bedrooms" and rule.compare in ("at least", "over")), default=0)
     sources = {"student housing sites": lambda: read_adverts(llm, town)} if student else {}
     adverts, sites, failed = read_all(sources | {"lists of the letting agents": lambda: read_agents(town, centre, budget, bedrooms, student)})
+    if centre is None:
+        failed = f"{failed} I could not find {slots.where} on the map, so homes may be missing here.".strip()
 
     wanted, never = home_types(slots), unwanted_types(slots)
     # Students call any place for one person a room. That can be a studio, or a student house, where the rent is for one room.
@@ -520,7 +531,10 @@ def find_homes(llm: ChatOpenAI | None, slots: Slots) -> HomesFound:
         # Without a place on the map, the page itself must name the town. That does not show it is near a postcode.
         if at is None:
             return in_town and not near
-        if centre and km_between(at, centre) > (NEAR_KM[-1] if near else MOST_KM):
+        # Without the middle of the town no distance can be measured, and a page about one town can list buildings in others.
+        if centre is None:
+            return telling(town) <= telling(at.local_authority) and not near
+        if km_between(at, centre) > (NEAR_KM[-1] if near else MOST_KM):
             return False
         # Letting agents also list homes of the next town. For someone who wants to be near a university, the border does not matter.
         return (near or in_town or not isinstance(one.home, LetHome) or telling(town) <= telling(at.local_authority)

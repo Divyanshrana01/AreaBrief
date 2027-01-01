@@ -6,6 +6,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
+from areabrief.adverts import Home, HomesFound, Room, in_short
 from areabrief.graph import plan
 from areabrief.graph.plan import (
     HomeChange,
@@ -252,6 +253,28 @@ def test_no_guess_where_a_student_studies():
     asks = needs(question="How far is M5 4WT from the University of Salford?")
     turn = plan.chat(FakeLLM([asks], [listings(not_listings=["M5 4WT"])]), Slots(about_you=["Student"]), "how far is M5 4WT from the University of Salford?")
     assert turn.slots.about_you == ["Student"]
+
+
+# Some adverts hide where the home is. Nothing can be looked up for such a home, so the question is not sent on, and the chat answers
+# itself: the results say that the postcode is not known. The note about the homes is the one that the app writes.
+def test_a_question_about_a_home_without_a_place():
+    homes = [Home(name=name, site="a.example", postcode=code, exact=True, centre=None, facts=[], rooms=[Room(what="Studio", rent=600, when="", url="")])
+             for name, code in (("Byres Road Studios", "G12 8TL"), ("Cessnock Street Rooms", ""), ("Student Rooms", ""))]
+    form = Slots(where="Glasgow")
+    seen = in_short(HomesFound(homes=homes, fitting=2, left_out=0, cheapest=None, sites=[]), form)
+
+    def asks(question: str, message: str = "is it close to the subway?") -> plan.Turn:
+        words = Said(reply="We could not measure that.")
+        return plan.chat(FakeLLM([needs(question=question)], [listings(not_listings=["G51 1AP"])], [words]), form, message, "", seen)
+
+    turn = asks("How far is Cessnock Street Rooms from the nearest tram or underground stop?")
+    assert turn.steps == [] and turn.question == "" and turn.reply == "We could not measure that."
+    # Another home, another street, and the town itself. A name that says nothing, like "Student Rooms", holds nothing back.
+    for question in ("How far is G12 8TL from the nearest tram or underground stop?", "What did flats in Argyle Street sell for?",
+                     "How many crimes are recorded in Glasgow?"):
+        assert asks(question).steps == ["ask"], question
+    # They can tell us where it is.
+    assert asks("How far is Cessnock Street Rooms, G51 1AP, from the nearest underground stop?", "it is at G51 1AP, how far is the subway?").steps == ["ask"]
 
 
 # A reply with the wrong shape gets one more try, with the reason. Two bad ones leave the form as it was.

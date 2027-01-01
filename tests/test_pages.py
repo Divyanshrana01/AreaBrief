@@ -593,6 +593,26 @@ def test_search_without_rooms_still_shows_the_place(visit, monkeypatch):
     expect(page.locator(".town canvas")).to_be_visible()
 
 
+# "I found no websites" is only true after a search that worked. Without a web search the page must say that instead.
+def test_no_web_search_is_not_the_same_as_no_websites(visit, monkeypatch):
+    def used_up(slots):
+        raise RuntimeError("The web search limit is reached.")
+
+    pretend_ai(monkeypatch, needs=[needs(RENT, where="Chester")])
+    page = visit("/listings", ignore="503")
+    monkeypatch.setattr(api, "places_to_look", lambda slots: PlacesToLook(where=slots.where, students=[], areas=[]))
+    send(page, "homes in Chester up to £700 a month")
+    say_yes(page)
+    expect(page.get_by_text("I found no websites with homes in Chester.")).to_be_visible()
+    page.reload()
+    monkeypatch.setattr(api, "places_to_look", used_up)
+    pretend_ai(monkeypatch, needs=[needs(RENT, where="Chester")])
+    send(page, "homes in Chester up to £700 a month")
+    say_yes(page)
+    expect(page.get_by_text("I could not look for more websites. The web search limit is reached.")).to_be_visible()
+    expect(page.get_by_text("I found no websites")).to_have_count(0)
+
+
 # Homes that someone pasted are compared in a table and shown on a map. The real team does it, with needs that take no AI.
 @pytest.mark.parametrize("width", (1280, 375))
 def test_pasted_homes_are_compared(visit, monkeypatch, width):
