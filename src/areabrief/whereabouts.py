@@ -339,7 +339,7 @@ def to_university(measure: str, easting: int, northing: int) -> tuple:
     return f"{name}, {at.postcode}", round(hypot(easting - at.easting, northing - at.northing)), at.source
 
 
-# The universities in a list of needs, as places for the map.
-def campuses(measures: Iterable[str]) -> list[dict]:
-    names = dict.fromkeys(name for name in map(measured_to, measures) if name)
+# The universities that some texts name, like needs or facts about the user, as places for the map.
+def campuses(texts: Iterable[str]) -> list[dict]:
+    names = dict.fromkeys(name for text in texts for name in universities_in(text))
     return [{"name": name, "postcode": at.postcode, "centre": [at.lon, at.lat]} for name in names if (at := university(name))]

@@ -212,12 +212,46 @@ def test_discriminatory_rule_is_refused():
     assert "who lives" in reply and slots.rules == [RENT]
 
 
-# Needs we have no data for are kept on the form and said once.
+# Needs that no look-up covers are kept on the form and said once. "I cannot check" is true for all of them. "No data" is not:
+# a need can also be left out because the form is full, or because it has no limit yet.
 def test_needs_we_cannot_check():
     slots, reply, _ = chat(FakeLLM([needs(RENT, cannot_check=["A quiet street"])]), Slots(), "£700 and quiet")
-    assert slots.cannot_check == ["A quiet street"] and "no data for: A quiet street" in reply
+    assert slots.cannot_check == ["A quiet street"] and "I cannot check: A quiet street." in reply
     _, reply, _ = chat(FakeLLM([needs(RENT, cannot_check=["A quiet street"])]), slots, "ok")
     assert "quiet" not in reply
+
+
+# Someone who says where they study has not said that they want to live near it, so that is no need. But the name stays on
+# the form, so the map can show it and the page can offer homes near it.
+def test_where_a_student_studies():
+    def about(slots, message, **read):
+        return plan.chat(FakeLLM([needs(**read)], [listings(not_listings=["M5 4WT"])]), slots, message)
+
+    first = about(Slots(), "ok so i am going to University of Salford, looking in Salford", about_you=["No car", "Student"], where="Salford")
+    assert first.slots.about_you == ["No car", "Student at the University of Salford"] and first.slots.rules == []
+    assert "Student at the University of Salford" in first.reply and plan.is_student(first.slots)
+    # Said again, it is not a second fact. Another university takes its place, also if the AI forgets the old one.
+    assert about(first.slots, "as a student i have little money", about_you=["Student"]).slots.about_you == first.slots.about_you
+    for read in ({"about_you": ["Student"]}, {"about_you": ["Student at Manchester Metropolitan University"]}):
+        moved = about(first.slots, "sorry, i study at Manchester Metropolitan University", **read)
+        assert moved.slots.about_you == ["No car", "Student at Manchester Metropolitan University"]
+    # Told later, the name joins the word, and nothing is called removed.
+    later = about(Slots(about_you=["Student"], where="Salford"), "my uni is the University of Salford", about_you=["Student"])
+    assert later.slots.about_you == ["Student at the University of Salford"] and "Removed" not in later.reply
+
+
+# The name is left out where it could be wrong: two universities, one that only an advert or a question names, or a need that names it already.
+def test_no_guess_where_a_student_studies():
+    near = STATION.model_copy(update={"measure": "Distance to the University of Salford", "limit": 2000})
+    advert, home = "Studio close to the University of Salford, M6 6GZ, £850 pcm", STUDIO.model_copy(update={"postcode": "M6 6GZ", "rent": 850, "per": "month"})
+    for message, read in (
+        ("i study, either University of Salford or University of Leeds", {}), ("i'm a student. " + advert, {"adverts": [advert]}),
+        ("student, near the University of Salford", {"rules": [RuleChange(number=0, rule=near)]}), ("i'm a student in Salford", {})):
+        read = needs(about_you=["Student"]).model_copy(update=read)
+        assert plan.chat(FakeLLM([read], [listings(home)]), Slots(), message).slots.about_you == ["Student"], message
+    asks = needs(question="How far is M5 4WT from the University of Salford?")
+    turn = plan.chat(FakeLLM([asks], [listings(not_listings=["M5 4WT"])]), Slots(about_you=["Student"]), "how far is M5 4WT from the University of Salford?")
+    assert turn.slots.about_you == ["Student"]
 
 
 # A reply with the wrong shape gets one more try, with the reason. Two bad ones leave the form as it was.

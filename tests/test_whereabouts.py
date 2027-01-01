@@ -169,11 +169,12 @@ def test_a_failed_look_up_is_not_an_unknown_university(monkeypatch):
     assert campuses(["Distance to the University of Chester"]) == []
 
 
-# The map gets a pin for each university in the needs, once.
+# The map gets a pin for each university in the needs and in what they said about themselves, once.
 def test_universities_for_the_map(monkeypatch):
     monkeypatch.setattr(whereabouts, "lookup_postcode", lambda code: place(code))
-    needs = ["Distance to the University of Salford", "Rent", "Distance to the University of Salford", "Distance to Hogwarts"]
+    needs = ["Distance to the University of Salford", "Rent", "Distance to the University of Salford", "Distance to Hogwarts", "Wants a flat"]
     assert campuses(needs) == [{"name": "University of Salford", "postcode": "M5 4WT", "centre": [-2.28, 53.48]}]
+    assert [found["name"] for found in campuses([*needs, "Works at the University of Chester"])] == ["University of Salford", "University of Chester"]
 
 
 # Every line of our list must be usable: a full postcode, a town to look for homes in, and no two names with the same words.

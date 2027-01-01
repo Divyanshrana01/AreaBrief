@@ -446,11 +446,11 @@ def test_homes(monkeypatch):
     # The map also shows the university they named.
     monkeypatch.setattr(api, "campuses", lambda measures: [{"name": name} for name in measures])
     uni = {"about": "place", "measure": "Distance to the University of Leeds", "compare": "at most", "limit": 2000, "unit": "metres"}
-    assert client.post("/homes", json=student | {"rules": [uni]}).json()["campuses"] == [{"name": uni["measure"]}]
+    assert client.post("/homes", json=student | {"rules": [uni]}).json()["campuses"] == [{"name": uni["measure"]}, {"name": "Student"}]
     # Regular homes are for everyone, and need no AI. So they are also found when the key for it is missing.
     assert client.post("/homes", json={"where": "Leeds"}).json()["read"] is True and used == ["an AI", "an AI", None]
     assert client.post("/homes", json=student | {"deal": "buy"}).json() == {
-        "homes": [], "read": False, "place": {"name": "Leeds"}, "campuses": [], "fit": [0, "the middle of Leeds", []]}
+        "homes": [], "read": False, "place": {"name": "Leeds"}, "campuses": [{"name": "Student"}], "fit": [0, "the middle of Leeds", []]}
     assert client.post("/homes", json={"about_you": ["Student"]}).status_code == 422
 
 

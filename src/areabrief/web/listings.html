@@ -252,7 +252,7 @@ function askFirst(turn, after) {
   const card = el("div", null, "card"), list = el("ul", null, "plain"), choice = el("div", null, "ideas");
   const lines = ["To " + slots.deal + (/\d/.test(slots.where) ? " near " : " in ") + slots.where, ...slots.about_you,
     ...slots.rules.map((rule, index) => rule.text + (slots.ours.includes(index + 1) ? " (my choice)" : "")),
-    ...slots.cannot_check.map(need => need + " (I have no data for this)")];
+    ...slots.cannot_check.map(need => need + " (I cannot check this)")];
   list.append(...lines.map(text => el("li", text)));
   const yes = el("button", "Search", "go"), no = el("button", "Change something", "quiet");
   yes.type = no.type = "button";
@@ -561,6 +561,9 @@ async function findPlaces(box) {
   // Student housing is for students only. Someone who names a university may be one or not, so this is an offer and not a question.
   const offer = found?.read && found.campuses.length && !slots.about_you.some(fact => /student/i.test(fact)) ? [["Include student rooms", "I'm a student"]] : [];
   if (found?.homes.length) {
+    // They told me where they study or work, but not how near to it they want to live. One press makes that a need.
+    const own = found.campuses.find(place => !campus(rules)(place).need)?.name;
+    if (own) offer.unshift(["Only homes near the university", "Within 2 km of " + (own.startsWith("University of") ? "the " : "") + own]);
     const change = easier(found, rules, ours);
     if (change) return {...change, chips: [...change.chips, ...offer]};
     const known = found.homes.find(home => home.postcode && home.result !== "misses") ?? found.homes.find(home => home.postcode);
@@ -820,7 +823,7 @@ function shadeCorners({corners}) {
 }
 // The shade fades out close to the ground, where people look at single buildings.
 function addShade(map, fit) {
-  const pen = document.createElement("canvas").getContext("2d"), size = fit.rows.length, [dark, strong] = isNight() ? [warm(4, 3), .6] : [warm(5, 14), .34];
+  const pen = document.createElement("canvas").getContext("2d"), size = fit.rows.length, [dark, strong] = isNight() ? [warm(4, 3), .8] : [warm(5, 14), .34];
   pen.canvas.width = pen.canvas.height = 3 * size;
   pen.fillStyle = dark;
   pen.fillRect(0, 0, 3 * size, 3 * size);

@@ -428,7 +428,8 @@ def test_the_rest_of_the_map_is_in_the_shade(visit, monkeypatch, mode):
         return brightness(page, *(to_lon_lat(CHESTER[1], CHESTER[0], x, y) for x, y in around))
 
     inside, outside, beyond = seen_at(930, 13), seen_at(1070, 13), seen_at(5500, 10)[:1]
-    assert min(inside) > max(outside) * 1.2 and max(outside + beyond) - min(outside + beyond) <= 3
+    # At night the whole map is dark already, so there the difference must be bigger to be seen.
+    assert min(inside) > max(outside) * (2 if mode == "night" else 1.2) and max(outside + beyond) - min(outside + beyond) <= 3
 
 
 # Before the first search, a card shows what we understood, and only that. It searches after a yes, pressed or typed.
@@ -447,7 +448,7 @@ def test_the_first_search_waits_for_a_yes(visit, monkeypatch):
     card = page.locator(".card").last
     expect(card.get_by_role("heading", name="Shall I search with this?")).to_be_visible()
     expect(card.locator("li")).to_have_text(["To rent in Chester", "Student", "Rent: at most £700 a month",
-        "Distance to the nearest railway station: at most 1,000 metres (my choice)", "Quiet street (I have no data for this)"])
+        "Distance to the nearest railway station: at most 1,000 metres (my choice)", "Quiet street (I cannot check this)"])
     expect(page.get_by_text("Got it")).to_have_count(0)  # the card says it already
     assert fits_the_screen(page)
 
@@ -552,6 +553,28 @@ def test_a_university_does_not_make_a_student(visit, monkeypatch):
     expect(page.get_by_role("heading", name="I found no homes that fit in Chester")).to_be_visible()
     page.wait_for_function("!busy")
     expect(page.get_by_role("button", name="Include student rooms")).to_have_count(0)
+
+
+# They said where they study, but not that they want to live near it. One press makes that a need, and then the offer is gone.
+def test_offer_of_homes_near_their_university(visit, monkeypatch):
+    near = STATION.model_copy(update={"measure": "Distance to the University of Chester", "limit": 2000})
+    ai = pretend_ai(monkeypatch, needs=[needs(RENT, where="Chester", about_you=["Student"]), needs(near)])
+    monkeypatch.setattr(api, "find_homes", lambda llm, slots: HomesFound(
+        homes=[rooms("Oak Road", 650, "CH1 2HU", CHESTER, [])], fitting=1, left_out=0, cheapest=None, sites=["a.example"]))
+    page = visit("/listings", 375)
+    send(page, "I'm going to the University of Chester, up to £700")
+    expect(page.locator(".card li").nth(1)).to_have_text("Student at the University of Chester")
+    say_yes(page)
+    expect(page.locator(".pin.here")).to_have_text("University of Chester")
+    offer = page.get_by_role("button", name="Only homes near the university")
+    expect(offer).to_be_visible()
+    assert fits_the_screen(page)
+    offer.click()
+    expect(page.locator(".you").last).to_have_text("Within 2 km of the University of Chester")
+    expect(page.get_by_role("heading", name="1 home fits what you need in Chester")).to_have_count(2)
+    page.wait_for_function("!busy")
+    assert "Within 2 km of the University of Chester" in ai.seen[NeedsRead][-1]
+    expect(offer).to_have_count(0)
 
 
 # No rooms is an answer too. The map then shows the postcode itself, with the station they asked for.

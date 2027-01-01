@@ -328,8 +328,8 @@ def homes(slots: Slots) -> dict:
     if not slots.where:
         raise HTTPException(422, "Say which town or area you want to live in first.")
     # The place itself, the university they named, and where all needs nearby are met, so the map has something to show
-    # without any homes too.
-    marks = {"place": for_map(slots.where), "campuses": campuses(rule.measure for rule in slots.rules)}
+    # without any homes too. Where they study or work is on the map too, even if they do not have to live near it.
+    marks = {"place": for_map(slots.where), "campuses": campuses([*(rule.measure for rule in slots.rules), *slots.about_you])}
     middle = centre_of(slots.where)
     # The lists we read are all of homes to rent.
     if slots.deal != "rent":
